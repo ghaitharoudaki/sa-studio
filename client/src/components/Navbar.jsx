@@ -3,7 +3,7 @@ import { Link, useLocation } from 'react-router-dom'
 import logo from '../assets/logo.png'
 import darkLogo from '../assets/logo-dark.png'
 import { useSite } from '../context/SiteContext'
-import { WHATSAPP_BASE } from '../data/fabrics'
+import { fabricQuoteMessage, genericQuoteMessage, whatsappLink } from '../lib/quote'
 import { useFavorites } from '../hooks/useFavorites'
 
 function ThemeIcon({ theme }) {
@@ -35,9 +35,13 @@ export default function Navbar() {
   const [navExpanded, setNavExpanded] = useState(true)
   const [mobileOpen, setMobileOpen] = useState(false)
   const location = useLocation()
-  const { theme, toggleTheme, toggleLanguage, t } = useSite()
+  const { theme, toggleTheme, toggleLanguage, t, language, quoteTarget } = useSite()
   const { favoriteIds } = useFavorites()
-  const quotationLink = `${WHATSAPP_BASE}?text=${encodeURIComponent('Hello, I would like to request a quotation from SA Studio.')}`
+  // On a fabric page the header button asks about that fabric (and colour).
+  const quotationLink = whatsappLink(quoteTarget?.fabric
+    ? fabricQuoteMessage(quoteTarget.fabric, { colorName: quoteTarget.colorName, language })
+    : genericQuoteMessage(language))
+  const themeLabel = theme === 'light' ? t('switchToDark') : t('switchToLight')
 
   const links = [
     { to: '/', label: t('home') },
@@ -67,10 +71,10 @@ export default function Navbar() {
 
   return (
     <>
-      <nav className="site-nav" aria-label="Main">
+      <nav className="site-nav" aria-label={t('mainNav')}>
         <div className="site-nav-inner mx-auto max-w-screen-xl px-2 sm:px-6 lg:px-16">
           <div className="site-nav-top flex items-center justify-between gap-1 py-1 sm:py-2">
-            <Link to="/" className="site-nav-logo-link flex-shrink-0" aria-label="SA Studio home">
+            <Link to="/" className="site-nav-logo-link flex-shrink-0" aria-label={t('homeLink')}>
               <img
                 src={theme === 'dark' ? darkLogo : logo}
                 alt="SA Studio"
@@ -79,10 +83,10 @@ export default function Navbar() {
             </Link>
 
             <div className="site-nav-desktop-tools hidden md:flex items-center gap-3">
-              <button type="button" onClick={toggleLanguage} className="site-nav-language" aria-label="Change language">
+              <button type="button" onClick={toggleLanguage} className="site-nav-language" lang={language === 'ar' ? 'en' : 'ar'}>
                 {t('language')}
               </button>
-              <button type="button" onClick={toggleTheme} className="theme-toggle" aria-label={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}>
+              <button type="button" onClick={toggleTheme} className="theme-toggle" aria-label={themeLabel}>
                 <ThemeIcon theme={theme} />
               </button>
               <Link to="/favorites" className="site-nav-favorites" aria-label={favoritesLabel} title={t('favorites')}>
@@ -105,7 +109,7 @@ export default function Navbar() {
                 target="_blank"
                 rel="noreferrer"
                 aria-label={t('requestQuotation')}
-                className="site-nav-quotation whitespace-nowrap overflow-hidden text-ellipsis min-w-0 max-w-[90px] sm:max-w-[130px] text-[9px] px-1.5 py-1 flex items-center justify-center shrink"
+                className="site-nav-quotation whitespace-nowrap overflow-hidden text-ellipsis min-w-0 max-w-[110px] sm:max-w-[130px] text-xs px-3 flex items-center justify-center shrink"
               >
                 {t('requestQuotationShort') || t('requestQuotation')}
               </a>
@@ -113,7 +117,7 @@ export default function Navbar() {
                 type="button"
                 className={`site-nav-hamburger flex-shrink-0 ${mobileOpen ? 'is-open' : ''}`}
                 onClick={() => setMobileOpen((open) => !open)}
-                aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
+                aria-label={mobileOpen ? t('closeMenu') : t('openMenu')}
                 aria-expanded={mobileOpen}
                 aria-controls="mobile-menu"
               >
@@ -140,7 +144,7 @@ export default function Navbar() {
             </div>
           </div>
         </div>
-        <button type="button" className={`site-nav-chevron ${navExpanded ? 'is-open' : ''}`} onClick={() => setNavExpanded((expanded) => !expanded)} aria-label={navExpanded ? 'Collapse navigation' : 'Expand navigation'} aria-expanded={navExpanded}>
+        <button type="button" className={`site-nav-chevron ${navExpanded ? 'is-open' : ''}`} onClick={() => setNavExpanded((expanded) => !expanded)} aria-label={navExpanded ? t('collapseNav') : t('expandNav')} aria-expanded={navExpanded}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" /></svg>
         </button>
       </nav>
@@ -149,7 +153,7 @@ export default function Navbar() {
       <aside
         id="mobile-menu"
         className={`site-nav-mobile-panel ${mobileOpen ? 'is-open' : ''}`}
-        aria-label="Mobile menu"
+        aria-label={t('mobileMenu')}
         aria-hidden={!mobileOpen}
         inert={!mobileOpen}
       >
@@ -171,8 +175,8 @@ export default function Navbar() {
             <HeartIcon />
             {favoritesLabel}
           </Link>
-          <button type="button" onClick={toggleLanguage}>{t('language')}</button>
-          <button type="button" className="theme-toggle" onClick={toggleTheme} aria-label={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}><ThemeIcon theme={theme} /></button>
+          <button type="button" onClick={toggleLanguage} lang={language === 'ar' ? 'en' : 'ar'}>{t('language')}</button>
+          <button type="button" className="theme-toggle" onClick={toggleTheme} aria-label={themeLabel}><ThemeIcon theme={theme} /></button>
         </div>
       </aside>
     </>

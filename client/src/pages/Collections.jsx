@@ -1,13 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams, useLocation } from 'react-router-dom'
-import { getCategoryList, getWebpSource } from '../data/fabrics'
+import { getWebpSource } from '../data/fabrics'
 import { useSite } from '../context/SiteContext'
-import { getCategoryTranslationKey } from '../lib/i18nHelpers'
+import { formatCount, getCategoryTranslationKey } from '../lib/i18nHelpers'
+import { buildFacets, fibreLabel, formatComposition, matchesFacets, readListParam } from '../lib/fabricFacets'
+import { genericQuoteMessage, whatsappLink } from '../lib/quote'
 import SEO from '../components/SEO'
 import { useFavorites } from '../hooks/useFavorites'
 import { useModalBehavior } from '../hooks/useModalBehavior'
 
-const PAGE_SIZE = 12
+const PAGE_SIZE = 24
+const FACET_PARAMS = ['category', 'collection', 'fibre']
 
 const normalizeSearchText = (value = '') => String(value)
   .normalize('NFD')
@@ -50,15 +53,16 @@ function HeartIcon({ filled = false }) {
 }
 
 function FabricCard({ fabric, compareIds, onToggleCompare }) {
-  const { t } = useSite()
+  const { t, tf, language } = useSite()
   const { isFavorite, toggleFavorite } = useFavorites()
   const location = useLocation()
-  const detail = fabric.collection || fabric.specs?.Composition || 'SA Studio textile'
+  // Collection name, else a readable composition; nothing rather than a filler label.
+  const detail = fabric.collection || formatComposition(fabric.specs?.Composition, language)
 
   return (
     <article className="collections-product-card group">
       <div className={`collections-product-image ${fabric.texture || 'tex-forest'}`}>
-        <Link to={{ pathname: `/collections/${fabric.id}`, search: location.search }} aria-label={`View ${fabric.name}`}>
+        <Link to={{ pathname: `/collections/${fabric.id}`, search: location.search }} aria-label={tf('viewFabricNamed', { name: fabric.name })}>
           {fabric.image ? (
             <picture>
               {getWebpSource(fabric.image) && <source srcSet={getWebpSource(fabric.image)} type="image/webp" />}
@@ -80,7 +84,8 @@ function FabricCard({ fabric, compareIds, onToggleCompare }) {
           type="button" 
           className={`collections-favorite-button ${isFavorite(fabric.id) ? 'is-favorite' : ''}`} 
           onClick={() => toggleFavorite(fabric.id)}
-          aria-label={isFavorite(fabric.id) ? `Remove ${fabric.name} from favorites` : `Add ${fabric.name} to favorites`}
+          aria-label={tf(isFavorite(fabric.id) ? 'removeFavoriteNamed' : 'addFavoriteNamed', { name: fabric.name })}
+          aria-pressed={isFavorite(fabric.id)}
         >
           <HeartIcon filled={isFavorite(fabric.id)} />
         </button>
@@ -97,7 +102,7 @@ function FabricCard({ fabric, compareIds, onToggleCompare }) {
       </div>
       <Link to={{ pathname: `/collections/${fabric.id}`, search: location.search }} className="collections-product-copy">
         <h2>{fabric.name}</h2>
-        <p>{detail}</p>
+        {detail && <p>{detail}</p>}
       </Link>
     </article>
   )
@@ -175,7 +180,7 @@ function ComparisonDialog({ fabrics, onClose, onRemove }) {
           <table className="comparison-table">
             <thead>
               <tr>
-                <th scope="col">Detail</th>
+                <th scope="col">{t('compareDetail')}</th>
                 {fabrics.map((fabric) => (
                   <th scope="col" key={fabric.id}>
                     <div className="comparison-product">
@@ -206,20 +211,119 @@ function ComparisonDialog({ fabrics, onClose, onRemove }) {
   )
 }
 
+function FilterIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
+      <path d="M4 6h16M7 12h10M10 18h4" />
+    </svg>
+  )
+}
+
+function SortIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4" />
+    </svg>
+  )
+}
+
+// One group of toggle chips (Usage, Collection, Composition).
+function FacetGroup({ id, title, options, selected, onToggle, collapseAfter = 0 }) {
+  const { t } = useSite()
+  const [expanded, setExpanded] = useState(false)
+  if (!options.length) return null
+  const selectedHidden = collapseAfter > 0 && options.slice(collapseAfter).some((option) => selected.includes(option.value))
+  const visible = collapseAfter > 0 && !expanded && !selectedHidden ? options.slice(0, collapseAfter) : options
+  return (
+    <fieldset className="facet-group" aria-labelledby={`${id}-title`}>
+      <legend id={`${id}-title`} className="facet-group-title">{title}</legend>
+      <div className="facet-chips">
+        {visible.map((option) => {
+          const isOn = selected.includes(option.value)
+          return (
+            <button
+              key={option.value}
+              type="button"
+              className={`facet-chip ${isOn ? 'is-selected' : ''}`}
+              aria-pressed={isOn}
+              onClick={() => onToggle(option.value)}
+            >
+              <span>{option.label}</span>
+              <small aria-hidden="true">{option.count}</small>
+            </button>
+          )
+        })}
+      </div>
+      {visible.length < options.length && (
+        <button type="button" className="facet-more" onClick={() => setExpanded(true)} aria-expanded={false}>
+          {t('showAll')} ({options.length})
+        </button>
+      )}
+    </fieldset>
+  )
+}
+
+function FacetGroups({ idPrefix, facetOptions, filters, onToggle }) {
+  const { t } = useSite()
+  return (
+    <>
+      <FacetGroup id={`${idPrefix}-usage`} title={t('usage')} options={facetOptions.usage} selected={filters.usage} onToggle={(value) => onToggle('category', value)} />
+      <FacetGroup id={`${idPrefix}-collection`} title={t('collectionFilter')} options={facetOptions.collections} selected={filters.collections} onToggle={(value) => onToggle('collection', value)} collapseAfter={12} />
+      {facetOptions.fibres.length > 1 && (
+        <FacetGroup id={`${idPrefix}-fibre`} title={t('composition')} options={facetOptions.fibres} selected={filters.fibres} onToggle={(value) => onToggle('fibre', value)} />
+      )}
+    </>
+  )
+}
+
+// Bottom sheet used for Filter and Sort on phones and tablets.
+function BottomSheet({ id, title, closeLabel, onClose, footer, children }) {
+  const closeRef = useRef(null)
+  useModalBehavior(onClose, closeRef)
+  return (
+    <div className="sheet-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
+      <section className="sheet" role="dialog" aria-modal="true" aria-labelledby={`${id}-title`}>
+        <div className="sheet-header">
+          <h2 id={`${id}-title`}>{title}</h2>
+          <button ref={closeRef} type="button" className="sheet-close" onClick={onClose} aria-label={closeLabel}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+          </button>
+        </div>
+        <div className="sheet-body">{children}</div>
+        {footer && <div className="sheet-footer">{footer}</div>}
+      </section>
+    </div>
+  )
+}
+
+const SORT_OPTIONS = [
+  { value: 'featured', key: 'sortFeatured' },
+  { value: 'newest', key: 'sortNewest' },
+  { value: 'oldest', key: 'sortOldest' },
+  { value: 'relevant', key: 'sortRelevant', needsQuery: true },
+]
+
+const restoreScrollKey = 'sa-studio-collections-scroll'
+
 export default function Collections() {
-  const { t, fabrics, isLoadingFabrics } = useSite()
+  const { t, tf, language, fabrics, isLoadingFabrics, fabricsError, reloadFabrics } = useSite()
   const [searchParams, setSearchParams] = useSearchParams()
   const location = useLocation()
   const [compareIds, setCompareIds] = useState(() => {
     try { return JSON.parse(localStorage.getItem('sa-studio-compare') || '[]').slice(0, 4) } catch { return [] }
   })
   const [showComparison, setShowComparison] = useState(false)
+  const [openSheet, setOpenSheet] = useState(null)
   const restoredFilters = useRef(false)
 
   const pageParam = parseInt(searchParams.get('page') || '1', 10)
   const page = isNaN(pageParam) || pageParam < 1 ? 1 : pageParam
 
-  const activeCategory = searchParams.get('category') || 'All'
+  const filters = useMemo(() => ({
+    usage: readListParam(searchParams, 'category'),
+    collections: readListParam(searchParams, 'collection'),
+    fibres: readListParam(searchParams, 'fibre'),
+  }), [searchParams])
   const sortMode = ['featured', 'newest', 'oldest', 'relevant'].includes(searchParams.get('sort'))
     ? searchParams.get('sort')
     : 'featured'
@@ -230,48 +334,98 @@ export default function Collections() {
     try { localStorage.setItem('sa-studio-compare', JSON.stringify(compareIds)) } catch { /* optional preference */ }
   }, [compareIds])
 
+  // Bring back the last filters when someone opens /collections with none set.
   useEffect(() => {
     if (restoredFilters.current) return
     restoredFilters.current = true
-    const hasUrlState = ['category', 'q', 'sort', 'page'].some((key) => searchParams.has(key))
+    const hasUrlState = [...FACET_PARAMS, 'q', 'sort', 'page'].some((key) => searchParams.has(key))
     if (hasUrlState) return
     try {
       const saved = JSON.parse(localStorage.getItem('sa-studio-collection-filters') || 'null')
-      if (saved?.category || saved?.q || saved?.sort) {
-        setSearchParams((previous) => {
-          const params = new URLSearchParams(previous)
-          if (saved.category && saved.category !== 'All') params.set('category', saved.category)
-          if (saved.q) params.set('q', saved.q)
-          if (saved.sort && saved.sort !== 'featured') params.set('sort', saved.sort)
-          return params
-        }, { replace: true })
-      }
+      if (!saved) return
+      const params = new URLSearchParams()
+      if (saved.category && saved.category !== 'All') params.set('category', saved.category)
+      if (saved.collection) params.set('collection', saved.collection)
+      if (saved.fibre) params.set('fibre', saved.fibre)
+      if (saved.q) params.set('q', saved.q)
+      if (saved.sort && saved.sort !== 'featured') params.set('sort', saved.sort)
+      if ([...params.keys()].length) setSearchParams(params, { replace: true })
     } catch { /* optional preference */ }
   }, [searchParams, setSearchParams])
 
   useEffect(() => {
-    try { localStorage.setItem('sa-studio-collection-filters', JSON.stringify({ category: activeCategory, q: searchQuery, sort: sortMode })) } catch { /* optional preference */ }
-  }, [activeCategory, searchQuery, sortMode])
-  const updatePage = useCallback((newPage) => {
-    setSearchParams((prevParams) => {
-      const params = new URLSearchParams(prevParams)
-      if (newPage === 1) {
-        params.delete('page')
-      } else {
-        params.set('page', newPage.toString())
-      }
-      return params
-    }, { replace: true })
-  }, [setSearchParams])
+    try {
+      localStorage.setItem('sa-studio-collection-filters', JSON.stringify({
+        category: filters.usage.join(','),
+        collection: filters.collections.join(','),
+        fibre: filters.fibres.join(','),
+        q: searchQuery,
+        sort: sortMode,
+      }))
+    } catch { /* optional preference */ }
+  }, [filters, searchQuery, sortMode])
 
   useEffect(() => {
     sessionStorage.setItem('sa-studio-collections-url', `/collections${location.search}`)
   }, [location.search])
 
-  const categories = getCategoryList(fabrics)
-  const filtered = useMemo(() => (activeCategory === 'All'
-    ? fabrics
-    : fabrics.filter((fabric) => fabric.categories?.includes(activeCategory))).filter((fabric) => matchesQuery(fabric, searchQuery)), [activeCategory, fabrics, searchQuery])
+  const updateParams = useCallback((change) => {
+    setSearchParams((previous) => {
+      const params = new URLSearchParams(previous)
+      change(params)
+      return params
+    }, { replace: true })
+  }, [setSearchParams])
+
+  const toggleFacet = (key, value) => {
+    updateParams((params) => {
+      const current = readListParam(params, key)
+      const next = current.includes(value) ? current.filter((item) => item !== value) : [...current, value]
+      if (next.length) params.set(key, next.join(','))
+      else params.delete(key)
+      params.delete('page')
+    })
+  }
+
+  const setSort = (value) => {
+    updateParams((params) => {
+      if (value === 'featured') params.delete('sort')
+      else params.set('sort', value)
+      params.delete('page')
+    })
+  }
+
+  const setSearchQueryParam = (nextQuery) => {
+    updateParams((params) => {
+      if (nextQuery.trim()) params.set('q', nextQuery)
+      else params.delete('q')
+      params.delete('page')
+    })
+  }
+
+  const clearFilters = () => {
+    updateParams((params) => {
+      FACET_PARAMS.forEach((key) => params.delete(key))
+      params.delete('q')
+      params.delete('page')
+    })
+  }
+
+  const facets = useMemo(() => buildFacets(fabrics), [fabrics])
+  const categoryLabel = useCallback((category) => {
+    const key = getCategoryTranslationKey(category)
+    return key ? t(key) : category
+  }, [t])
+  const facetOptions = useMemo(() => ({
+    usage: facets.usage.map(([value, count]) => ({ value, count, label: categoryLabel(value) })),
+    collections: facets.collections.map(([value, count]) => ({ value, count, label: value })),
+    fibres: facets.fibres.map(([value, count]) => ({ value, count, label: fibreLabel(value, language) })),
+  }), [facets, categoryLabel, language])
+
+  const filtered = useMemo(
+    () => fabrics.filter((fabric) => matchesFacets(fabric, filters) && matchesQuery(fabric, searchQuery)),
+    [fabrics, filters, searchQuery],
+  )
 
   const sorted = useMemo(() => [...filtered].sort((a, b) => {
     if (sortMode === 'relevant' && searchQuery) {
@@ -294,26 +448,14 @@ export default function Collections() {
     return Number(b.featured) - Number(a.featured)
   }), [filtered, searchQuery, sortMode])
 
-  const hasFilters = activeCategory !== 'All' || Boolean(searchQuery)
-  const setSearchQueryParam = (nextQuery) => {
-    setSearchParams((previous) => {
-      const params = new URLSearchParams(previous)
-      if (nextQuery.trim()) params.set('q', nextQuery)
-      else params.delete('q')
-      params.delete('page')
-      return params
-    }, { replace: true })
-  }
-  const clearFilters = () => {
-    setSearchParams((previous) => {
-      const params = new URLSearchParams(previous)
-      params.delete('category')
-      params.delete('q')
-      params.delete('sort')
-      params.delete('page')
-      return params
-    }, { replace: true })
-  }
+  // Chips for every active filter, in the order they were chosen.
+  const activeChips = [
+    ...filters.usage.map((value) => ({ key: 'category', value, label: categoryLabel(value) })),
+    ...filters.collections.map((value) => ({ key: 'collection', value, label: value })),
+    ...filters.fibres.map((value) => ({ key: 'fibre', value, label: fibreLabel(value, language) })),
+  ]
+  const facetCount = activeChips.length
+  const hasFilters = facetCount > 0 || Boolean(searchQuery)
 
   const toggleCompare = (id) => {
     setCompareIds((current) => current.includes(id)
@@ -321,10 +463,16 @@ export default function Collections() {
       : current.length < 4 ? [...current, id] : current)
   }
 
+  // "Show more" keeps everything up to page N on screen; ?page=N in the
+  // address keeps the count when the visitor comes back.
   const pageCount = Math.max(1, Math.ceil(sorted.length / PAGE_SIZE))
-  const paged = sorted.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
+  const shownCount = Math.min(sorted.length, page * PAGE_SIZE)
+  const shown = sorted.slice(0, shownCount)
+  const firstBatch = shown.slice(0, PAGE_SIZE)
+  const restBatch = shown.slice(PAGE_SIZE)
   const compareFabrics = compareIds.map((id) => fabrics.find((fabric) => fabric.id === id)).filter(Boolean)
   const newArrivals = [...fabrics].sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0)).slice(0, 4)
+  const showNewArrivals = newArrivals.length > 0 && !hasFilters && sorted.length > 0
   const recentlyViewed = (() => {
     try {
       const ids = JSON.parse(localStorage.getItem('sa-studio-recently-viewed') || '[]')
@@ -332,43 +480,59 @@ export default function Collections() {
     } catch { return [] }
   })()
 
-  const [jumpValue, setJumpValue] = useState('')
-  const goToPage = useCallback((target) => {
-    const next = Math.min(Math.max(1, target), pageCount)
-    if (next === page) return
-    updatePage(next)
-    window.scrollTo({ top: 0, behavior: 'smooth' })
-  }, [page, pageCount, updatePage])
-
   useEffect(() => {
     if (!isLoadingFabrics && fabrics.length > 0 && page > pageCount) {
-      updatePage(pageCount)
+      updateParams((params) => {
+        if (pageCount === 1) params.delete('page')
+        else params.set('page', String(pageCount))
+      })
     }
-  }, [fabrics.length, isLoadingFabrics, page, pageCount, updatePage])
-  const categoryLabel = (category) => {
-    const key = getCategoryTranslationKey(category)
-    return key ? t(key) : category
+  }, [fabrics.length, isLoadingFabrics, page, pageCount, updateParams])
+
+  const showMore = () => {
+    updateParams((params) => params.set('page', String(page + 1)))
   }
 
-  // Compact page list: first page, a small window around the current page, and
-  // the last page, with single-step gaps collapsed and larger gaps shown as "…".
-  const paginationRange = useMemo(() => {
-    const siblings = 1
-    const pages = new Set([1, pageCount])
-    for (let p = page - siblings; p <= page + siblings; p += 1) {
-      if (p >= 1 && p <= pageCount) pages.add(p)
-    }
-    const ordered = [...pages].sort((a, b) => a - b)
-    const range = []
-    let prev = 0
-    for (const p of ordered) {
-      if (p - prev === 2) range.push(prev + 1)
-      else if (p - prev > 2) range.push('...')
-      range.push(p)
-      prev = p
-    }
-    return range
-  }, [pageCount, page])
+  // Coming back from a fabric page puts the visitor where they left off.
+  useEffect(() => {
+    if (isLoadingFabrics) return undefined
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(restoreScrollKey) || 'null')
+      if (saved && saved.search === location.search && saved.y > 0) {
+        requestAnimationFrame(() => window.scrollTo(0, saved.y))
+      }
+      sessionStorage.removeItem(restoreScrollKey)
+    } catch { /* optional */ }
+    return undefined
+    // Only once, when the catalogue first appears.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isLoadingFabrics])
+  const rememberScroll = () => {
+    try { sessionStorage.setItem(restoreScrollKey, JSON.stringify({ search: location.search, y: window.scrollY })) } catch { /* optional */ }
+  }
+
+  const resultLabel = formatCount(sorted.length, {
+    zero: t('resultsZero'), one: t('resultsOne'), two: t('resultsTwo'), few: t('resultsFew'), many: t('resultsMany'), other: t('resultsOther'),
+  }, language)
+  const showResultsLabel = sorted.length === 1 ? t('showResultsOne') : tf('showResultsOther', { n: sorted.length })
+  const emptyFilterNames = [...activeChips.map((chip) => chip.label), ...(searchQuery ? [`“${searchQuery}”`] : [])].join(' + ')
+  const lastChip = activeChips[activeChips.length - 1]
+  const sortOptions = SORT_OPTIONS.filter((option) => !option.needsQuery || searchQuery)
+  const sortSelect = (
+    <select value={sortMode} onChange={(event) => setSort(event.target.value)} aria-label={t('sortBy')}>
+      {sortOptions.map((option) => <option key={option.value} value={option.value}>{t(option.key)}</option>)}
+    </select>
+  )
+
+  const renderGrid = (items, label) => (
+    <div className="collections-products" aria-label={label}>
+      {items.map((fabric) => (
+        <div key={fabric.id} className="collections-product-cell" onClickCapture={rememberScroll}>
+          <FabricCard fabric={fabric} compareIds={compareIds} onToggleCompare={toggleCompare} />
+        </div>
+      ))}
+    </div>
+  )
 
   return (
     <div className="collections-page">
@@ -378,109 +542,140 @@ export default function Collections() {
         <section className="collections-intro">
           <p className="eyebrow">SA Studio / {t('collections')}</p>
           <h1>{t('theCollections')}</h1>
-          <p className="collections-intro-description">{t('collectionIntro')}</p>
-          <div className="collections-controls" aria-label={t('collections')}>
-            <label className="collections-control-field">
-              <span>Collection</span>
-              <select
-                value={activeCategory}
-                onChange={(event) => {
-                  setSearchParams((previous) => {
-                    const params = new URLSearchParams(previous)
-                    if (event.target.value === 'All') params.delete('category')
-                    else params.set('category', event.target.value)
-                    params.delete('page')
-                    return params
-                  }, { replace: true })
-                }}
-                aria-label={t('collections')}
-              >
-                {categories.map((category) => (
-                  <option key={category} value={category}>
-                    {categoryLabel(category)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="collections-search">
-              <span className="sr-only">{t('searchCollections')}</span>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
-                <circle cx="11" cy="11" r="7" />
-                <path d="m20 20-3.5-3.5" />
-              </svg>
-              <input
-                type="search"
-                value={searchQuery}
-                onChange={(event) => setSearchQueryParam(event.target.value)}
-                placeholder={t('searchCollections')}
-                aria-label={t('searchCollections')}
-                list="fabric-search-suggestions"
-              />
-              <datalist id="fabric-search-suggestions">{suggestions.map((suggestion) => <option value={suggestion} key={suggestion} />)}</datalist>
-              {searchQuery && (
-                <button type="button" className="collections-search-clear" onClick={() => setSearchQueryParam('')} aria-label="Clear search">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true" style={{ width: 14, height: 14, margin: 0 }}>
-                    <path d="M6 6l12 12M18 6 6 18" />
-                  </svg>
-                </button>
-              )}
-            </label>
-            <label className="collections-control-field">
-              <span>{t('sortBy')}</span>
-              <select value={sortMode} onChange={(event) => {
-                setSearchParams((previous) => {
-                  const params = new URLSearchParams(previous)
-                  if (event.target.value === 'featured') params.delete('sort')
-                  else params.set('sort', event.target.value)
-                  params.delete('page')
-                  return params
-                }, { replace: true })
-              }} aria-label={t('sort')}>
-                <option value="featured">{t('sortFeatured')}</option>
-                <option value="newest">{t('sortNewest')}</option>
-                <option value="oldest">{t('sortOldest')}</option>
-                {searchQuery && <option value="relevant">{t('sortRelevant')}</option>}
-              </select>
-            </label>
-            <button type="button" className="collections-reset-button" onClick={clearFilters} disabled={!hasFilters}>
-              Reset filters
-            </button>
-          </div>
-          {!isLoadingFabrics && (
-            <div className="collections-results-meta" role="status">
-              <p>{sorted.length} {sorted.length === 1 ? t('result') : t('results')}</p>
-              {hasFilters && <button type="button" onClick={clearFilters}>{t('clearFilters')}</button>}
-            </div>
-          )}
+          <p className="collections-intro-description">{t('collectionIntroShort')}</p>
         </section>
 
-        {newArrivals.length > 0 && page === 1 && !searchQuery && activeCategory === 'All' && (
-          <section className="collections-featured-strip" aria-labelledby="new-arrivals-title">
-            <div className="collections-section-heading"><div><p className="eyebrow">{t('justIn')}</p><h2 id="new-arrivals-title">{t('newArrivals')}</h2></div><span>{t('newArrivalsNote')}</span></div>
-            <div className="collections-strip-grid">{newArrivals.map((fabric) => <FabricCard key={`new-${fabric.id}`} fabric={fabric} compareIds={compareIds} onToggleCompare={toggleCompare} />)}</div>
-          </section>
-        )}
+        <div className="collections-toolbar">
+          <label className="collections-search">
+            <span className="sr-only">{t('searchCollections')}</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3.5-3.5" />
+            </svg>
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(event) => setSearchQueryParam(event.target.value)}
+              placeholder={t('searchCollections')}
+              aria-label={t('searchCollections')}
+              list="fabric-search-suggestions"
+              enterKeyHint="search"
+            />
+            <datalist id="fabric-search-suggestions">{suggestions.map((suggestion) => <option value={suggestion} key={suggestion} />)}</datalist>
+            {searchQuery && (
+              <button type="button" className="collections-search-clear" onClick={() => setSearchQueryParam('')} aria-label={t('clearSearch')}>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+                  <path d="M6 6l12 12M18 6 6 18" />
+                </svg>
+              </button>
+            )}
+          </label>
+          <label className="collections-sort-field">
+            <span>{t('sortBy')}</span>
+            {sortSelect}
+          </label>
+        </div>
 
-        <section className="collections-products" aria-label="Fabric collections" aria-busy={isLoadingFabrics}>
-          {isLoadingFabrics ? (
-            Array.from({ length: 12 }, (_, i) => (
-              <div key={i} className="collections-product-card" aria-hidden="true">
-                <div className="collections-product-image skeleton" />
-                <div className="collections-product-copy">
-                  <div className="skeleton skeleton-line h-4 w-2/3" />
-                  <div className="skeleton skeleton-line w-1/2" />
+        {/* Phones and tablets: one sticky Filter + Sort row under the header. */}
+        <div className="collections-filter-bar">
+          <button type="button" className="collections-filter-trigger" onClick={() => setOpenSheet('filter')} aria-haspopup="dialog">
+            <FilterIcon />
+            <span>{t('filterButton')}{facetCount > 0 ? ` (${facetCount})` : ''}</span>
+          </button>
+          <button type="button" className="collections-filter-trigger" onClick={() => setOpenSheet('sort')} aria-haspopup="dialog">
+            <SortIcon />
+            <span>{t('sort')}</span>
+          </button>
+        </div>
+
+        <div className="collections-body">
+          <aside className="collections-rail" aria-label={t('filtersTitle')}>
+            <div className="collections-rail-header">
+              <h2>{t('filtersTitle')}</h2>
+              {hasFilters && <button type="button" onClick={clearFilters}>{t('resetFilters')}</button>}
+            </div>
+            <FacetGroups idPrefix="rail" facetOptions={facetOptions} filters={filters} onToggle={toggleFacet} />
+          </aside>
+
+          <div className="collections-main">
+            {!isLoadingFabrics && !fabricsError && (
+              <div className="collections-results-meta">
+                <p role="status">{resultLabel}</p>
+                {activeChips.length > 0 || searchQuery ? (
+                  <div className="collections-active-filters">
+                    {activeChips.map((chip) => (
+                      <button key={`${chip.key}-${chip.value}`} type="button" className="active-filter-chip" onClick={() => toggleFacet(chip.key, chip.value)} aria-label={tf('removeFilterNamed', { name: chip.label })}>
+                        {chip.label} <span aria-hidden="true">×</span>
+                      </button>
+                    ))}
+                    {searchQuery && (
+                      <button type="button" className="active-filter-chip" onClick={() => setSearchQueryParam('')} aria-label={t('clearSearch')}>
+                        “{searchQuery}” <span aria-hidden="true">×</span>
+                      </button>
+                    )}
+                    <button type="button" className="active-filter-clear" onClick={clearFilters}>{t('clearAll')}</button>
+                  </div>
+                ) : null}
+              </div>
+            )}
+
+            {isLoadingFabrics ? (
+              <div className="collections-products" aria-busy="true">
+                {Array.from({ length: 12 }, (_, i) => (
+                  <div key={i} className="collections-product-card" aria-hidden="true">
+                    <div className="collections-product-image skeleton" />
+                    <div className="collections-product-copy">
+                      <div className="skeleton skeleton-line h-4 w-2/3" />
+                      <div className="skeleton skeleton-line w-1/2" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : fabricsError ? (
+              <div className="collections-empty" role="alert">
+                <h2>{t('loadErrorTitle')}</h2>
+                <p>{t('loadErrorBody')}</p>
+                <div className="collections-empty-actions">
+                  <button type="button" className="is-primary" onClick={reloadFabrics}>{t('tryAgain')}</button>
+                  <a href={whatsappLink(genericQuoteMessage(language))} target="_blank" rel="noreferrer">{t('chatWhatsApp')}</a>
                 </div>
               </div>
-            ))
-          ) : sorted.length > 0 ? (
-            paged.map((fabric) => <FabricCard key={fabric.id} fabric={fabric} compareIds={compareIds} onToggleCompare={toggleCompare} />)
-          ) : (
-            <div className="collections-empty">
-              <p>{hasFilters ? `${t('noFabricsFound')}.` : t('noCollections')}</p>
-              {hasFilters && <button type="button" onClick={clearFilters}>{t('clearFilters')}</button>}
-            </div>
-          )}
-        </section>
+            ) : sorted.length === 0 ? (
+              <div className="collections-empty">
+                <p>{hasFilters ? tf('noMatch', { filters: emptyFilterNames }) : t('noCollections')}</p>
+                {hasFilters && (
+                  <div className="collections-empty-actions">
+                    {lastChip && activeChips.length + (searchQuery ? 1 : 0) > 1 && (
+                      <button type="button" onClick={() => toggleFacet(lastChip.key, lastChip.value)}>{tf('removeNamed', { name: lastChip.label })}</button>
+                    )}
+                    <button type="button" className="is-primary" onClick={clearFilters}>{t('clearAll')}</button>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <>
+                {renderGrid(firstBatch, t('fabricCollections'))}
+
+                {/* New Arrivals sits after the first results so the catalogue comes first. */}
+                {showNewArrivals && page === 1 && (
+                  <section className="collections-featured-strip" aria-labelledby="new-arrivals-title">
+                    <div className="collections-section-heading"><div><p className="eyebrow">{t('justIn')}</p><h2 id="new-arrivals-title">{t('newArrivals')}</h2></div><span>{t('newArrivalsNote')}</span></div>
+                    <div className="collections-strip-grid">{newArrivals.map((fabric) => <FabricCard key={`new-${fabric.id}`} fabric={fabric} compareIds={compareIds} onToggleCompare={toggleCompare} />)}</div>
+                  </section>
+                )}
+
+                {restBatch.length > 0 && renderGrid(restBatch, t('fabricCollections'))}
+
+                {shownCount < sorted.length && (
+                  <div className="collections-show-more">
+                    <p>{tf('showingCount', { shown: shownCount, total: sorted.length })}</p>
+                    <button type="button" onClick={showMore}>{tf('showMore', { shown: shownCount, total: sorted.length })}</button>
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+        </div>
 
         {recentlyViewed.length > 0 && !searchQuery && (
           <section className="collections-recent-strip" aria-labelledby="recently-viewed-title">
@@ -501,79 +696,42 @@ export default function Collections() {
 
         {showComparison && <ComparisonDialog fabrics={compareFabrics} onClose={() => setShowComparison(false)} onRemove={toggleCompare} />}
 
-        {pageCount > 1 && (
-          <nav className="collections-pagination" aria-label="Collections pages">
-            <button
-              type="button"
-              className="collections-pagination-arrow"
-              disabled={page === 1}
-              onClick={() => goToPage(page - 1)}
-              aria-label={t('previous')}
-            >
-              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true">
-                <path d="M10 12L4 8l6-4" />
-              </svg>
-            </button>
-
-            <div className="collections-pagination-pages">
-              {paginationRange.map((pageNumber, idx) =>
-                pageNumber === '...' ? (
-                  <span key={`dots-${idx}`} className="collections-pagination-dots" aria-hidden="true">
-                    …
-                  </span>
-                ) : (
-                  <button
-                    key={pageNumber}
-                    type="button"
-                    className={page === pageNumber ? 'is-active' : ''}
-                    aria-current={page === pageNumber ? 'page' : undefined}
-                    aria-label={`${t('page') || 'Page'} ${pageNumber}`}
-                    onClick={() => goToPage(pageNumber)}
-                  >
-                    {pageNumber}
-                  </button>
-                )
-              )}
-            </div>
-
-            <button
-              type="button"
-              className="collections-pagination-arrow"
-              disabled={page === pageCount}
-              onClick={() => goToPage(page + 1)}
-              aria-label={t('next')}
-            >
-              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true">
-                <path d="M6 4l6 4-6 4" />
-              </svg>
-            </button>
-
-            {pageCount > 7 && (
-              <form
-                className="collections-pagination-jump"
-                onSubmit={(event) => {
-                  event.preventDefault()
-                  const value = parseInt(jumpValue, 10)
-                  if (!Number.isNaN(value)) goToPage(value)
-                  setJumpValue('')
-                }}
-              >
-                <label htmlFor="page-jump">{t('goToPage') || 'Go to'}</label>
-                <input
-                  id="page-jump"
-                  type="number"
-                  min="1"
-                  max={pageCount}
-                  inputMode="numeric"
-                  value={jumpValue}
-                  onChange={(event) => setJumpValue(event.target.value)}
-                  placeholder={String(page)}
-                  aria-label={`${t('goToPage') || 'Go to page'} (1–${pageCount})`}
-                />
-                <span className="collections-pagination-total">/ {pageCount}</span>
-              </form>
+        {openSheet === 'filter' && (
+          <BottomSheet
+            id="filter-sheet"
+            title={t('filtersTitle')}
+            closeLabel={t('closeFilters')}
+            onClose={() => setOpenSheet(null)}
+            footer={(
+              <>
+                <button type="button" className="sheet-secondary" onClick={clearFilters} disabled={!hasFilters}>{t('clear')}</button>
+                <button type="button" className="sheet-primary" onClick={() => setOpenSheet(null)}>{showResultsLabel}</button>
+              </>
             )}
-          </nav>
+          >
+            <FacetGroups idPrefix="sheet" facetOptions={facetOptions} filters={filters} onToggle={toggleFacet} />
+          </BottomSheet>
+        )}
+
+        {openSheet === 'sort' && (
+          <BottomSheet id="sort-sheet" title={t('sortBy')} closeLabel={t('closeSort')} onClose={() => setOpenSheet(null)}>
+            <div className="sort-options" role="group" aria-labelledby="sort-sheet-title">
+              {sortOptions.map((option) => (
+                <button
+                  key={option.value}
+                  type="button"
+                  className={`sort-option ${sortMode === option.value ? 'is-selected' : ''}`}
+                  aria-pressed={sortMode === option.value}
+                  onClick={() => { setSort(option.value); setOpenSheet(null) }}
+                >
+                  <span>{t(option.key)}</span>
+                  {sortMode === option.value && (
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10" /></svg>
+                  )}
+                </button>
+              ))}
+            </div>
+          </BottomSheet>
         )}
 
         <section className="collections-closing-banner">

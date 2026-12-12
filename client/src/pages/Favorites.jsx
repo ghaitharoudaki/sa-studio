@@ -1,7 +1,8 @@
 import { Link } from 'react-router-dom'
 import { useFavorites } from '../hooks/useFavorites'
 import { useSite } from '../context/SiteContext'
-import { getCategoryTranslationKey } from '../lib/i18nHelpers'
+import { formatCount, getCategoryTranslationKey } from '../lib/i18nHelpers'
+import { favoritesQuoteMessage, whatsappLink } from '../lib/quote'
 import SEO from '../components/SEO'
 
 function HeartIcon() {
@@ -13,10 +14,16 @@ function HeartIcon() {
 }
 
 export default function Favorites() {
-  const { t, fabrics, isLoadingFabrics } = useSite()
+  const { t, tf, language, fabrics, isLoadingFabrics } = useSite()
   const { favoriteIds, toggleFavorite } = useFavorites()
 
   const favorites = fabrics.filter((fabric) => favoriteIds.includes(String(fabric.id)))
+  // Nothing saved: show the empty state straight away, no loading boxes.
+  const showSkeleton = isLoadingFabrics && favoriteIds.length > 0
+  const countLabel = formatCount(favorites.length, {
+    one: t('resultsOne'), two: t('resultsTwo'), few: t('resultsFew'), many: t('resultsMany'), other: t('resultsOther'),
+  }, language)
+  const askLabel = favorites.length === 1 ? t('askAboutOne') : tf('askAboutAll', { n: favorites.length })
 
   return (
     <div className="favorites-page px-6 py-16 lg:px-16">
@@ -25,12 +32,20 @@ export default function Favorites() {
         <p className="eyebrow mb-4">SA Studio / {t('favorites')}</p>
         <h1 className="font-serif text-5xl font-light text-charcoal">{t('favorites')}</h1>
         {!isLoadingFabrics && favorites.length > 0 && (
-          <p className="mt-4 text-sm text-charcoal-light">
-            {favorites.length} {favorites.length === 1 ? t('result') : t('results')}
-          </p>
+          <div className="favorites-summary">
+            <p className="text-sm text-charcoal-light">{countLabel}</p>
+            <a
+              href={whatsappLink(favoritesQuoteMessage(favorites, language))}
+              target="_blank"
+              rel="noreferrer"
+              className="favorites-ask-button"
+            >
+              {askLabel}
+            </a>
+          </div>
         )}
 
-        {isLoadingFabrics ? (
+        {showSkeleton ? (
           <div className="mt-12 grid grid-cols-1 gap-px bg-cream-dark sm:grid-cols-2 lg:grid-cols-4" aria-busy="true">
             {Array.from({ length: Math.max(1, Math.min(favoriteIds.length, 4)) }, (_, i) => (
               <div key={i} className="bg-cream" aria-hidden="true">
@@ -58,7 +73,7 @@ export default function Favorites() {
                   type="button"
                   onClick={() => toggleFavorite(fabric.id)}
                   className="collections-favorite-button is-favorite"
-                  aria-label={`Remove ${fabric.name} from favorites`}
+                  aria-label={tf('removeFavoriteNamed', { name: fabric.name })}
                   title={t('removeFavorite')}
                 >
                   <HeartIcon />
@@ -72,7 +87,7 @@ export default function Favorites() {
               <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 0 0 0-7.78Z" />
             </svg>
             <p>{t('noFavorites')}</p>
-            <Link to="/collections" className="primary-cta mt-6 inline-flex min-h-[44px] items-center px-6 py-3 text-[11px] uppercase tracking-[0.2em] transition-colors">{t('browseCollections')}</Link>
+            <Link to="/collections" className="primary-cta mt-6 inline-flex min-h-[44px] items-center px-6 py-3 text-xs uppercase tracking-[0.16em] transition-colors">{t('browseCollections')}</Link>
           </div>
         )}
       </div>

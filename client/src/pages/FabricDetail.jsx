@@ -1,8 +1,10 @@
 import { useParams, Link, useNavigate } from 'react-router-dom'
-import { WHATSAPP_BASE, SHOWROOMS, fetchFabricColors, getWebpSource } from '../data/fabrics'
+import { SHOWROOMS, fetchFabricById, fetchFabricColors, getWebpSource } from '../data/fabrics'
 import { useState, useEffect } from 'react'
 import { useSite } from '../context/SiteContext'
 import { getCategoryTranslationKey, getSpecTranslationKey } from '../lib/i18nHelpers'
+import { formatComposition, tidyDescription } from '../lib/fabricFacets'
+import { fabricQuoteMessage, whatsappLink } from '../lib/quote'
 import SEO from '../components/SEO'
 import { fabricTitle, fabricDescription } from '../seo/siteMeta'
 import { useFavorites } from '../hooks/useFavorites'
@@ -13,6 +15,14 @@ function HeartIcon({ filled = false }) {
   return (
     <svg viewBox="0 0 24 24" fill={filled ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
       <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 0 0 0-7.78Z" />
+    </svg>
+  )
+}
+
+function WhatsAppIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z" />
     </svg>
   )
 }
@@ -78,7 +88,9 @@ export default function FabricDetail() {
   const [lightboxOpen, setLightboxOpen] = useState(false)
   const [lightboxIndex, setLightboxIndex] = useState(0)
   const [touchStart, setTouchStart] = useState(null)
-  const { t, language, fabrics, isLoadingFabrics } = useSite()
+  // A shared fabric link loads that one fabric first instead of waiting for the whole catalogue.
+  const [directFabric, setDirectFabric] = useState(null)
+  const { t, tf, language, fabrics, isLoadingFabrics, setQuoteTarget } = useSite()
   const { isFavorite, toggleFavorite } = useFavorites()
 
   // The route element is reused between fabrics (e.g. via Complete the Look),
@@ -100,16 +112,24 @@ export default function FabricDetail() {
       const recent = JSON.parse(localStorage.getItem('sa-studio-recently-viewed') || '[]')
       localStorage.setItem('sa-studio-recently-viewed', JSON.stringify([id, ...recent.filter((value) => value !== id)].slice(0, 8)))
     } catch { /* optional preference */ }
+    // The gallery opens on the fabric's main photo; a colourway is only
+    // selected when the visitor picks one (or browses to its photo).
     fetchFabricColors(id).then((rows) => {
       if (cancelled) return
       setColors(rows)
-      if (rows.length) {
-        setActiveColor(rows[0])
-        setActiveImage(rows[0].image)
-      }
     })
     return () => { cancelled = true }
   }, [id])
+
+  const catalogueFabric = fabrics.find((f) => f.id === id)
+  useEffect(() => {
+    if (!isLoadingFabrics || !id || catalogueFabric) return undefined
+    let cancelled = false
+    fetchFabricById(id).then((row) => {
+      if (!cancelled && row) setDirectFabric(row)
+    })
+    return () => { cancelled = true }
+  }, [catalogueFabric, id, isLoadingFabrics])
 
   useEffect(() => {
     const updateProgress = () => {
@@ -123,10 +143,21 @@ export default function FabricDetail() {
     return () => window.removeEventListener('scroll', updateProgress)
   }, [])
 
-  const fabric = fabrics.find((f) => f.id === id)
+  const fabric = catalogueFabric || (directFabric?.id === id ? directFabric : null)
   const imageUrls = fabric?.images?.length ? fabric.images : (fabric?.image ? [fabric.image] : [])
   const displayedImage = activeImage || imageUrls[0]
   const galleryImages = [...new Set([...imageUrls, ...colors.map((color) => color.image).filter(Boolean)])]
+  const selectedColor = activeColor || colors.find((color) => color.image === displayedImage) || null
+  const quoteHref = fabric ? whatsappLink(fabricQuoteMessage(fabric, { colorName: selectedColor?.color_name || '', language })) : ''
+
+  // Lets the header's quote button send this fabric (and colour) too.
+  const quoteFabric = fabric || null
+  const quoteColor = selectedColor?.color_name || ''
+  useEffect(() => {
+    if (!quoteFabric) return undefined
+    setQuoteTarget({ fabric: quoteFabric, colorName: quoteColor })
+    return () => setQuoteTarget(null)
+  }, [quoteFabric, quoteColor, setQuoteTarget])
   const selectGalleryImage = (direction) => {
     const index = Math.max(0, galleryImages.indexOf(displayedImage))
     const nextIndex = (index + direction + galleryImages.length) % galleryImages.length
@@ -145,7 +176,7 @@ export default function FabricDetail() {
     navigate(savedUrl || '/collections')
   }
 
-  if (isLoadingFabrics) {
+  if (isLoadingFabrics && !fabric) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <p className="font-serif text-xl font-light text-charcoal opacity-60">
@@ -163,7 +194,7 @@ export default function FabricDetail() {
         </p>
         <button
           onClick={handleBack}
-          className="text-[11px] tracking-[0.2em] uppercase text-forest hover:underline"
+          className="min-h-[44px] text-xs tracking-[0.2em] uppercase text-forest hover:underline"
         >
           {t('backCollections')}
         </button>
@@ -174,16 +205,18 @@ export default function FabricDetail() {
   const detailTitle = fabricTitle(fabric, language)
   const detailDescription = fabricDescription(fabric, language)
 
-  const waMessage = encodeURIComponent(
-    `Hello, I would like to request a quotation for the ${fabric.name} from the ${fabric.collection} collection at SA Studio.`
-  )
+  const specEntries = Object.entries(fabric.specs || {})
+    .map(([key, value]) => [key, key === 'Composition' ? formatComposition(value, language) : String(value ?? '').trim()])
+    .filter(([, value]) => value && value !== '—' && value !== '-')
+  const description = tidyDescription(fabric.description)
+  const showroom = SHOWROOMS?.[0]
 
   const related = fabrics
     .filter((f) => f.id !== fabric.id && f.categories?.some((c) => fabric.categories?.includes(c)))
     .slice(0, 3)
 
   return (
-    <div>
+    <div className="fabric-detail-page">
       <SEO title={detailTitle} description={detailDescription} image={fabric.image || undefined} product={fabric} />
       <div className="fixed top-0 left-0 right-0 h-[3px] z-[70] pointer-events-none" aria-hidden="true">
         <div
@@ -196,9 +229,9 @@ export default function FabricDetail() {
       <div className="px-8 lg:px-16 py-4 border-b border-cream-dark">
         <button
           onClick={handleBack}
-          className="inline-flex items-center gap-3 text-[11px] tracking-[0.2em] uppercase text-charcoal-light hover:text-forest transition-colors min-h-[44px]"
+          className="inline-flex items-center gap-3 text-xs tracking-[0.2em] uppercase text-charcoal-light hover:text-forest transition-colors min-h-[44px]"
         >
-          <span className="text-base">←</span>
+          <span className="text-base rtl:-scale-x-100 inline-block" aria-hidden="true">←</span>
           {t('backCollections')}
         </button>
       </div>
@@ -245,7 +278,7 @@ export default function FabricDetail() {
               }}
               tabIndex={galleryImages.length > 1 ? 0 : undefined}
               role={galleryImages.length > 1 ? 'group' : undefined}
-              aria-label={galleryImages.length > 1 ? `${fabric.name} image gallery. Use left and right arrow keys or swipe to browse.` : undefined}
+              aria-label={galleryImages.length > 1 ? tf('imageGalleryHelp', { name: fabric.name }) : undefined}
             >
               <div className="w-full h-full flex items-center justify-center overflow-hidden">
                 <picture className="w-full h-full">
@@ -271,10 +304,10 @@ export default function FabricDetail() {
             <div className={`w-full max-w-[550px] aspect-square ${fabric.texture}`} />
           )}
           {galleryImages.length > 1 && (
-            <div className="gallery-arrow-controls" aria-label="Gallery controls">
-              <button type="button" onClick={() => selectGalleryImage(-1)} aria-label="Previous image">←</button>
+            <div className="gallery-arrow-controls" role="group" aria-label={t('galleryControls')}>
+              <button type="button" onClick={() => selectGalleryImage(-1)} aria-label={t('previousImage')}><span aria-hidden="true" className="gallery-arrow">←</span></button>
               <span>{galleryImages.indexOf(displayedImage) + 1} / {galleryImages.length}</span>
-              <button type="button" onClick={() => selectGalleryImage(1)} aria-label="Next image">→</button>
+              <button type="button" onClick={() => selectGalleryImage(1)} aria-label={t('nextImage')}><span aria-hidden="true" className="gallery-arrow">→</span></button>
             </div>
           )}
           {imageUrls.length > 1 && (
@@ -285,7 +318,7 @@ export default function FabricDetail() {
                   type="button"
                   onClick={() => { setActiveImage(image); setMagnifier(null) }}
                   onDoubleClick={() => openLightbox(image)}
-                  aria-label={`Show photo ${index + 1}`}
+                  aria-label={tf('showPhoto', { n: index + 1 })}
                   aria-pressed={image === displayedImage}
                   className={`shrink-0 border-2 transition-colors ${image === displayedImage ? 'border-forest' : 'border-white/70 hover:border-white'}`}
                 >
@@ -300,7 +333,7 @@ export default function FabricDetail() {
           <button
             type="button"
             onClick={() => openLightbox()}
-            className="absolute top-6 right-6 h-11 w-11 bg-charcoal/70 hover:bg-charcoal text-white transition-colors flex items-center justify-center"
+            className="absolute top-6 end-6 h-11 w-11 bg-black/60 hover:bg-black/80 text-white transition-colors flex items-center justify-center"
             aria-label={t('viewGallery')}
             title={t('viewGallery')}
           >
@@ -309,20 +342,21 @@ export default function FabricDetail() {
             </svg>
           </button>
           )}
-          <div className="absolute top-6 left-6 bg-charcoal/70 px-4 py-1.5">
-            <span className="text-white text-[10px] tracking-[0.2em] uppercase">
+          {/* Fixed dark scrim in both themes so the label stays readable on any photo */}
+          <div className="absolute top-6 start-6 bg-black/60 px-4 py-2">
+            <span className="text-white text-xs tracking-[0.14em] uppercase">
               {fabric.categories?.map((category) => getCategoryTranslationKey(category) ? t(getCategoryTranslationKey(category)) : category).join(' / ')}
             </span>
           </div>
         </div>
                 {colors.length > 0 && (
-                  <div className="color-variant-gallery" aria-label="All color variants">
+                  <div className="color-variant-gallery" role="group" aria-label={t('allColorVariants')}>
                     {colors.map((color) => (
                       <figure
                         key={color.id}
-                        className={`color-variant-card ${activeColor?.id === color.id ? 'is-active' : ''}`}
+                        className={`color-variant-card ${selectedColor?.id === color.id ? 'is-active' : ''}`}
                       >
-                        <button type="button" onClick={() => { setActiveColor(color); setActiveImage(color.image); setMagnifier(null) }} title={color.color_name} aria-label={`View ${color.color_name} colorway`} aria-pressed={activeColor?.id === color.id}>
+                        <button type="button" onClick={() => { setActiveColor(color); setActiveImage(color.image); setMagnifier(null) }} title={color.color_name} aria-label={tf('viewColorway', { color: color.color_name })} aria-pressed={selectedColor?.id === color.id}>
                           <picture>{getWebpSource(color.image) && <source srcSet={getWebpSource(color.image)} type="image/webp" />}<img src={color.image} alt={`${fabric.name}, ${color.color_name} color variant`} loading="lazy" decoding="async" /></picture>
                         </button>
                         <figcaption>{color.color_name}</figcaption>
@@ -334,40 +368,72 @@ export default function FabricDetail() {
 
         {/* Content */}
         <div className="px-8 lg:px-16 py-12 lg:py-16 flex flex-col justify-start lg:justify-center">
-          <p className="eyebrow mb-2">
-            {fabric.collection} {t('collection')}
-          </p>
+          {fabric.collection && (
+            <p className="eyebrow mb-2">
+              {fabric.collection} {t('collection')}
+            </p>
+          )}
           <h1 className="font-serif text-4xl lg:text-5xl font-normal text-charcoal leading-tight mb-1">
             {fabric.name}
           </h1>
           {fabric.reference && (
             <p className="text-xs text-charcoal-light font-medium mb-3">
-              Ref: {fabric.reference}
+              {t('refLabel')}: {fabric.reference}
             </p>
           )}
-          {activeColor && (
-            <p className="text-xs text-charcoal-light font-medium mb-3">{t('color')}: {activeColor.color_name}</p>
+          {selectedColor && (
+            <p className="text-sm text-charcoal-light font-medium mb-3">{t('color')}: {selectedColor.color_name}</p>
           )}
-          <button type="button" onClick={() => toggleFavorite(fabric.id)} className={`fabric-detail-favorite ${isFavorite(fabric.id) ? 'is-favorite' : ''}`} aria-label={isFavorite(fabric.id) ? `Remove ${fabric.name} from favorites` : `Add ${fabric.name} to favorites`}>
+
+          {/* Actions sit right under the name so they're seen without scrolling. */}
+          <div className="fabric-detail-actions">
+            <a
+              href={quoteHref}
+              target="_blank"
+              rel="noreferrer"
+              className="fabric-quote-button hidden md:inline-flex"
+            >
+              <WhatsAppIcon />
+              {t('askForQuote')}
+            </a>
+            {showroom?.mapsLink && (
+              <a href={showroom.mapsLink} target="_blank" rel="noreferrer" className="fabric-showroom-button">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+                  <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z" />
+                </svg>
+                <span className="flex flex-col items-start">
+                  <span>{t('visitShowroomNamed')}</span>
+                  <small>{t('showroomHoursShort')}</small>
+                </span>
+              </a>
+            )}
+          </div>
+          {colors.length > 0 && !selectedColor && (
+            <p className="fabric-colour-hint">{t('chooseColourHint')}</p>
+          )}
+
+          <button type="button" onClick={() => toggleFavorite(fabric.id)} className={`fabric-detail-favorite hidden md:inline-flex ${isFavorite(fabric.id) ? 'is-favorite' : ''}`} aria-pressed={isFavorite(fabric.id)} aria-label={tf(isFavorite(fabric.id) ? 'removeFavoriteNamed' : 'addFavoriteNamed', { name: fabric.name })}>
             <HeartIcon filled={isFavorite(fabric.id)} />
             {isFavorite(fabric.id) ? t('removeFavorite') : t('addFavorite')}
           </button>
-          <p className="text-sm text-charcoal-light font-medium mb-8 leading-relaxed">
-            {fabric.description}
-          </p>
+          {description && (
+            <p className="text-sm text-charcoal-light font-medium mb-8 leading-relaxed">
+              {description}
+            </p>
+          )}
 
-          {/* Specs table */}
-          {fabric.specs && (
+          {/* Specs table: empty values are hidden, composition reads as words */}
+          {specEntries.length > 0 && (
             <div className="mb-8 space-y-0">
-              {Object.entries(fabric.specs).map(([key, value]) => (
+              {specEntries.map(([key, value]) => (
                 <div
                   key={key}
-                  className="grid grid-cols-2 py-3 border-b border-cream-dark last:border-b-0"
+                  className="grid grid-cols-2 gap-4 py-3 border-b border-cream-dark last:border-b-0"
                 >
-                  <span className="text-[11px] tracking-[0.2em] uppercase text-charcoal-light font-semibold">
+                  <span className="text-xs tracking-[0.14em] uppercase text-charcoal-light font-semibold">
                     {getSpecTranslationKey(key) ? t(getSpecTranslationKey(key)) : key}
                   </span>
-                  <span className="text-sm text-charcoal text-right font-semibold">
+                  <span className="text-sm text-charcoal text-end font-semibold">
                     {value}
                   </span>
                 </div>
@@ -378,7 +444,7 @@ export default function FabricDetail() {
           {fabric.categories?.length > 0 && (
             <div className="mb-8 border-b border-cream-dark">
               <div className="grid grid-cols-2 items-start py-3">
-                <span className="text-[11px] tracking-[0.2em] uppercase text-charcoal-light font-semibold">
+                <span className="text-xs tracking-[0.14em] uppercase text-charcoal-light font-semibold">
                   {t('usage')}
                 </span>
                 <div className="flex flex-col items-end gap-3">
@@ -392,36 +458,24 @@ export default function FabricDetail() {
               </div>
             </div>
           )}
-
-          {/* Actions */}
-          <div className="flex flex-wrap gap-3 pt-4">
-            <a
-              href={`${WHATSAPP_BASE}?text=${waMessage}`}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-2 min-h-[44px] px-6 py-3 text-[11px] font-semibold tracking-[0.18em] uppercase transition-colors duration-200 bg-forest text-white hover:opacity-90"
-            >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z" />
-              </svg>
-              {t('requestFabricQuote')}
-            </a>
-
-            {SHOWROOMS?.[0]?.mapsLink && (
-              <a
-                href={SHOWROOMS[0].mapsLink}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-2 min-h-[44px] px-6 py-3 text-[11px] font-semibold tracking-[0.18em] uppercase transition-colors duration-200 bg-burgundy text-white hover:opacity-90"
-              >
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
-                  <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z" />
-                </svg>
-                {t('showroomLabel')}
-              </a>
-            )}
-          </div>
         </div>
+      </div>
+
+      {/* Phones: favourite + quote stay in reach, just above the bottom nav. */}
+      <div className="fabric-action-bar md:hidden">
+        <button
+          type="button"
+          onClick={() => toggleFavorite(fabric.id)}
+          className={`fabric-action-bar-heart ${isFavorite(fabric.id) ? 'is-favorite' : ''}`}
+          aria-pressed={isFavorite(fabric.id)}
+          aria-label={tf(isFavorite(fabric.id) ? 'removeFavoriteNamed' : 'addFavoriteNamed', { name: fabric.name })}
+        >
+          <HeartIcon filled={isFavorite(fabric.id)} />
+        </button>
+        <a href={quoteHref} target="_blank" rel="noreferrer" className="fabric-action-bar-quote">
+          <WhatsAppIcon />
+          {t('askForQuote')}
+        </a>
       </div>
 
       {/* Complete the Look — cross-category pairings */}

@@ -19,7 +19,7 @@ export default function MobileBottomNav() {
   ]
 
   return (
-    <nav className="mobile-bottom-nav" aria-label="Mobile quick navigation">
+    <nav className="mobile-bottom-nav" aria-label={t('mobileQuickNav')}>
       {links.map((link) => (
         <Link key={link.to} to={link.to} className={location.pathname === link.to || (link.to === '/collections' && location.pathname.startsWith('/collections/')) ? 'is-active' : ''} aria-current={location.pathname === link.to ? 'page' : undefined}>
           <span className="mobile-bottom-nav-icon"><Icon type={link.icon} />{link.count > 0 && <b aria-hidden="true">{link.count}</b>}</span>

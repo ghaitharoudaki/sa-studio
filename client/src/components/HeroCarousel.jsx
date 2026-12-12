@@ -57,7 +57,7 @@ function Chevron({ direction }) {
 }
 
 export default function HeroCarousel() {
-  const { t, language } = useSite();
+  const { t, tf, language } = useSite();
   const prefersReducedMotion = useReducedMotion();
   const [index, setIndex] = useState(0);
   // Users who prefer reduced motion start paused; anyone can pause/play
@@ -111,7 +111,7 @@ export default function HeroCarousel() {
     <section
       className="hero-carousel relative w-full overflow-hidden bg-black"
       aria-roledescription="carousel"
-      aria-label="Featured collections"
+      aria-label={t('featuredCollections')}
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
       onFocus={() => setIsHovered(true)}
@@ -154,10 +154,10 @@ export default function HeroCarousel() {
       {/* Hero Content */}
       <div className="relative z-10 h-full flex flex-col items-start justify-center text-start px-6 sm:px-16 md:px-24 max-w-4xl">
         {/* The page's one H1 names the business; the rotating slogans below are not headings. */}
-        <h1 className="hero-readable-soft mb-3 text-[11px] sm:text-xs font-medium uppercase tracking-[0.28em] text-white/90">
+        <h1 className="hero-readable-soft mb-3 text-xs sm:text-xs font-medium uppercase tracking-[0.28em] text-white/90">
           {t('heroBrandHeading')}
         </h1>
-        <p className="mb-4 text-[11px] font-medium uppercase tracking-[0.28em] text-white/75" aria-hidden="true">
+        <p className="mb-4 text-xs font-medium uppercase tracking-[0.28em] text-white/75" aria-hidden="true">
           {String(index + 1).padStart(2, '0')} / {String(SLIDES.length).padStart(2, '0')}
         </p>
         <div aria-live={isPlaying ? 'off' : 'polite'} className="flex min-h-[3.3em] items-end text-3xl sm:text-4xl md:text-5xl lg:text-6xl">
@@ -197,7 +197,7 @@ export default function HeroCarousel() {
           type="button"
           onClick={() => setIsPlaying((p) => !p)}
           className="hero-carousel-control !w-9 !h-9"
-          aria-label={isPlaying ? 'Pause slideshow' : 'Play slideshow'}
+          aria-label={isPlaying ? t('pauseSlideshow') : t('playSlideshow')}
         >
           {isPlaying ? (
             <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="7" y="5" width="3.5" height="14" rx="1" /><rect x="13.5" y="5" width="3.5" height="14" rx="1" /></svg>
@@ -211,7 +211,7 @@ export default function HeroCarousel() {
               key={s.id}
               type="button"
               onClick={() => goTo(i)}
-              aria-label={`Go to slide ${i + 1}: ${s.headline}`}
+              aria-label={tf('goToSlide', { n: i + 1, name: language === 'ar' ? s.headlineAr || s.headline : s.headline })}
               aria-current={i === index ? 'true' : undefined}
               className={`hero-dot ${i === index ? 'is-active' : ''}`}
             >
@@ -223,10 +223,10 @@ export default function HeroCarousel() {
 
       {/* Navigation Arrows */}
       <div className="hidden sm:flex absolute bottom-5 right-6 md:right-10 z-10 gap-2">
-        <button type="button" onClick={prev} aria-label="Previous slide" className="hero-carousel-control">
+        <button type="button" onClick={prev} aria-label={t('previousSlide')} className="hero-carousel-control">
           <Chevron direction="left" />
         </button>
-        <button type="button" onClick={next} aria-label="Next slide" className="hero-carousel-control">
+        <button type="button" onClick={next} aria-label={t('nextSlide')} className="hero-carousel-control">
           <Chevron direction="right" />
         </button>
       </div>

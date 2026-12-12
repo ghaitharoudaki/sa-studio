@@ -1,5 +1,6 @@
-import { createContext, useContext, useEffect, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useState } from 'react'
 import { fetchFabrics } from '../data/fabrics'
+import { fill } from '../lib/i18nHelpers'
 import { localizedPath, stripLocale } from '../seo/siteMeta'
 
 const SiteContext = createContext(null)
@@ -252,13 +253,99 @@ const translations = {
     compareAction: 'Compare fabrics',
     compareSelected: 'fabrics selected',
     viewGallery: 'View full-screen gallery',
+    // Collections filters
+    filterButton: 'Filter',
+    showAll: 'Show all',
+    collectionIntroShort: 'A considered edit of exceptional fabrics and materials for interiors with depth, character, and a distinct sense of place.',
+    filtersTitle: 'Filters',
+    collectionFilter: 'Collection',
+    resetFilters: 'Reset filters',
+    clearAll: 'Clear all',
+    clear: 'Clear',
+    showResultsOne: 'Show 1 fabric',
+    showResultsOther: 'Show {n} fabrics',
+    showMore: 'Show more ({shown} of {total})',
+    showingCount: 'Showing {shown} of {total}',
+    noMatch: 'No fabrics match {filters}',
+    removeNamed: 'Remove {name}',
+    removeFilterNamed: 'Remove filter: {name}',
+    loadErrorTitle: "We couldn't load the collection",
+    loadErrorBody: 'Check your connection and try again, or message us on WhatsApp.',
+    tryAgain: 'Try again',
+    closeFilters: 'Close filters',
+    closeSort: 'Close sort options',
+    clearSearch: 'Clear search',
+    resultsZero: '0 results',
+    resultsOne: '1 result',
+    resultsTwo: '{n} results',
+    resultsFew: '{n} results',
+    resultsMany: '{n} results',
+    resultsOther: '{n} results',
+    // Quotes
+    askForQuote: 'Ask for a quote',
+    askAboutOne: 'Ask about this fabric',
+    askAboutAll: 'Ask about all {n} fabrics',
+    chooseColourHint: 'Pick a colour above and it goes into your message.',
+    visitShowroomNamed: 'Visit Abou Rummaneh',
+    showroomHoursShort: 'Sat–Thu, 11:00–19:00',
+    openingSoon: 'Opening soon',
+    // Screen-reader labels
+    openMenu: 'Open menu',
+    closeMenu: 'Close menu',
+    changeLanguage: 'Change language',
+    switchToDark: 'Switch to dark mode',
+    switchToLight: 'Switch to light mode',
+    addFavoriteNamed: 'Add {name} to favorites',
+    removeFavoriteNamed: 'Remove {name} from favorites',
+    viewFabricNamed: 'View {name}',
+    fabricCollections: 'Fabric collections',
+    previousImage: 'Previous image',
+    nextImage: 'Next image',
+    galleryControls: 'Gallery controls',
+    collectionsPages: 'Collections pages',
+    mainNav: 'Main',
+    mobileMenu: 'Mobile menu',
+    collapseNav: 'Collapse navigation',
+    expandNav: 'Expand navigation',
+    homeLink: 'SA Studio home',
+    showPhoto: 'Show photo {n}',
+    compareDetail: 'Detail',
+    refLabel: 'Ref',
+    imageGalleryHelp: '{name} image gallery. Use the left and right arrow keys or swipe to browse.',
+    viewColorway: 'View {color} colorway',
+    allColorVariants: 'All colour variants',
+    mobileQuickNav: 'Mobile quick navigation',
+    zoomIn: 'Zoom in',
+    zoomOut: 'Zoom out',
+    resetZoom: 'Reset zoom',
+    galleryNamed: '{name} gallery',
+    imageOf: '{name}, image {n} of {total}',
+    featuredCollections: 'Featured collections',
+    pauseSlideshow: 'Pause slideshow',
+    playSlideshow: 'Play slideshow',
+    goToSlide: 'Go to slide {n}: {name}',
+    previousSlide: 'Previous slide',
+    nextSlide: 'Next slide',
+    instagramLabel: 'SA Studio on Instagram',
+    loadingPage: 'Loading page',
+    skipToContent: 'Skip to content',
+    pageNotFound: 'Page not found',
+    pageNotFoundText: 'The page may have moved, but our collections are still here.',
+    backToHome: 'Back to Home',
+    viewInArabic: 'عرض بالعربية',
+    partnerHouses: 'Partner houses',
+    // Contact
+    contactName: 'Name',
+    nameRequired: 'Please enter your name.',
+    orEmailUs: 'Prefer email? Send us a note',
+    contactWhatsAppNote: 'The quickest way to reach us. We reply on WhatsApp.',
   },
   ar: {
     home: 'الرئيسية',
     collections: 'المجموعات',
     about: 'من نحن',
     requestQuotation: 'طلب عرض سعر',
-    requestQuotationShort: 'طلب',
+    requestQuotationShort: 'عرض سعر',
     heroBrandHeading: 'SA Studio · استوديو SA للأقمشة الفاخرة وورق الجدران في دمشق',
     sortBy: 'ترتيب حسب',
     justIn: 'وصل حديثاً',
@@ -484,29 +571,130 @@ const translations = {
     compareAction: 'مقارنة الأقمشة',
     compareSelected: 'أقمشة محددة',
     viewGallery: 'عرض المعرض بملء الشاشة',
+    // Collections filters
+    filterButton: 'تصفية',
+    showAll: 'عرض الكل',
+    collectionIntroShort: 'مختارات مدروسة من الأقمشة والمواد الاستثنائية لمساحات داخلية غنية بالشخصية والعمق.',
+    filtersTitle: 'التصفية',
+    collectionFilter: 'المجموعة',
+    resetFilters: 'إعادة ضبط',
+    clearAll: 'مسح الكل',
+    clear: 'مسح',
+    showResultsOne: 'عرض النتيجة',
+    showResultsOther: 'عرض النتائج ({n})',
+    showMore: 'عرض المزيد ({shown} من {total})',
+    showingCount: 'يُعرض {shown} من {total}',
+    noMatch: 'لا توجد أقمشة تطابق {filters}',
+    removeNamed: 'إزالة {name}',
+    removeFilterNamed: 'إزالة عامل التصفية: {name}',
+    loadErrorTitle: 'تعذّر تحميل المجموعة',
+    loadErrorBody: 'تحقق من اتصالك وحاول مجدداً، أو راسلنا عبر واتساب.',
+    tryAgain: 'حاول مجدداً',
+    closeFilters: 'إغلاق التصفية',
+    closeSort: 'إغلاق خيارات الترتيب',
+    clearSearch: 'مسح البحث',
+    resultsZero: 'لا توجد نتائج',
+    resultsOne: 'نتيجة واحدة',
+    resultsTwo: 'نتيجتان',
+    resultsFew: '{n} نتائج',
+    resultsMany: '{n} نتيجة',
+    resultsOther: '{n} نتيجة',
+    // Quotes
+    askForQuote: 'اطلب عرض سعر',
+    askAboutOne: 'اسأل عن هذا القماش',
+    askAboutAll: 'اسأل عن كل الأقمشة المحفوظة ({n})',
+    chooseColourHint: 'اختر لوناً من الأعلى ليُضاف إلى رسالتك.',
+    visitShowroomNamed: 'زيارة صالة أبو رمانة',
+    showroomHoursShort: 'السبت–الخميس، 11:00–19:00',
+    openingSoon: 'يُفتتح قريباً',
+    // Screen-reader labels
+    openMenu: 'فتح القائمة',
+    closeMenu: 'إغلاق القائمة',
+    changeLanguage: 'تغيير اللغة',
+    switchToDark: 'التبديل إلى الوضع الداكن',
+    switchToLight: 'التبديل إلى الوضع الفاتح',
+    addFavoriteNamed: 'إضافة {name} إلى المفضلة',
+    removeFavoriteNamed: 'إزالة {name} من المفضلة',
+    viewFabricNamed: 'عرض {name}',
+    fabricCollections: 'مجموعات الأقمشة',
+    previousImage: 'الصورة السابقة',
+    nextImage: 'الصورة التالية',
+    galleryControls: 'أدوات التحكم بالمعرض',
+    collectionsPages: 'صفحات المجموعات',
+    mainNav: 'القائمة الرئيسية',
+    mobileMenu: 'قائمة الهاتف',
+    collapseNav: 'طي القائمة',
+    expandNav: 'توسيع القائمة',
+    homeLink: 'الصفحة الرئيسية لـ SA Studio',
+    showPhoto: 'عرض الصورة {n}',
+    compareDetail: 'التفصيل',
+    refLabel: 'المرجع',
+    imageGalleryHelp: 'معرض صور {name}. استخدم مفتاحي الأسهم أو اسحب للتصفح.',
+    viewColorway: 'عرض اللون {color}',
+    allColorVariants: 'كل تدرجات الألوان',
+    mobileQuickNav: 'تنقل سريع',
+    zoomIn: 'تكبير',
+    zoomOut: 'تصغير',
+    resetZoom: 'إعادة ضبط التكبير',
+    galleryNamed: 'معرض {name}',
+    imageOf: '{name}، الصورة {n} من {total}',
+    featuredCollections: 'مجموعات مميزة',
+    pauseSlideshow: 'إيقاف العرض',
+    playSlideshow: 'تشغيل العرض',
+    goToSlide: 'الانتقال إلى الشريحة {n}: {name}',
+    previousSlide: 'الشريحة السابقة',
+    nextSlide: 'الشريحة التالية',
+    instagramLabel: 'SA Studio على إنستغرام',
+    loadingPage: 'جارٍ تحميل الصفحة',
+    skipToContent: 'تخطَّ إلى المحتوى',
+    pageNotFound: 'الصفحة غير موجودة',
+    pageNotFoundText: 'ربما نُقلت الصفحة، لكن مجموعاتنا ما زالت هنا.',
+    backToHome: 'العودة إلى الرئيسية',
+    viewInArabic: 'عرض بالعربية',
+    partnerHouses: 'دور شريكة',
+    // Contact
+    contactName: 'الاسم',
+    nameRequired: 'يرجى إدخال اسمك.',
+    orEmailUs: 'تفضّل البريد الإلكتروني؟ أرسل لنا رسالة',
+    contactWhatsAppNote: 'أسرع طريقة للتواصل معنا. نرد عبر واتساب.',
   },
 }
 
 
-export function SiteProvider({ children, language = 'en' }) {
+export function SiteProvider({ children, language = 'en', suggestArabic = false }) {
   const [theme, setTheme] = useState(() => readPreference('sa-theme', 'dark'))
 
   const [fabrics, setFabrics] = useState([])
   const [isLoadingFabrics, setIsLoadingFabrics] = useState(true)
+  const [fabricsError, setFabricsError] = useState(false)
+  // The fabric (and colour) the visitor is looking at, so the header's quote
+  // button can send the same detailed message as the fabric page.
+  const [quoteTarget, setQuoteTarget] = useState(null)
+
+  const requestFabrics = useCallback(() => fetchFabrics({ throwOnError: true })
+    .then((data) => {
+      setFabrics(data || [])
+      setFabricsError(false)
+    })
+    .catch((error) => {
+      console.error('Unable to load fabrics:', error)
+      setFabrics([])
+      setFabricsError(true)
+    })
+    .finally(() => {
+      setIsLoadingFabrics(false)
+    }), [])
 
   useEffect(() => {
-    fetchFabrics()
-      .then((data) => {
-        setFabrics(data || [])
-      })
-      .catch((error) => {
-        console.error('Unable to load fabrics:', error)
-        setFabrics([])
-      })
-      .finally(() => {
-        setIsLoadingFabrics(false)
-      })
-  }, [])
+    requestFabrics()
+  }, [requestFabrics])
+
+  // "Try again" after a failed load.
+  const reloadFabrics = useCallback(() => {
+    setIsLoadingFabrics(true)
+    setFabricsError(false)
+    return requestFabrics()
+  }, [requestFabrics])
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme
@@ -517,7 +705,9 @@ export function SiteProvider({ children, language = 'en' }) {
   useEffect(() => {
     document.documentElement.lang = language
     document.documentElement.dir = language === 'ar' ? 'rtl' : 'ltr'
-    writePreference('sa-language', language)
+    // Opening an English link must not wipe a saved Arabic choice; only the
+    // language switch (below) stores English.
+    if (language === 'ar') writePreference('sa-language', language)
   }, [language])
 
   // Each language has its own addresses, so switching loads the same page in
@@ -534,9 +724,16 @@ export function SiteProvider({ children, language = 'en' }) {
     language,
     fabrics,
     isLoadingFabrics,
+    fabricsError,
+    reloadFabrics,
+    quoteTarget,
+    setQuoteTarget,
+    suggestArabic,
     toggleTheme: () => setTheme((current) => current === 'light' ? 'dark' : 'light'),
     toggleLanguage: switchLanguage,
     t: (key) => translations[language][key] || translations.en[key] || key,
+    // t() with {placeholders} filled in, e.g. tf('viewFabricNamed', { name })
+    tf: (key, values) => fill(translations[language][key] || translations.en[key] || key, values),
   }
 
   return <SiteContext.Provider value={value}>{children}</SiteContext.Provider>

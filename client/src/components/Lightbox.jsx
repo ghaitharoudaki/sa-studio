@@ -11,7 +11,7 @@ const clampZoom = (value) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, value))
 const roundButton = 'rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors flex items-center justify-center disabled:opacity-40'
 
 function Lightbox({ images, initialIndex = 0, onClose, fabricName, fabricCollection }) {
-  const { t } = useSite()
+  const { t, tf } = useSite()
   const [currentIndex, setCurrentIndex] = useState(() => Math.min(Math.max(0, initialIndex), Math.max(0, images.length - 1)))
   const [zoom, setZoom] = useState(MIN_ZOOM)
   const [position, setPosition] = useState({ x: 0, y: 0 })
@@ -104,21 +104,21 @@ function Lightbox({ images, initialIndex = 0, onClose, fabricName, fabricCollect
       className="fixed inset-0 z-[100] bg-black/95 flex items-center justify-center"
       role="dialog"
       aria-modal="true"
-      aria-label={`${fabricName} gallery`}
+      aria-label={tf('galleryNamed', { name: fabricName })}
     >
-      <button ref={closeRef} type="button" onClick={onClose} className={`absolute top-4 right-4 z-20 h-11 w-11 ${roundButton}`} aria-label={t('close')}>
+      <button ref={closeRef} type="button" onClick={onClose} className={`absolute top-4 end-4 z-20 h-11 w-11 ${roundButton}`} aria-label={t('close')}>
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
       </button>
 
       {images.length > 1 && (
         <>
-          <button type="button" onClick={() => goTo(-1)} className={`absolute left-4 top-1/2 -translate-y-1/2 z-20 h-11 w-11 ${roundButton}`} aria-label="Previous image">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
+          <button type="button" onClick={() => goTo(-1)} className={`absolute start-4 top-1/2 -translate-y-1/2 z-20 h-11 w-11 ${roundButton}`} aria-label={t('previousImage')}>
+            <svg className="rtl:-scale-x-100" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
           </button>
-          <button type="button" onClick={() => goTo(1)} className={`absolute right-4 top-1/2 -translate-y-1/2 z-20 h-11 w-11 ${roundButton}`} aria-label="Next image">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M9 18l6-6-6-6" /></svg>
+          <button type="button" onClick={() => goTo(1)} className={`absolute end-4 top-1/2 -translate-y-1/2 z-20 h-11 w-11 ${roundButton}`} aria-label={t('nextImage')}>
+            <svg className="rtl:-scale-x-100" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M9 18l6-6-6-6" /></svg>
           </button>
-          <p className="absolute top-4 left-4 z-20 bg-white/10 rounded-full px-4 py-2 text-white text-sm" aria-live="polite">
+          <p className="absolute top-4 start-4 z-20 bg-white/10 rounded-full px-4 py-2 text-white text-sm" aria-live="polite">
             {currentIndex + 1} / {images.length}
           </p>
         </>
@@ -136,7 +136,7 @@ function Lightbox({ images, initialIndex = 0, onClose, fabricName, fabricCollect
         <img
           key={currentImage}
           src={currentImage}
-          alt={`${fabricName} ${fabricCollection || ''}, image ${currentIndex + 1} of ${images.length}`}
+          alt={tf('imageOf', { name: `${fabricName}${fabricCollection ? ` ${fabricCollection}` : ''}`, n: currentIndex + 1, total: images.length })}
           className={`max-w-full max-h-full object-contain select-none ${zoom > MIN_ZOOM ? (isDragging ? 'cursor-grabbing' : 'cursor-grab') : 'cursor-zoom-in'}`}
           style={{
             transform: `scale(${zoom}) translate(${position.x}px, ${position.y}px)`,
@@ -152,14 +152,14 @@ function Lightbox({ images, initialIndex = 0, onClose, fabricName, fabricCollect
       </div>
 
       <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2 bg-white/10 backdrop-blur-sm rounded-full px-3 py-1.5">
-        <button type="button" onClick={() => zoomBy(-ZOOM_STEP)} disabled={zoom === MIN_ZOOM} className={`h-10 w-10 ${roundButton} bg-transparent`} aria-label="Zoom out">
+        <button type="button" onClick={() => zoomBy(-ZOOM_STEP)} disabled={zoom === MIN_ZOOM} className={`h-11 w-11 ${roundButton} bg-transparent`} aria-label={t('zoomOut')}>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M5 12h14" /></svg>
         </button>
         <span className="text-white text-sm min-w-[3rem] text-center tabular-nums">{Math.round(zoom * 100)}%</span>
-        <button type="button" onClick={() => zoomBy(ZOOM_STEP)} disabled={zoom === MAX_ZOOM} className={`h-10 w-10 ${roundButton} bg-transparent`} aria-label="Zoom in">
+        <button type="button" onClick={() => zoomBy(ZOOM_STEP)} disabled={zoom === MAX_ZOOM} className={`h-11 w-11 ${roundButton} bg-transparent`} aria-label={t('zoomIn')}>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
         </button>
-        <button type="button" onClick={resetZoom} disabled={zoom === MIN_ZOOM} className={`h-10 w-10 ${roundButton} bg-transparent`} aria-label="Reset zoom">
+        <button type="button" onClick={resetZoom} disabled={zoom === MIN_ZOOM} className={`h-11 w-11 ${roundButton} bg-transparent`} aria-label={t('resetZoom')}>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /></svg>
         </button>
       </div>
