@@ -155,7 +155,7 @@ export default function Home() {
                 {/* Only specs that have a value, shown as "Label: value" */}
                 {(() => {
                   const filled = Object.entries(fabric.specs || {})
-                    .map(([key, value]) => [key, key === 'Composition' ? formatComposition(value, language) : String(value ?? '').trim()])
+                    .map(([key, value]) => [key, ['Composition', 'Material'].includes(key) ? formatComposition(value, language) : String(value ?? '').trim()])
                     .filter(([, value]) => value && value !== '—' && value !== '-')
                     .slice(0, 3)
                   return filled.length > 0 ? (

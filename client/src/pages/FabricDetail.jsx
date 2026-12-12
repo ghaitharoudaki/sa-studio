@@ -206,7 +206,7 @@ export default function FabricDetail() {
   const detailDescription = fabricDescription(fabric, language)
 
   const specEntries = Object.entries(fabric.specs || {})
-    .map(([key, value]) => [key, key === 'Composition' ? formatComposition(value, language) : String(value ?? '').trim()])
+    .map(([key, value]) => [key, ['Composition', 'Material'].includes(key) ? formatComposition(value, language) : String(value ?? '').trim()])
     .filter(([, value]) => value && value !== '—' && value !== '-')
   const description = tidyDescription(fabric.description)
   const showroom = SHOWROOMS?.[0]

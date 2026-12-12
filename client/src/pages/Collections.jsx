@@ -58,7 +58,7 @@ function FabricCard({ fabric, compareIds, onToggleCompare }) {
   const { isFavorite, toggleFavorite } = useFavorites()
   const location = useLocation()
   // Collection name, else a readable composition; nothing rather than a filler label.
-  const detail = fabric.collection || formatComposition(fabric.specs?.Composition, language)
+  const detail = fabric.collection || formatComposition(fabric.specs?.Composition || fabric.specs?.Material, language)
 
   return (
     <article className="collections-product-card group">
