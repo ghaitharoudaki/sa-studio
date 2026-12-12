@@ -11,9 +11,10 @@ import { AR_PREFIX, getLocaleFromPath, localizedPath } from './seo/siteMeta'
 // English. Routing under a basename keeps every in-app link in the same language.
 const language = getLocaleFromPath(window.location.pathname)
 
-// Visitors who picked Arabic before Arabic pages had their own addresses are
-// sent to the Arabic version of the page they opened. Crawlers keep no stored
-// preference, so they always get the address they asked for.
+// Visitors who chose Arabic are sent to the Arabic home page when they open
+// the English home page. A deep link (someone shared /collections/valarta) is
+// shown in the language of the link, with a small "view in Arabic" switch.
+// Crawlers keep no stored preference, so they always get the address they asked for.
 const storedLanguage = (() => {
   try {
     return localStorage.getItem('sa-language')
@@ -21,7 +22,8 @@ const storedLanguage = (() => {
     return null
   }
 })()
-const redirectToArabic = language === 'en' && storedLanguage === 'ar'
+const prefersArabic = language === 'en' && storedLanguage === 'ar'
+const redirectToArabic = prefersArabic && window.location.pathname === '/'
 if (redirectToArabic) {
   const { pathname, search, hash } = window.location
   window.location.replace(`${localizedPath(pathname, 'ar')}${search}${hash}`)
@@ -46,7 +48,7 @@ if (!redirectToArabic) {
     <React.StrictMode>
       <ErrorBoundary>
         <BrowserRouter basename={language === 'ar' ? AR_PREFIX : undefined}>
-          <SiteProvider language={language}>
+          <SiteProvider language={language} suggestArabic={prefersArabic && !redirectToArabic}>
             <App />
           </SiteProvider>
         </BrowserRouter>

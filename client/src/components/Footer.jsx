@@ -59,7 +59,7 @@ export default function Footer() {
           href={INSTAGRAM_LINK}
           target="_blank"
           rel="noreferrer"
-          aria-label="SA Studio on Instagram"
+          aria-label={t('instagramLabel')}
           title="Instagram"
           className="text-white/80 hover:text-white transition-colors"
         >

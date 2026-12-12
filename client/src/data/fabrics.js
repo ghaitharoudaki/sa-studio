@@ -17,6 +17,8 @@ export const SHOWROOMS = [
   {
     id: 'al-somariah',
     name: 'Showroom 2 · Al Somariah',
+    // Under construction: shown as "Opening soon" with no hours until it opens.
+    openingSoon: true,
     address: 'Al Somariah Highway, Damascus, Syria',
     coordinates: { latitude: 33.473495, longitude: 36.201130 },
     mapsLink: 'https://www.google.com/maps?q=33.473495,36.201130',
@@ -211,23 +213,45 @@ const ensureAdminSession = async () => {
   return { session, error: null }
 }
 
-export async function fetchFabrics() {
+const FABRIC_COLUMNS = 'id,name,reference,collection,categories,category,description,image,images,texture,specs,featured,created_at'
+
+// throwOnError lets the public site show an error state with "Try again"
+// instead of an empty catalogue; the admin keeps the old behaviour.
+export async function fetchFabrics({ throwOnError = false } = {}) {
   if (!supabase) {
     return readFallback()
   }
 
   const { data, error } = await supabase
     .from('fabrics')
-    .select('id,name,reference,collection,categories,category,description,image,images,texture,specs,featured,created_at')
+    .select(FABRIC_COLUMNS)
     .order('created_at', { ascending: false })
 
   if (error) {
     console.error('Supabase fabrics fetch error:', error)
+    if (throwOnError) throw error
     return []
   }
 
   const items = (data || []).map(normalizeFabric)
   return items
+}
+
+// One fabric by its id, so a shared fabric link can show the page before the
+// whole catalogue has loaded.
+export async function fetchFabricById(fabricId) {
+  if (!supabase || !fabricId) return null
+  const { data, error } = await supabase
+    .from('fabrics')
+    .select(FABRIC_COLUMNS)
+    .eq('id', fabricId)
+    .maybeSingle()
+
+  if (error || !data) {
+    if (error) console.error('Supabase fabric fetch error:', error)
+    return null
+  }
+  return normalizeFabric(data)
 }
 
 export async function fetchFabricColors(fabricId) {

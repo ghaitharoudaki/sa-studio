@@ -77,7 +77,7 @@ export default function About() {
         <div className="relative mx-auto grid max-w-7xl items-center gap-8 lg:grid-cols-[1.1fr_0.9fr]">
           <div className="relative z-10">
             <p
-              className="mb-6 text-[11px] uppercase tracking-[0.28em]"
+              className="mb-6 text-xs uppercase tracking-[0.28em]"
               style={{ color: 'var(--green)' }}
             >
               {storyLabel} · <span dir="ltr" style={{ unicodeBidi: 'isolate' }}>Damascus · Est. 2005</span>
@@ -124,7 +124,7 @@ export default function About() {
                 href={SHOWROOMS[0].mapsLink}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex min-h-[48px] items-center justify-center rounded-full border px-6 text-[11px] uppercase tracking-[0.18em] transition-all duration-200 hover:-translate-y-0.5"
+                className="inline-flex min-h-[48px] items-center justify-center rounded-full border px-6 text-xs uppercase tracking-[0.18em] transition-all duration-200 hover:-translate-y-0.5"
                 style={{
                   borderColor: 'var(--green)',
                   color: 'var(--green)',
@@ -138,7 +138,7 @@ export default function About() {
                 href={WHATSAPP_BASE}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex min-h-[48px] items-center justify-center rounded-full px-6 text-[11px] uppercase tracking-[0.18em] transition-all duration-200 hover:-translate-y-0.5"
+                className="inline-flex min-h-[48px] items-center justify-center rounded-full px-6 text-xs uppercase tracking-[0.18em] transition-all duration-200 hover:-translate-y-0.5"
                 style={{
                   background: 'var(--burgundy)',
                   color: 'var(--text-on-accent)',
@@ -188,7 +188,7 @@ export default function About() {
             {t('aboutQuote')}
           </p>
 
-          <p className="mt-8 text-[11px] uppercase tracking-[0.3em]" style={{ color: 'var(--text-secondary)' }}>
+          <p className="mt-8 text-xs uppercase tracking-[0.3em]" style={{ color: 'var(--text-secondary)' }}>
             {t('aboutFounder')}
           </p>
         </div>
@@ -214,7 +214,7 @@ export default function About() {
         </div>
 
         <div>
-          <p className="text-[11px] uppercase tracking-[0.28em]" style={{ color: 'var(--green)' }}>
+          <p className="text-xs uppercase tracking-[0.28em]" style={{ color: 'var(--green)' }}>
             <span dir="ltr" style={{ unicodeBidi: 'isolate' }}>Est. 2005 · Damascus</span>
           </p>
 
@@ -251,7 +251,7 @@ export default function About() {
         style={{ background: 'var(--bg-elevated)' }}
       >
         <div className="mx-auto max-w-7xl">
-          <p className="text-[11px] uppercase tracking-[0.28em]" style={{ color: 'var(--green)' }}>
+          <p className="text-xs uppercase tracking-[0.28em]" style={{ color: 'var(--green)' }}>
             {t('aboutFoundation')}
           </p>
 
@@ -316,7 +316,7 @@ export default function About() {
 
           <div className="relative z-10 flex min-h-[560px] items-center justify-center px-6 py-16 text-center sm:px-10 lg:min-h-[680px] lg:px-14">
             <div className="mx-auto flex max-w-xl flex-col items-center text-white">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-white">{t('visitOurShowroom')}</p>
+              <p className="text-xs font-semibold uppercase tracking-[0.28em] text-white">{t('visitOurShowroom')}</p>
 
               <h2
                 className="mt-6 text-4xl sm:text-5xl md:text-6xl"
@@ -336,8 +336,10 @@ export default function About() {
                   <div key={showroom.id} className="flex flex-col items-center">
                     <h3 className="text-lg font-bold text-white" dir="ltr" style={{ unicodeBidi: 'isolate' }}>{showroom.name}</h3>
                     <p className="mt-2" dir="ltr" style={{ unicodeBidi: 'isolate' }}>{showroom.address}</p>
-                    <p className="mt-2 text-sm text-white/85">{t('showroomHours')} · <span dir="ltr" style={{ unicodeBidi: 'isolate' }}>{showroom.whatsapp}</span></p>
-                    <a href={showroom.mapsLink} target="_blank" rel="noreferrer" className="mt-3 inline-flex min-h-[44px] items-center rounded-full border-2 border-white/70 px-5 text-[11px] font-semibold uppercase tracking-[0.18em] text-white transition-all duration-200 hover:border-white hover:bg-white/10">
+                    {showroom.openingSoon
+                      ? <p className="mt-2 text-sm font-semibold text-white">{t('openingSoon')}</p>
+                      : <p className="mt-2 text-sm text-white/85">{t('showroomHours')} · <span dir="ltr" style={{ unicodeBidi: 'isolate' }}>{showroom.whatsapp}</span></p>}
+                    <a href={showroom.mapsLink} target="_blank" rel="noreferrer" className="mt-3 inline-flex min-h-[44px] items-center rounded-full border-2 border-white/70 px-5 text-xs font-semibold uppercase tracking-[0.18em] text-white transition-all duration-200 hover:border-white hover:bg-white/10">
                       {t('viewGoogleMaps')}
                     </a>
                   </div>
@@ -348,7 +350,7 @@ export default function About() {
                 href={WHATSAPP_BASE}
                 target="_blank"
                 rel="noreferrer"
-                className="mt-10 inline-flex min-h-[48px] w-full max-w-xs items-center justify-center rounded-full bg-white px-6 text-[11px] font-bold uppercase tracking-[0.18em] transition-all duration-200 hover:-translate-y-0.5 sm:w-auto"
+                className="mt-10 inline-flex min-h-[48px] w-full max-w-xs items-center justify-center rounded-full bg-white px-6 text-xs font-bold uppercase tracking-[0.18em] transition-all duration-200 hover:-translate-y-0.5 sm:w-auto"
                 style={{ color: 'var(--burgundy)' }}
               >
                 {t('messageUs')}

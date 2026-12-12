@@ -2,7 +2,9 @@ import { useState } from 'react'
 import { SHOWROOMS, WHATSAPP_BASE } from '../data/fabrics'
 import { useSite } from '../context/SiteContext'
 import SEO from '../components/SEO'
-import { CONTACT_RATE_LIMIT_KEY, CONTACT_RATE_LIMIT_MS, isDisposableEmail, isValidEmail } from '../lib/contactValidation'
+import { CONTACT_RATE_LIMIT_KEY, CONTACT_RATE_LIMIT_MS } from '../lib/contactValidation'
+
+const waNumberLink = (display = '') => `https://wa.me/${display.replace(/[^\d]/g, '')}`
 
 export default function Contact() {
   const { t } = useSite()
@@ -16,20 +18,8 @@ export default function Contact() {
     const nextErrors = {}
     
     if (values.website) return
-    if (!values.firstName?.trim()) nextErrors.firstName = t('firstNameRequired')
-    if (!values.lastName?.trim()) nextErrors.lastName = t('lastNameRequired')
-
-    // Stricter email validation
-    const emailValue = values.email?.trim() || ''
-    if (!emailValue) {
-      nextErrors.email = t('invalidEmail')
-    } else if (isDisposableEmail(emailValue)) {
-      nextErrors.email = t('disposableEmail')
-    } else if (!isValidEmail(emailValue)) {
-      nextErrors.email = t('invalidEmail')
-    }
-
-    if (!values.subject?.trim()) nextErrors.subject = t('subjectRequired')
+    // Two fields only: the visitor's own mail app sends it, so their address comes with it.
+    if (!values.name?.trim()) nextErrors.name = t('nameRequired')
     if (!values.message?.trim()) nextErrors.message = t('messageRequired')
     const lastSubmission = Number(window.localStorage.getItem(CONTACT_RATE_LIMIT_KEY) || 0)
     if (Date.now() - lastSubmission < CONTACT_RATE_LIMIT_MS) {
@@ -45,10 +35,9 @@ export default function Contact() {
     if (Object.keys(nextErrors).length === 0) {
       // Construct mailto link
       const recipient = 'sameraroudaki@gmail.com'
-      const subjectLine = encodeURIComponent(`[SA Studio Inquiry] ${values.subject}`)
+      const subjectLine = encodeURIComponent(`[SA Studio Inquiry] ${values.name.trim()}`)
       const bodyContent = encodeURIComponent(
-        `Name: ${values.firstName} ${values.lastName}\n` +
-        `Email: ${values.email}\n\n` +
+        `Name: ${values.name.trim()}\n\n` +
         `Message:\n${values.message}`
       )
 
@@ -95,29 +84,21 @@ export default function Contact() {
                 </p>
               </div>
             ) : (
-              <form onSubmit={handleSubmit} className="contact-form" noValidate>
+              <>
+              <div className="contact-primary">
+                <a href={WHATSAPP_BASE} target="_blank" rel="noreferrer" className="contact-whatsapp-button primary-cta">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38a9.9 9.9 0 0 0 4.74 1.21h.01c5.46 0 9.91-4.45 9.91-9.91A9.85 9.85 0 0 0 12.04 2Zm5.8 14.06c-.25.69-1.43 1.32-1.99 1.4-.5.08-1.14.11-1.84-.12-.42-.13-.97-.31-1.67-.61-2.94-1.27-4.86-4.23-5.01-4.42-.15-.2-1.2-1.6-1.2-3.05 0-1.45.76-2.16 1.03-2.46.27-.3.59-.37.79-.37h.57c.18 0 .43-.07.67.51.25.59.84 2.04.91 2.19.07.15.12.32.02.52-.1.2-.15.32-.3.49-.15.17-.31.39-.45.52-.15.15-.3.31-.13.6.17.3.77 1.27 1.65 2.06 1.13 1.01 2.09 1.32 2.39 1.47.3.15.47.12.64-.07.18-.2.74-.86.94-1.16.2-.3.39-.25.67-.15.27.1 1.73.82 2.03.97.3.15.49.22.57.34.07.13.07.72-.18 1.41Z" /></svg>
+                  {t('chatWhatsApp')}
+                </a>
+                <p>{t('contactWhatsAppNote')}</p>
+              </div>
+              <form onSubmit={handleSubmit} className="contact-form" noValidate aria-labelledby="contact-email-heading">
+                <h2 id="contact-email-heading" className="contact-form-heading">{t('orEmailUs')}</h2>
                 {errors.form && <p className="form-error" role="alert">{errors.form}</p>}
-                <div className="grid gap-8 sm:grid-cols-2">
-                  <label>
-                    <span>{t('firstName')}</span>
-                    <input name="firstName" autoComplete="given-name" aria-describedby={errors.firstName ? 'firstName-error' : undefined} required aria-invalid={Boolean(errors.firstName)} />
-                    {errors.firstName && <small id="firstName-error" className="form-error" role="alert">{errors.firstName}</small>}
-                  </label>
-                  <label>
-                    <span>{t('lastName')}</span>
-                    <input name="lastName" autoComplete="family-name" aria-describedby={errors.lastName ? 'lastName-error' : undefined} required aria-invalid={Boolean(errors.lastName)} />
-                    {errors.lastName && <small id="lastName-error" className="form-error" role="alert">{errors.lastName}</small>}
-                  </label>
-                </div>
                 <label>
-                  <span>{t('email')}</span>
-                  <input name="email" autoComplete="email" aria-describedby={errors.email ? 'email-error' : undefined} type="email" required aria-invalid={Boolean(errors.email)} />
-                  {errors.email && <small id="email-error" className="form-error" role="alert">{errors.email}</small>}
-                </label>
-                <label>
-                  <span>{t('subject')}</span>
-                  <input name="subject" autoComplete="off" aria-describedby={errors.subject ? 'subject-error' : undefined} required aria-invalid={Boolean(errors.subject)} />
-                  {errors.subject && <small id="subject-error" className="form-error" role="alert">{errors.subject}</small>}
+                  <span>{t('contactName')}</span>
+                  <input name="name" autoComplete="name" aria-describedby={errors.name ? 'name-error' : undefined} required aria-invalid={Boolean(errors.name)} />
+                  {errors.name && <small id="name-error" className="form-error" role="alert">{errors.name}</small>}
                 </label>
                 <label>
                   <span>{t('yourMessage')}</span>
@@ -129,10 +110,11 @@ export default function Contact() {
                   <input name="website" tabIndex="-1" autoComplete="off" />
                 </label>
                 <p className="contact-microcopy">{t('contactMicrocopy')}</p>
-                <button type="submit" className="contact-submit primary-cta">
+                <button type="submit" className="contact-submit secondary-cta">
                   {t('sendRequest')}
                 </button>
               </form>
+              </>
             )}
 
             <div className="contact-details mt-10 border-t pt-7" style={{ borderColor: 'var(--border)' }}>
@@ -148,10 +130,17 @@ export default function Contact() {
             {SHOWROOMS.map((showroom) => (
               <article key={showroom.id} className="contact-showroom">
                 <h2 dir="ltr" style={{ unicodeBidi: 'isolate' }}>{showroom.name}</h2>
+                {showroom.openingSoon && <p className="contact-opening-soon">{t('openingSoon')}</p>}
                 <p className="mt-3" dir="ltr" style={{ unicodeBidi: 'isolate' }}>{showroom.address}</p>
-                <p className="mt-3 text-sm">{t('showroomHours')}</p>
-                <p className="text-sm">{t('whatsapp')} <span dir="ltr" style={{ unicodeBidi: 'isolate' }}>{showroom.whatsapp}</span></p>
-                <a href={showroom.mapsLink} target="_blank" rel="noreferrer" className="mt-5 inline-flex min-h-[44px] items-center border px-5 text-[11px] font-semibold uppercase tracking-[0.16em]" style={{ borderColor: 'var(--green)', color: 'var(--green)' }}>
+                {/* No hours until the showroom opens, so nobody drives there for nothing. */}
+                {!showroom.openingSoon && <p className="mt-3 text-sm">{t('showroomHours')}</p>}
+                {!showroom.openingSoon && (
+                  <p className="text-sm">
+                    {t('whatsapp')}{' '}
+                    <a href={waNumberLink(showroom.whatsapp)} target="_blank" rel="noreferrer" className="contact-inline-link" dir="ltr" style={{ unicodeBidi: 'isolate' }}>{showroom.whatsapp}</a>
+                  </p>
+                )}
+                <a href={showroom.mapsLink} target="_blank" rel="noreferrer" className="mt-5 inline-flex min-h-[44px] items-center border px-5 text-xs font-semibold uppercase tracking-[0.14em]" style={{ borderColor: 'var(--border-strong)', color: 'var(--green-text)' }}>
                   {t('viewGoogleMaps')}
                 </a>
               </article>
