@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
-Sitemap: https://sastudio-sy.com/sitemap.xml
-Sitemap: https://sastudio-sy.com/fabric-sitemap.xml
+
+Sitemap: https://www.sastudio-sy.com/sitemap.xml

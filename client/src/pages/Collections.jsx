@@ -4,6 +4,7 @@ import { getCategoryList, getWebpSource } from '../data/fabrics'
 import { useSite } from '../context/SiteContext'
 import { getCategoryTranslationKey } from '../lib/i18nHelpers'
 import SEO from '../components/SEO'
+import { ROUTE_META } from '../seo/siteMeta'
 import { useFavorites } from '../hooks/useFavorites'
 import { useModalBehavior } from '../hooks/useModalBehavior'
 
@@ -372,7 +373,7 @@ export default function Collections() {
 
   return (
     <div className="collections-page">
-      <SEO title="Collections | SA Studio Luxury Fabrics" description="Explore SA Studio's considered edit of exceptional fabrics, upholstery, wallpaper and materials for interiors with character." image="/collections-bg.jpg" />
+      <SEO {...ROUTE_META['/collections']} />
       <div className="collections-page-background" aria-hidden="true" />
       <div className="collections-content-card">
         <section className="collections-intro">

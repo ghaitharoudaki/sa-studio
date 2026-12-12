@@ -146,12 +146,16 @@ export default function HeroCarousel() {
 
       {/* Hero Content */}
       <div className="relative z-10 h-full flex flex-col items-start justify-center text-left px-6 sm:px-16 md:px-24 max-w-4xl">
+        {/* The page's one H1 names the business; the rotating slogans below are not headings. */}
+        <h1 className="hero-readable-soft mb-3 text-[11px] sm:text-xs font-medium uppercase tracking-[0.28em] text-white/90">
+          SA Studio · Luxury Fabrics &amp; Wallpaper in Damascus
+        </h1>
         <p className="mb-4 text-[11px] font-medium uppercase tracking-[0.28em] text-white/75" aria-hidden="true">
           {String(index + 1).padStart(2, '0')} / {String(SLIDES.length).padStart(2, '0')}
         </p>
         <div aria-live={isPlaying ? 'off' : 'polite'} className="flex min-h-[3.3em] items-end text-3xl sm:text-4xl md:text-5xl lg:text-6xl">
           <AnimatePresence mode="wait" initial={false}>
-            <Motion.h1
+            <Motion.p
               key={slide.id + '-headline'}
               initial={{ opacity: 0, y: prefersReducedMotion ? 0 : 14 }}
               animate={{ opacity: 1, y: 0 }}
@@ -160,7 +164,7 @@ export default function HeroCarousel() {
               className="hero-readable font-serif font-light text-white leading-[1.08] max-w-[18ch]"
             >
               {slide.headline}
-            </Motion.h1>
+            </Motion.p>
           </AnimatePresence>
         </div>
 

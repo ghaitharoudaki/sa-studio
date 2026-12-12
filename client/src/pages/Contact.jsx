@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { SHOWROOMS, WHATSAPP_BASE } from '../data/fabrics'
 import { useSite } from '../context/SiteContext'
 import SEO from '../components/SEO'
+import { ROUTE_META } from '../seo/siteMeta'
 import { CONTACT_RATE_LIMIT_KEY, CONTACT_RATE_LIMIT_MS, isDisposableEmail, isValidEmail } from '../lib/contactValidation'
 
 export default function Contact() {
@@ -64,7 +65,7 @@ export default function Contact() {
 
   return (
     <div className="contact-page" style={{ background: 'var(--bg)' }}>
-      <SEO title="Contact SA Studio | Request a Quotation" description="Contact SA Studio in Damascus for luxury fabrics, wallpaper, interior collaborations and tailored quotations." image="/Contact%20Page%20Pic.jpg" />
+      <SEO {...ROUTE_META['/contact']} />
       <section className="mx-auto max-w-6xl px-6 py-14 md:px-10 md:py-20 lg:px-16">
         <div className="mx-auto max-w-2xl text-center">
           <p className="eyebrow">{t('getInTouch')}</p>

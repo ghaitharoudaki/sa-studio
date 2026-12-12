@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import { useSite } from '../context/SiteContext'
 import { getCategoryTranslationKey, getSpecTranslationKey } from '../lib/i18nHelpers'
 import SEO from '../components/SEO'
+import { fabricTitle, fabricDescription } from '../seo/siteMeta'
 import { useFavorites } from '../hooks/useFavorites'
 import CompleteTheLook from '../components/CompleteTheLook'
 import Lightbox from '../components/Lightbox'
@@ -170,8 +171,8 @@ export default function FabricDetail() {
     )
   }
 
-  const detailTitle = `${fabric.name} | ${fabric.collection || 'SA Studio Collection'}`
-  const detailDescription = fabric.description || `Explore ${fabric.name}, a curated SA Studio textile from Damascus.`
+  const detailTitle = fabricTitle(fabric)
+  const detailDescription = fabricDescription(fabric)
 
   const waMessage = encodeURIComponent(
     `Hello, I would like to request a quotation for the ${fabric.name} from the ${fabric.collection} collection at SA Studio.`

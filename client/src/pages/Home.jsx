@@ -4,6 +4,7 @@ import { WHATSAPP_BASE } from '../data/fabrics'
 import { useSite } from '../context/SiteContext'
 import { getSpecTranslationKey } from '../lib/i18nHelpers'
 import SEO from '../components/SEO'
+import { ROUTE_META } from '../seo/siteMeta'
 import HeroCarousel from '../components/HeroCarousel'
 
 function FeaturedSkeleton() {
@@ -50,7 +51,7 @@ export default function Home() {
 
   return (
     <div>
-      <SEO title="Luxury Textiles & Wallpaper in Damascus | SA Studio" description="Discover SA Studio's curated fabrics and wallpaper for distinctive interiors in Damascus and the wider region." image="/hero-texture.jpg" />
+      <SEO {...ROUTE_META['/']} />
 
       {/* HERO CAROUSEL */}
       <HeroCarousel />

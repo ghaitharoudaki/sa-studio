@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { WHATSAPP_BASE, SHOWROOMS } from '../data/fabrics'
 import { useSite } from '../context/SiteContext'
 import SEO from '../components/SEO'
+import { ROUTE_META } from '../seo/siteMeta'
 
 function useReveal(threshold = 0.16) {
   const [element, setElement] = useState(null)
@@ -60,7 +61,7 @@ export default function About() {
 
   return (
     <div className="overflow-hidden" style={{ background: 'var(--bg)' }}>
-      <SEO title="Our Story | SA Studio Damascus" description="Meet SA Studio and discover two decades of personal curation, European textiles and design-led service in Damascus." />
+      <SEO {...ROUTE_META['/about']} />
       <section
         ref={heroRef}
         className={`relative px-6 md:px-10 lg:px-16 py-12 lg:py-16 transition-all duration-700 ${heroVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'}`}

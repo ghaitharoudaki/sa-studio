@@ -1,0 +1,166 @@
+// Build step that gives every public URL its own HTML file with the right
+// <title>, description, canonical, Open Graph tags and page JSON-LD, and writes
+// sitemap.xml with every route and fabric page.
+//
+// Why: this is a client-rendered app, so without this every URL is served the
+// same index.html and its home-page tags until JavaScript runs. Google renders
+// JavaScript, but link previews (WhatsApp, Instagram, Facebook) and many other
+// crawlers do not, and Google indexes faster when the HTML is already correct.
+//
+// Vercel serves a matching file before applying the SPA rewrite in vercel.json,
+// so /about gets dist/about/index.html and unknown URLs still fall back to
+// index.html. Fabric pages are read from Supabase with the public key; if that
+// fails, the build still succeeds and only the fixed routes are written.
+
+import fs from 'node:fs/promises'
+import path from 'node:path'
+import {
+  SITE_URL,
+  DEFAULT_IMAGE,
+  ROUTE_META,
+  absoluteUrl,
+  buildPageSchema,
+  fabricTitle,
+  fabricDescription,
+} from '../src/seo/siteMeta.js'
+
+const escapeHtml = (value) =>
+  String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+
+const escapeXml = escapeHtml
+
+// JSON inside <script> must not be able to close the tag.
+const safeJson = (value) => JSON.stringify(value).replace(/</g, '\\u003c')
+
+function setMetaContent(html, attribute, key, value) {
+  const pattern = new RegExp(`(<meta\\s+${attribute}="${key.replace(/[:]/g, '\\:')}"\\s+content=")[^"]*(")`)
+  if (pattern.test(html)) return html.replace(pattern, `$1${escapeHtml(value)}$2`)
+  return html.replace('</head>', `    <meta ${attribute}="${key}" content="${escapeHtml(value)}" />\n  </head>`)
+}
+
+export function renderPageHtml(template, { pathname, title, description, image, product }) {
+  const url = absoluteUrl(pathname)
+  const imageUrl = absoluteUrl(image || DEFAULT_IMAGE)
+  let html = template.replace(/<title>[\s\S]*?<\/title>/, `<title>${escapeHtml(title)}</title>`)
+
+  html = setMetaContent(html, 'name', 'description', description)
+  html = setMetaContent(html, 'property', 'og:type', product ? 'product' : 'website')
+  html = setMetaContent(html, 'property', 'og:title', title)
+  html = setMetaContent(html, 'property', 'og:description', description)
+  html = setMetaContent(html, 'property', 'og:url', url)
+  html = setMetaContent(html, 'property', 'og:image', imageUrl)
+  html = setMetaContent(html, 'property', 'og:image:alt', `${title} — SA Studio`)
+  html = setMetaContent(html, 'name', 'twitter:title', title)
+  html = setMetaContent(html, 'name', 'twitter:description', description)
+  html = setMetaContent(html, 'name', 'twitter:image', imageUrl)
+  html = setMetaContent(html, 'name', 'twitter:image:alt', `${title} — SA Studio`)
+  html = html.replace(/(<link\s+rel="canonical"\s+href=")[^"]*(")/, `$1${escapeHtml(url)}$2`)
+
+  // Same element the <SEO> component looks for, so it is updated, not duplicated.
+  const schema = buildPageSchema({ url, title, description, image, product })
+  html = html.replace(
+    '</head>',
+    `  <script type="application/ld+json" data-sa-schema="true">${safeJson(schema)}</script>\n  </head>`,
+  )
+  return html
+}
+
+async function fetchFabrics({ supabaseUrl, supabaseKey, timeoutMs = 15000 }) {
+  if (!supabaseUrl || !supabaseKey || typeof fetch !== 'function') return []
+  const endpoint = new URL('/rest/v1/fabrics', supabaseUrl)
+  endpoint.searchParams.set('select', 'id,name,reference,collection,categories,category,description,image,images,created_at')
+  endpoint.searchParams.set('order', 'created_at.desc')
+
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), timeoutMs)
+  try {
+    const response = await fetch(endpoint, {
+      // The apikey header alone is enough for anonymous reads, with both legacy
+      // anon keys and the newer publishable keys.
+      headers: { apikey: supabaseKey },
+      signal: controller.signal,
+    })
+    if (!response.ok) throw new Error(`HTTP ${response.status}`)
+    const rows = await response.json()
+    return Array.isArray(rows) ? rows.filter((row) => row && typeof row.id === 'string' && row.name) : []
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+// Only ids that are safe as a single path segment become files.
+const isSafeId = (id) => /^[A-Za-z0-9][A-Za-z0-9_-]{0,120}$/.test(id)
+
+export function buildSitemap(entries) {
+  const urls = entries
+    .map(({ pathname, lastmod }) => {
+      const lastmodTag = lastmod ? `<lastmod>${escapeXml(lastmod)}</lastmod>` : ''
+      return `  <url><loc>${escapeXml(absoluteUrl(pathname))}</loc>${lastmodTag}</url>`
+    })
+    .join('\n')
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`
+}
+
+async function writeHtml(outDir, pathname, html) {
+  const target = pathname === '/'
+    ? path.join(outDir, 'index.html')
+    : path.join(outDir, ...pathname.split('/').filter(Boolean), 'index.html')
+  await fs.mkdir(path.dirname(target), { recursive: true })
+  await fs.writeFile(target, html)
+}
+
+export default function seoPages({ supabaseUrl, supabaseKey } = {}) {
+  let outDir = 'dist'
+  return {
+    name: 'sa-studio-seo-pages',
+    apply: 'build',
+    configResolved(config) {
+      outDir = path.resolve(config.root, config.build.outDir)
+    },
+    async closeBundle() {
+      const template = await fs.readFile(path.join(outDir, 'index.html'), 'utf8')
+      const today = new Date().toISOString().slice(0, 10)
+      const sitemapEntries = []
+
+      for (const [pathname, meta] of Object.entries(ROUTE_META)) {
+        await writeHtml(outDir, pathname, renderPageHtml(template, { pathname, ...meta }))
+        sitemapEntries.push({ pathname, lastmod: today })
+      }
+
+      let fabrics = []
+      try {
+        fabrics = await fetchFabrics({ supabaseUrl, supabaseKey })
+      } catch (error) {
+        console.warn(`[seo-pages] Could not load fabrics, sitemap has fixed pages only: ${error.message}`)
+      }
+
+      let written = 0
+      for (const fabric of fabrics) {
+        if (!isSafeId(fabric.id)) continue
+        const pathname = `/collections/${fabric.id}`
+        const images = Array.isArray(fabric.images) ? fabric.images : []
+        const image = images[0] || fabric.image || undefined
+        await writeHtml(
+          outDir,
+          pathname,
+          renderPageHtml(template, {
+            pathname,
+            title: fabricTitle(fabric),
+            description: fabricDescription(fabric),
+            image,
+            product: { ...fabric, images: images.length ? images : fabric.image ? [fabric.image] : [] },
+          }),
+        )
+        sitemapEntries.push({ pathname, lastmod: fabric.created_at ? String(fabric.created_at).slice(0, 10) : undefined })
+        written += 1
+      }
+
+      await fs.writeFile(path.join(outDir, 'sitemap.xml'), buildSitemap(sitemapEntries))
+      console.log(`[seo-pages] Wrote ${Object.keys(ROUTE_META).length} page files, ${written} fabric pages and sitemap.xml for ${SITE_URL}`)
+    },
+  }
+}
