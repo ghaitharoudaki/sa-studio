@@ -48,29 +48,28 @@ const SLIDES = [
 
 const AUTOPLAY_MS = 6000;
 
-function Chevron({ direction }) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d={direction === 'left' ? 'm15 6-6 6 6 6' : 'm9 6 6 6-6 6'} />
-    </svg>
-  );
-}
-
 export default function HeroCarousel() {
   const { t, tf, language } = useSite();
   const prefersReducedMotion = useReducedMotion();
   const [index, setIndex] = useState(0);
-  // Users who prefer reduced motion start paused; anyone can pause/play
+  // Users who prefer reduced motion never get autoplay. Once a visitor picks a
+  // slide (dot, swipe or arrow key) the slideshow stops, so it never moves
+  // away from the slide they chose; hovering or focusing it also pauses it.
   const [isPlaying, setIsPlaying] = useState(!prefersReducedMotion);
   const [isHovered, setIsHovered] = useState(false);
   const touchStartX = useRef(null);
 
+  const advance = useCallback(() => setIndex((i) => (i + 1) % SLIDES.length), []);
+
   const goTo = useCallback((i) => {
+    setIsPlaying(false);
     setIndex((i + SLIDES.length) % SLIDES.length);
   }, []);
-
-  const next = useCallback(() => setIndex((i) => (i + 1) % SLIDES.length), []);
-  const prev = useCallback(() => setIndex((i) => (i - 1 + SLIDES.length) % SLIDES.length), []);
+  const next = useCallback(() => { setIsPlaying(false); advance(); }, [advance]);
+  const prev = useCallback(() => {
+    setIsPlaying(false);
+    setIndex((i) => (i - 1 + SLIDES.length) % SLIDES.length);
+  }, []);
 
   // Preload all slides so later transitions never fade into an empty frame
   useEffect(() => {
@@ -83,9 +82,9 @@ export default function HeroCarousel() {
   // Autoplay; `index` dependency restarts the timer after any manual navigation
   useEffect(() => {
     if (!isPlaying || isHovered) return undefined;
-    const id = window.setTimeout(next, AUTOPLAY_MS);
+    const id = window.setTimeout(advance, AUTOPLAY_MS);
     return () => window.clearTimeout(id);
-  }, [index, isPlaying, isHovered, next]);
+  }, [index, isPlaying, isHovered, advance]);
 
   const handleTouchStart = (e) => {
     touchStartX.current = e.touches[0].clientX;
@@ -94,14 +93,19 @@ export default function HeroCarousel() {
   const handleTouchEnd = (e) => {
     if (touchStartX.current === null) return;
     const delta = e.changedTouches[0].clientX - touchStartX.current;
-    if (delta > 50) prev();
-    else if (delta < -50) next();
+    // In Arabic the slides read right to left, so a swipe to the right moves forward.
+    const forward = language === 'ar' ? delta > 50 : delta < -50;
+    const back = language === 'ar' ? delta < -50 : delta > 50;
+    if (forward) next();
+    else if (back) prev();
     touchStartX.current = null;
   };
 
   const handleKeyDown = (e) => {
-    if (e.key === 'ArrowRight') { e.preventDefault(); next(); }
-    if (e.key === 'ArrowLeft') { e.preventDefault(); prev(); }
+    const forwardKey = language === 'ar' ? 'ArrowLeft' : 'ArrowRight';
+    const backKey = language === 'ar' ? 'ArrowRight' : 'ArrowLeft';
+    if (e.key === forwardKey) { e.preventDefault(); next(); }
+    if (e.key === backKey) { e.preventDefault(); prev(); }
   };
 
   const slide = SLIDES[index];
@@ -191,44 +195,20 @@ export default function HeroCarousel() {
         </div>
       </div>
 
-      {/* Indicators + play/pause */}
-      <div className="absolute bottom-5 left-6 sm:left-16 md:left-24 z-10 flex items-center gap-3">
-        <button
-          type="button"
-          onClick={() => setIsPlaying((p) => !p)}
-          className="hero-carousel-control !w-9 !h-9"
-          aria-label={isPlaying ? t('pauseSlideshow') : t('playSlideshow')}
-        >
-          {isPlaying ? (
-            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="7" y="5" width="3.5" height="14" rx="1" /><rect x="13.5" y="5" width="3.5" height="14" rx="1" /></svg>
-          ) : (
-            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z" /></svg>
-          )}
-        </button>
-        <div className="flex items-center">
-          {SLIDES.map((s, i) => (
-            <button
-              key={s.id}
-              type="button"
-              onClick={() => goTo(i)}
-              aria-label={tf('goToSlide', { n: i + 1, name: language === 'ar' ? s.headlineAr || s.headline : s.headline })}
-              aria-current={i === index ? 'true' : undefined}
-              className={`hero-dot ${i === index ? 'is-active' : ''}`}
-            >
-              <span />
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Navigation Arrows */}
-      <div className="hidden sm:flex absolute bottom-5 right-6 md:right-10 z-10 gap-2">
-        <button type="button" onClick={prev} aria-label={t('previousSlide')} className="hero-carousel-control">
-          <Chevron direction="left" />
-        </button>
-        <button type="button" onClick={next} aria-label={t('nextSlide')} className="hero-carousel-control">
-          <Chevron direction="right" />
-        </button>
+      {/* Slide dots: each one is a 44px target, the visible dot sits in its middle */}
+      <div className="hero-dots" role="group" aria-label={t('chooseSlide')}>
+        {SLIDES.map((s, i) => (
+          <button
+            key={s.id}
+            type="button"
+            onClick={() => goTo(i)}
+            aria-label={tf('goToSlide', { n: i + 1, name: language === 'ar' ? s.headlineAr || s.headline : s.headline })}
+            aria-current={i === index ? 'true' : undefined}
+            className={`hero-dot ${i === index ? 'is-active' : ''}`}
+          >
+            <span />
+          </button>
+        ))}
       </div>
     </section>
   );

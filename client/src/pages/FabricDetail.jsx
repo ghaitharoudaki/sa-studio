@@ -237,81 +237,107 @@ export default function FabricDetail() {
       </div>
 
       {/* Main layout */}
-            <div className="grid grid-cols-1 lg:grid-cols-2">
-        {/* Image column wrapper */}
-        <div>
-        {/* Image - Fixed square aspect ratio */}
-        <div className="relative bg-cream-light flex items-center justify-center p-6 sm:p-8 lg:p-12">          {displayedImage ? (
-            <div
-              className="relative w-full max-w-[550px] aspect-square cursor-pointer lg:cursor-crosshair"
-              onClick={() => openLightbox()}
-              onPointerMove={(event) => {
-                // Magnifier is for mouse/pen only so touch users can still scroll past the image
-                if (event.pointerType === 'touch') return
-                const bounds = event.currentTarget.getBoundingClientRect()
-                const lensSize = 221
-                const zoom = 2.5
-                const x = Math.min(Math.max(event.clientX - bounds.left, 0), bounds.width)
-                const y = Math.min(Math.max(event.clientY - bounds.top, 0), bounds.height)
-                const isSmallScreen = window.matchMedia('(max-width: 1023px)').matches
-
-                setMagnifier({
-                  left: isSmallScreen
-                    ? Math.max(0, Math.min(x - lensSize / 2, Math.max(0, bounds.width - lensSize)))
-                    : bounds.width + 16,
-                  top: Math.max(0, Math.min(y - lensSize / 2, Math.max(0, bounds.height - lensSize))),
-                  backgroundSize: `${bounds.width * zoom}px ${bounds.height * zoom}px`,
-                  backgroundPosition: `${lensSize / 2 - x * zoom}px ${lensSize / 2 - y * zoom}px`,
-                })
-              }}
-              onPointerLeave={() => setMagnifier(null)}
-              onTouchStart={(event) => setTouchStart(event.changedTouches[0].clientX)}
-              onTouchEnd={(event) => {
-                if (touchStart === null) return
-                const delta = event.changedTouches[0].clientX - touchStart
-                if (Math.abs(delta) > 40) selectGalleryImage(delta < 0 ? 1 : -1)
-                setTouchStart(null)
-              }}
-              onKeyDown={(event) => {
-                if (event.key === 'ArrowRight') { event.preventDefault(); selectGalleryImage(1) }
-                if (event.key === 'ArrowLeft') { event.preventDefault(); selectGalleryImage(-1) }
-              }}
-              tabIndex={galleryImages.length > 1 ? 0 : undefined}
-              role={galleryImages.length > 1 ? 'group' : undefined}
-              aria-label={galleryImages.length > 1 ? tf('imageGalleryHelp', { name: fabric.name }) : undefined}
-            >
-              <div className="w-full h-full flex items-center justify-center overflow-hidden">
-                <picture className="w-full h-full">
+      <div className="grid grid-cols-1 lg:grid-cols-2 lg:items-start">
+        {/* Gallery: one panel, the photo fills a square frame and its badge,
+            controls, photos and colourways all sit with it. */}
+        <div className="fabric-gallery bg-cream-light">
+          <div className="fabric-gallery-frame">
+            {displayedImage ? (
+              <div
+                className="relative h-full w-full cursor-pointer overflow-hidden lg:cursor-crosshair"
+                onClick={() => openLightbox()}
+                onPointerMove={(event) => {
+                  // Magnifier is for mouse/pen only so touch users can still scroll past the image
+                  if (event.pointerType === 'touch') return
+                  const img = event.currentTarget.querySelector('img')
+                  if (!img?.naturalWidth) return
+                  const bounds = event.currentTarget.getBoundingClientRect()
+                  const lensSize = 221
+                  const zoom = 2.5
+                  const x = Math.min(Math.max(event.clientX - bounds.left, 0), bounds.width)
+                  const y = Math.min(Math.max(event.clientY - bounds.top, 0), bounds.height)
+                  // The photo is shown with object-fit: cover, so map the pointer onto the
+                  // cropped photo: scale to cover the frame, centred.
+                  const cover = Math.max(bounds.width / img.naturalWidth, bounds.height / img.naturalHeight)
+                  const offsetX = (bounds.width - img.naturalWidth * cover) / 2
+                  const offsetY = (bounds.height - img.naturalHeight * cover) / 2
+                  setMagnifier({
+                    left: Math.max(0, Math.min(x - lensSize / 2, bounds.width - lensSize)),
+                    top: Math.max(0, Math.min(y - lensSize / 2, bounds.height - lensSize)),
+                    backgroundSize: `${img.naturalWidth * cover * zoom}px ${img.naturalHeight * cover * zoom}px`,
+                    backgroundPosition: `${lensSize / 2 - (x - offsetX) * zoom}px ${lensSize / 2 - (y - offsetY) * zoom}px`,
+                  })
+                }}
+                onPointerLeave={() => setMagnifier(null)}
+                onTouchStart={(event) => setTouchStart(event.changedTouches[0].clientX)}
+                onTouchEnd={(event) => {
+                  if (touchStart === null) return
+                  const delta = event.changedTouches[0].clientX - touchStart
+                  if (Math.abs(delta) > 40) selectGalleryImage(delta < 0 ? 1 : -1)
+                  setTouchStart(null)
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === 'ArrowRight') { event.preventDefault(); selectGalleryImage(1) }
+                  if (event.key === 'ArrowLeft') { event.preventDefault(); selectGalleryImage(-1) }
+                }}
+                tabIndex={galleryImages.length > 1 ? 0 : undefined}
+                role={galleryImages.length > 1 ? 'group' : undefined}
+                aria-label={galleryImages.length > 1 ? tf('imageGalleryHelp', { name: fabric.name }) : undefined}
+              >
+                <picture className="block h-full w-full">
                   {getWebpSource(displayedImage) && <source srcSet={getWebpSource(displayedImage)} type="image/webp" />}
-                  <img src={displayedImage} alt={`${fabric.name} ${fabric.collection || ''} textile detail`} decoding="async" fetchPriority="high" className="w-full h-full object-contain" />
+                  <img src={displayedImage} alt={`${fabric.name} ${fabric.collection || ''} textile detail`} decoding="async" fetchPriority="high" className="h-full w-full object-cover" />
                 </picture>
+                {magnifier && (
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute z-10 h-[221px] w-[221px] border-2 border-white bg-no-repeat shadow-[0_4px_18px_rgba(0,0,0,0.28)]"
+                    style={{
+                      left: magnifier.left,
+                      top: magnifier.top,
+                      backgroundImage: `url(${displayedImage})`,
+                      backgroundSize: magnifier.backgroundSize,
+                      backgroundPosition: magnifier.backgroundPosition,
+                    }}
+                  />
+                )}
               </div>
-              {magnifier && (
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute z-10 h-[221px] w-[221px] border-2 border-white bg-no-repeat shadow-[0_4px_18px_rgba(0,0,0,0.28)]"
-                  style={{
-                    left: magnifier.left,
-                    top: magnifier.top,
-                    backgroundImage: `url(${displayedImage})`,
-                    backgroundSize: magnifier.backgroundSize,
-                    backgroundPosition: magnifier.backgroundPosition,
-                  }}
-                />
-              )}
+            ) : (
+              <div className={`h-full w-full ${fabric.texture}`} />
+            )}
+
+            {/* Fixed dark scrim in both themes so the label stays readable on any photo */}
+            <div className="pointer-events-none absolute top-3 start-3 bg-black/60 px-3 py-1.5">
+              <span className="text-white text-xs tracking-[0.14em] uppercase">
+                {fabric.categories?.map((category) => getCategoryTranslationKey(category) ? t(getCategoryTranslationKey(category)) : category).join(' / ')}
+              </span>
             </div>
-          ) : (
-            <div className={`w-full max-w-[550px] aspect-square ${fabric.texture}`} />
-          )}
-          {galleryImages.length > 1 && (
-            <div className="gallery-arrow-controls" role="group" aria-label={t('galleryControls')}>
-              <button type="button" onClick={() => selectGalleryImage(-1)} aria-label={t('previousImage')}><span aria-hidden="true" className="gallery-arrow">←</span></button>
-              <span dir="ltr">{galleryImages.indexOf(displayedImage) + 1} / {galleryImages.length}</span>
-              <button type="button" onClick={() => selectGalleryImage(1)} aria-label={t('nextImage')}><span aria-hidden="true" className="gallery-arrow">→</span></button>
-            </div>
-          )}
+
+            {displayedImage && (
+              <button
+                type="button"
+                onClick={() => openLightbox()}
+                className="absolute top-3 end-3 h-11 w-11 bg-black/60 hover:bg-black/80 text-white transition-colors flex items-center justify-center"
+                aria-label={t('viewGallery')}
+                title={t('viewGallery')}
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                  <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
+                </svg>
+              </button>
+            )}
+
+            {galleryImages.length > 1 && (
+              <div className="gallery-arrow-controls" role="group" aria-label={t('galleryControls')}>
+                <button type="button" onClick={() => selectGalleryImage(-1)} aria-label={t('previousImage')}><span aria-hidden="true" className="gallery-arrow">←</span></button>
+                <span dir="ltr">{galleryImages.indexOf(displayedImage) + 1} / {galleryImages.length}</span>
+                <button type="button" onClick={() => selectGalleryImage(1)} aria-label={t('nextImage')}><span aria-hidden="true" className="gallery-arrow">→</span></button>
+              </div>
+            )}
+          </div>
+
           {imageUrls.length > 1 && (
-            <div className="absolute bottom-6 left-6 right-6 flex gap-2 overflow-x-auto">
+            <div className="fabric-gallery-thumbs">
               {imageUrls.map((image, index) => (
                 <button
                   key={image}
@@ -320,54 +346,33 @@ export default function FabricDetail() {
                   onDoubleClick={() => openLightbox(image)}
                   aria-label={tf('showPhoto', { n: index + 1 })}
                   aria-pressed={image === displayedImage}
-                  className={`shrink-0 border-2 transition-colors ${image === displayedImage ? 'border-forest' : 'border-white/70 hover:border-white'}`}
+                  className={image === displayedImage ? 'is-active' : ''}
                 >
-                  <picture><img src={image} alt={`${fabric.name} photo ${index + 1}`} loading="lazy" decoding="async" className="h-16 w-16 object-cover" /></picture>
+                  <picture><img src={image} alt={`${fabric.name} photo ${index + 1}`} loading="lazy" decoding="async" /></picture>
                 </button>
               ))}
             </div>
           )}
 
-          {/* Full-screen gallery button */}
-          {displayedImage && (
-          <button
-            type="button"
-            onClick={() => openLightbox()}
-            className="absolute top-6 end-6 h-11 w-11 bg-black/60 hover:bg-black/80 text-white transition-colors flex items-center justify-center"
-            aria-label={t('viewGallery')}
-            title={t('viewGallery')}
-          >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-              <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
-            </svg>
-          </button>
+          {colors.length > 0 && (
+            <div className="color-variant-gallery" role="group" aria-label={t('allColorVariants')}>
+              {colors.map((color) => (
+                <figure
+                  key={color.id}
+                  className={`color-variant-card ${selectedColor?.id === color.id ? 'is-active' : ''}`}
+                >
+                  <button type="button" onClick={() => { setActiveColor(color); setActiveImage(color.image); setMagnifier(null) }} title={color.color_name} aria-label={tf('viewColorway', { color: color.color_name })} aria-pressed={selectedColor?.id === color.id}>
+                    <picture>{getWebpSource(color.image) && <source srcSet={getWebpSource(color.image)} type="image/webp" />}<img src={color.image} alt={`${fabric.name}, ${color.color_name} color variant`} loading="lazy" decoding="async" /></picture>
+                  </button>
+                  <figcaption>{color.color_name}</figcaption>
+                </figure>
+              ))}
+            </div>
           )}
-          {/* Fixed dark scrim in both themes so the label stays readable on any photo */}
-          <div className="absolute top-6 start-6 bg-black/60 px-4 py-2">
-            <span className="text-white text-xs tracking-[0.14em] uppercase">
-              {fabric.categories?.map((category) => getCategoryTranslationKey(category) ? t(getCategoryTranslationKey(category)) : category).join(' / ')}
-            </span>
-          </div>
-        </div>
-                {colors.length > 0 && (
-                  <div className="color-variant-gallery" role="group" aria-label={t('allColorVariants')}>
-                    {colors.map((color) => (
-                      <figure
-                        key={color.id}
-                        className={`color-variant-card ${selectedColor?.id === color.id ? 'is-active' : ''}`}
-                      >
-                        <button type="button" onClick={() => { setActiveColor(color); setActiveImage(color.image); setMagnifier(null) }} title={color.color_name} aria-label={tf('viewColorway', { color: color.color_name })} aria-pressed={selectedColor?.id === color.id}>
-                          <picture>{getWebpSource(color.image) && <source srcSet={getWebpSource(color.image)} type="image/webp" />}<img src={color.image} alt={`${fabric.name}, ${color.color_name} color variant`} loading="lazy" decoding="async" /></picture>
-                        </button>
-                        <figcaption>{color.color_name}</figcaption>
-                      </figure>
-                    ))}
-                  </div>
-        )}
         </div>
 
         {/* Content */}
-        <div className="px-8 lg:px-16 py-12 lg:py-16 flex flex-col justify-start lg:justify-center">
+        <div className="fabric-detail-info px-6 sm:px-8 lg:px-14 py-10 lg:py-12">
           {fabric.collection && (
             <p className="eyebrow mb-2">
               {tf('collectionNamed', { name: fabric.collection })}
