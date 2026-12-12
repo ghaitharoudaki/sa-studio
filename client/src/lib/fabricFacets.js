@@ -116,19 +116,36 @@ export const getFabricFibres = (fabric) => {
 }
 
 // Facet lists with counts, for the filter sheet and the desktop rail.
+// Collection names are typed by hand ("Amorgos" and "AMORGOS"), so they are
+// grouped without regard to case or extra spaces.
+export const collectionKey = (name = '') => String(name).trim().replace(/\s+/g, ' ').toLocaleUpperCase()
+
 export const buildFacets = (fabrics = []) => {
   const usage = new Map()
-  const collections = new Map()
+  const collectionCounts = new Map()
+  const collectionSpellings = new Map()
   const fibres = new Map()
   for (const fabric of fabrics) {
     for (const category of fabric.categories || []) usage.set(category, (usage.get(category) || 0) + 1)
-    if (fabric.collection) collections.set(fabric.collection, (collections.get(fabric.collection) || 0) + 1)
+    if (fabric.collection) {
+      const key = collectionKey(fabric.collection)
+      collectionCounts.set(key, (collectionCounts.get(key) || 0) + 1)
+      const spellings = collectionSpellings.get(key) || new Map()
+      const spelling = fabric.collection.trim().replace(/\s+/g, ' ')
+      spellings.set(spelling, (spellings.get(spelling) || 0) + 1)
+      collectionSpellings.set(key, spellings)
+    }
     for (const fibre of getFabricFibres(fabric)) fibres.set(fibre, (fibres.get(fibre) || 0) + 1)
   }
+  // [key, count, label]: the label is the most used spelling.
+  const collections = [...collectionCounts.entries()].map(([key, count]) => {
+    const label = [...collectionSpellings.get(key).entries()].sort((a, b) => b[1] - a[1])[0][0]
+    return [key, count, label]
+  })
   const byCount = (a, b) => b[1] - a[1] || String(a[0]).localeCompare(String(b[0]))
   return {
     usage: [...usage.entries()].sort(byCount),
-    collections: [...collections.entries()].sort((a, b) => String(a[0]).localeCompare(String(b[0]))),
+    collections: collections.sort((a, b) => a[2].localeCompare(b[2])),
     fibres: [...fibres.entries()].sort((a, b) => FIBRE_ORDER.indexOf(a[0]) - FIBRE_ORDER.indexOf(b[0])),
   }
 }
@@ -142,7 +159,7 @@ export const readListParam = (searchParams, key) => (searchParams.get(key) || ''
 
 export const matchesFacets = (fabric, { usage = [], collections = [], fibres = [] }) => {
   if (usage.length && !usage.some((value) => fabric.categories?.includes(value))) return false
-  if (collections.length && !collections.includes(fabric.collection)) return false
+  if (collections.length && !collections.includes(collectionKey(fabric.collection))) return false
   if (fibres.length) {
     const own = getFabricFibres(fabric)
     if (!fibres.some((value) => own.includes(value))) return false

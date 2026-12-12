@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Link, useSearchParams, useLocation } from 'react-router-dom'
 import { getWebpSource } from '../data/fabrics'
 import { useSite } from '../context/SiteContext'
@@ -127,7 +128,8 @@ function ComparisonDialog({ fabrics, onClose, onRemove }) {
     ...specKeys.map((key) => ({ label: key, values: fabrics.map((fabric) => fabric.specs?.[key] || '—') })),
   ]
 
-  return (
+  // Rendered at the end of <body> so it sits above the bottom nav and compare bar.
+  return createPortal(
     <div className="comparison-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
       <section className="comparison-dialog" role="dialog" aria-modal="true" aria-labelledby="comparison-title">
         <div className="comparison-dialog-header">
@@ -207,7 +209,8 @@ function ComparisonDialog({ fabrics, onClose, onRemove }) {
           </table>
         </div>
       </section>
-    </div>
+    </div>,
+    document.body,
   )
 }
 
@@ -280,7 +283,8 @@ function FacetGroups({ idPrefix, facetOptions, filters, onToggle }) {
 function BottomSheet({ id, title, closeLabel, onClose, footer, children }) {
   const closeRef = useRef(null)
   useModalBehavior(onClose, closeRef)
-  return (
+  // Rendered at the end of <body> so it covers the bottom nav and its footer stays visible.
+  return createPortal(
     <div className="sheet-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
       <section className="sheet" role="dialog" aria-modal="true" aria-labelledby={`${id}-title`}>
         <div className="sheet-header">
@@ -292,7 +296,8 @@ function BottomSheet({ id, title, closeLabel, onClose, footer, children }) {
         <div className="sheet-body">{children}</div>
         {footer && <div className="sheet-footer">{footer}</div>}
       </section>
-    </div>
+    </div>,
+    document.body,
   )
 }
 
@@ -418,7 +423,7 @@ export default function Collections() {
   }, [t])
   const facetOptions = useMemo(() => ({
     usage: facets.usage.map(([value, count]) => ({ value, count, label: categoryLabel(value) })),
-    collections: facets.collections.map(([value, count]) => ({ value, count, label: value })),
+    collections: facets.collections.map(([value, count, label]) => ({ value, count, label })),
     fibres: facets.fibres.map(([value, count]) => ({ value, count, label: fibreLabel(value, language) })),
   }), [facets, categoryLabel, language])
 
@@ -451,7 +456,7 @@ export default function Collections() {
   // Chips for every active filter, in the order they were chosen.
   const activeChips = [
     ...filters.usage.map((value) => ({ key: 'category', value, label: categoryLabel(value) })),
-    ...filters.collections.map((value) => ({ key: 'collection', value, label: value })),
+    ...filters.collections.map((value) => ({ key: 'collection', value, label: facetOptions.collections.find((option) => option.value === value)?.label || value })),
     ...filters.fibres.map((value) => ({ key: 'fibre', value, label: fibreLabel(value, language) })),
   ]
   const facetCount = activeChips.length
