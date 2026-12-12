@@ -426,7 +426,7 @@ export default function Collections() {
               )}
             </label>
             <label className="collections-control-field">
-              <span>Sort by</span>
+              <span>{t('sortBy')}</span>
               <select value={sortMode} onChange={(event) => {
                 setSearchParams((previous) => {
                   const params = new URLSearchParams(previous)
@@ -456,7 +456,7 @@ export default function Collections() {
 
         {newArrivals.length > 0 && page === 1 && !searchQuery && activeCategory === 'All' && (
           <section className="collections-featured-strip" aria-labelledby="new-arrivals-title">
-            <div className="collections-section-heading"><div><p className="eyebrow">Just in</p><h2 id="new-arrivals-title">New Arrivals</h2></div><span>Fresh references from the studio edit</span></div>
+            <div className="collections-section-heading"><div><p className="eyebrow">{t('justIn')}</p><h2 id="new-arrivals-title">{t('newArrivals')}</h2></div><span>{t('newArrivalsNote')}</span></div>
             <div className="collections-strip-grid">{newArrivals.map((fabric) => <FabricCard key={`new-${fabric.id}`} fabric={fabric} compareIds={compareIds} onToggleCompare={toggleCompare} />)}</div>
           </section>
         )}
@@ -484,7 +484,7 @@ export default function Collections() {
 
         {recentlyViewed.length > 0 && !searchQuery && (
           <section className="collections-recent-strip" aria-labelledby="recently-viewed-title">
-            <div className="collections-section-heading"><div><p className="eyebrow">Your trail</p><h2 id="recently-viewed-title">Recently Viewed</h2></div></div>
+            <div className="collections-section-heading"><div><p className="eyebrow">{t('yourTrail')}</p><h2 id="recently-viewed-title">{t('recentlyViewed')}</h2></div></div>
             <div className="collections-strip-grid">{recentlyViewed.map((fabric) => <FabricCard key={`recent-${fabric.id}`} fabric={fabric} compareIds={compareIds} onToggleCompare={toggleCompare} />)}</div>
           </section>
         )}
