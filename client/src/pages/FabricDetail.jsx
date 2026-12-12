@@ -78,7 +78,7 @@ export default function FabricDetail() {
   const [lightboxOpen, setLightboxOpen] = useState(false)
   const [lightboxIndex, setLightboxIndex] = useState(0)
   const [touchStart, setTouchStart] = useState(null)
-  const { t, fabrics, isLoadingFabrics } = useSite()
+  const { t, language, fabrics, isLoadingFabrics } = useSite()
   const { isFavorite, toggleFavorite } = useFavorites()
 
   // The route element is reused between fabrics (e.g. via Complete the Look),
@@ -171,8 +171,8 @@ export default function FabricDetail() {
     )
   }
 
-  const detailTitle = fabricTitle(fabric)
-  const detailDescription = fabricDescription(fabric)
+  const detailTitle = fabricTitle(fabric, language)
+  const detailDescription = fabricDescription(fabric, language)
 
   const waMessage = encodeURIComponent(
     `Hello, I would like to request a quotation for the ${fabric.name} from the ${fabric.collection} collection at SA Studio.`

@@ -4,7 +4,6 @@ import { getCategoryList, getWebpSource } from '../data/fabrics'
 import { useSite } from '../context/SiteContext'
 import { getCategoryTranslationKey } from '../lib/i18nHelpers'
 import SEO from '../components/SEO'
-import { ROUTE_META } from '../seo/siteMeta'
 import { useFavorites } from '../hooks/useFavorites'
 import { useModalBehavior } from '../hooks/useModalBehavior'
 
@@ -373,7 +372,7 @@ export default function Collections() {
 
   return (
     <div className="collections-page">
-      <SEO {...ROUTE_META['/collections']} />
+      <SEO route="/collections" />
       <div className="collections-page-background" aria-hidden="true" />
       <div className="collections-content-card">
         <section className="collections-intro">

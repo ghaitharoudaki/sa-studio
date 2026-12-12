@@ -1,10 +1,9 @@
 import SEO from '../components/SEO'
-import { ROUTE_META } from '../seo/siteMeta'
 
 export default function Privacy() {
   return (
     <article className="mx-auto max-w-3xl px-6 py-16 lg:px-10 lg:py-24">
-      <SEO {...ROUTE_META['/privacy']} />
+      <SEO route="/privacy" />
       <p className="eyebrow">SA Studio</p>
       <h1 className="mt-5 font-serif text-5xl font-light text-charcoal">Privacy Policy</h1>
       <p className="mt-6 text-sm leading-8 text-charcoal-light">Last updated: September 9, 2026</p>

@@ -18,10 +18,13 @@ import {
   SITE_URL,
   DEFAULT_IMAGE,
   ROUTE_META,
+  ROUTE_META_AR,
   absoluteUrl,
+  alternateUrls,
   buildPageSchema,
   fabricTitle,
   fabricDescription,
+  localizedPath,
 } from '../src/seo/siteMeta.js'
 
 const escapeHtml = (value) =>
@@ -42,10 +45,13 @@ function setMetaContent(html, attribute, key, value) {
   return html.replace('</head>', `    <meta ${attribute}="${key}" content="${escapeHtml(value)}" />\n  </head>`)
 }
 
-export function renderPageHtml(template, { pathname, title, description, image, product }) {
-  const url = absoluteUrl(pathname)
+// pathname is the English path ('/about'); language picks which version to write.
+export function renderPageHtml(template, { pathname, title, description, image, product, language = 'en' }) {
+  const url = absoluteUrl(localizedPath(pathname, language))
   const imageUrl = absoluteUrl(image || DEFAULT_IMAGE)
   let html = template.replace(/<title>[\s\S]*?<\/title>/, `<title>${escapeHtml(title)}</title>`)
+  html = html.replace(/<html[^>]*>/, language === 'ar' ? '<html lang="ar" dir="rtl">' : '<html lang="en" dir="ltr">')
+  html = setMetaContent(html, 'property', 'og:locale', language === 'ar' ? 'ar_SY' : 'en_US')
 
   html = setMetaContent(html, 'name', 'description', description)
   html = setMetaContent(html, 'property', 'og:type', product ? 'product' : 'website')
@@ -60,8 +66,13 @@ export function renderPageHtml(template, { pathname, title, description, image, 
   html = setMetaContent(html, 'name', 'twitter:image:alt', `${title} — SA Studio`)
   html = html.replace(/(<link\s+rel="canonical"\s+href=")[^"]*(")/, `$1${escapeHtml(url)}$2`)
 
+  const alternates = alternateUrls(pathname)
+    .map(({ hreflang, href }) => `    <link rel="alternate" hreflang="${hreflang}" href="${escapeHtml(href)}" />`)
+    .join('\n')
+  if (alternates) html = html.replace('</head>', `${alternates}\n  </head>`)
+
   // Same element the <SEO> component looks for, so it is updated, not duplicated.
-  const schema = buildPageSchema({ url, title, description, image, product })
+  const schema = buildPageSchema({ url, title, description, image, product, language })
   html = html.replace(
     '</head>',
     `  <script type="application/ld+json" data-sa-schema="true">${safeJson(schema)}</script>\n  </head>`,
@@ -95,20 +106,24 @@ async function fetchFabrics({ supabaseUrl, supabaseKey, timeoutMs = 15000 }) {
 // Only ids that are safe as a single path segment become files.
 const isSafeId = (id) => /^[A-Za-z0-9][A-Za-z0-9_-]{0,120}$/.test(id)
 
+// entries: { pathname (English path), language, lastmod }. Pages with both
+// languages list each other as alternates, as Google asks for hreflang sitemaps.
 export function buildSitemap(entries) {
   const urls = entries
-    .map(({ pathname, lastmod }) => {
+    .map(({ pathname, language = 'en', lastmod }) => {
+      const loc = absoluteUrl(localizedPath(pathname, language))
       const lastmodTag = lastmod ? `<lastmod>${escapeXml(lastmod)}</lastmod>` : ''
-      return `  <url><loc>${escapeXml(absoluteUrl(pathname))}</loc>${lastmodTag}</url>`
+      const links = alternateUrls(pathname)
+        .map(({ hreflang, href }) => `<xhtml:link rel="alternate" hreflang="${hreflang}" href="${escapeXml(href)}"/>`)
+        .join('')
+      return `  <url><loc>${escapeXml(loc)}</loc>${lastmodTag}${links}</url>`
     })
     .join('\n')
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls}\n</urlset>\n`
 }
 
 async function writeHtml(outDir, pathname, html) {
-  const target = pathname === '/'
-    ? path.join(outDir, 'index.html')
-    : path.join(outDir, ...pathname.split('/').filter(Boolean), 'index.html')
+  const target = path.join(outDir, ...pathname.split('/').filter(Boolean), 'index.html')
   await fs.mkdir(path.dirname(target), { recursive: true })
   await fs.writeFile(target, html)
 }
@@ -126,9 +141,16 @@ export default function seoPages({ supabaseUrl, supabaseKey } = {}) {
       const today = new Date().toISOString().slice(0, 10)
       const sitemapEntries = []
 
+      let pageCount = 0
       for (const [pathname, meta] of Object.entries(ROUTE_META)) {
         await writeHtml(outDir, pathname, renderPageHtml(template, { pathname, ...meta }))
         sitemapEntries.push({ pathname, lastmod: today })
+        pageCount += 1
+      }
+      for (const [pathname, meta] of Object.entries(ROUTE_META_AR)) {
+        await writeHtml(outDir, localizedPath(pathname, 'ar'), renderPageHtml(template, { pathname, ...meta, language: 'ar' }))
+        sitemapEntries.push({ pathname, language: 'ar', lastmod: today })
+        pageCount += 1
       }
 
       let fabrics = []
@@ -144,23 +166,28 @@ export default function seoPages({ supabaseUrl, supabaseKey } = {}) {
         const pathname = `/collections/${fabric.id}`
         const images = Array.isArray(fabric.images) ? fabric.images : []
         const image = images[0] || fabric.image || undefined
-        await writeHtml(
-          outDir,
-          pathname,
-          renderPageHtml(template, {
-            pathname,
-            title: fabricTitle(fabric),
-            description: fabricDescription(fabric),
-            image,
-            product: { ...fabric, images: images.length ? images : fabric.image ? [fabric.image] : [] },
-          }),
-        )
-        sitemapEntries.push({ pathname, lastmod: fabric.created_at ? String(fabric.created_at).slice(0, 10) : undefined })
+        const product = { ...fabric, images: images.length ? images : fabric.image ? [fabric.image] : [] }
+        const lastmod = fabric.created_at ? String(fabric.created_at).slice(0, 10) : undefined
+        for (const language of ['en', 'ar']) {
+          await writeHtml(
+            outDir,
+            localizedPath(pathname, language),
+            renderPageHtml(template, {
+              pathname,
+              title: fabricTitle(fabric, language),
+              description: fabricDescription(fabric, language),
+              image,
+              product,
+              language,
+            }),
+          )
+          sitemapEntries.push({ pathname, language, lastmod })
+        }
         written += 1
       }
 
       await fs.writeFile(path.join(outDir, 'sitemap.xml'), buildSitemap(sitemapEntries))
-      console.log(`[seo-pages] Wrote ${Object.keys(ROUTE_META).length} page files, ${written} fabric pages and sitemap.xml for ${SITE_URL}`)
+      console.log(`[seo-pages] Wrote ${pageCount} page files, ${written} fabrics in English and Arabic, and sitemap.xml for ${SITE_URL}`)
     },
   }
 }

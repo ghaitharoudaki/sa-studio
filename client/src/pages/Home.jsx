@@ -4,7 +4,6 @@ import { WHATSAPP_BASE } from '../data/fabrics'
 import { useSite } from '../context/SiteContext'
 import { getSpecTranslationKey } from '../lib/i18nHelpers'
 import SEO from '../components/SEO'
-import { ROUTE_META } from '../seo/siteMeta'
 import HeroCarousel from '../components/HeroCarousel'
 
 function FeaturedSkeleton() {
@@ -51,7 +50,7 @@ export default function Home() {
 
   return (
     <div>
-      <SEO {...ROUTE_META['/']} />
+      <SEO route="/" />
 
       {/* HERO CAROUSEL */}
       <HeroCarousel />

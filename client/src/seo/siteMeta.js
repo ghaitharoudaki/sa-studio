@@ -42,16 +42,82 @@ export const ROUTE_META = {
   },
 }
 
-export const fabricTitle = (fabric) =>
-  `${fabric.name} | ${fabric.collection || 'Collection'} | SA Studio`
+// Arabic versions live under /ar with their own addresses. A route with no
+// Arabic entry here (the privacy page, whose text is English only) points its
+// canonical at the English page instead of getting an /ar duplicate.
+export const AR_PREFIX = '/ar'
+export const LANGUAGES = ['en', 'ar']
 
-export const fabricDescription = (fabric) =>
-  fabric.description || `Explore ${fabric.name}, a curated SA Studio textile available in Damascus.`
+export const ROUTE_META_AR = {
+  '/': {
+    title: 'SA Studio | استوديو SA للأقمشة الفاخرة وورق الجدران في دمشق',
+    description:
+      'استوديو SA في دمشق: أقمشة تنجيد وستائر فاخرة وورق جدران من أرقى الدور الأوروبية. زوروا صالتي العرض في أبو رمانة والسومرية.',
+    image: '/hero-texture.jpg',
+  },
+  '/collections': {
+    title: 'مجموعات الأقمشة وورق الجدران | SA Studio دمشق',
+    description:
+      'اكتشف مجموعة استوديو SA من أقمشة التنجيد والستائر وورق الجدران للمساحات الداخلية المميزة، متوفرة في صالتي العرض في دمشق.',
+    image: '/collections-bg.jpg',
+  },
+  '/about': {
+    title: 'قصتنا | SA Studio دمشق',
+    description:
+      'تعرّف على استوديو SA: أكثر من عشرين عاماً من الاختيار الدقيق للأقمشة الأوروبية والخدمة المتخصصة في التصميم الداخلي في دمشق.',
+  },
+  '/contact': {
+    title: 'تواصل مع SA Studio | صالات العرض وعروض الأسعار في دمشق',
+    description:
+      'تواصل مع استوديو SA في دمشق للأقمشة الفاخرة وورق الجدران والتعاون في التصميم الداخلي وعروض الأسعار. صالتا عرض في أبو رمانة والسومرية.',
+    image: '/Contact%20Page%20Pic.jpg',
+  },
+}
+
+export const getLocaleFromPath = (pathname) =>
+  pathname === AR_PREFIX || pathname.startsWith(`${AR_PREFIX}/`) ? 'ar' : 'en'
+
+// '/ar/about' -> '/about', '/ar' -> '/', English paths unchanged.
+export const stripLocale = (pathname) =>
+  getLocaleFromPath(pathname) === 'ar' ? pathname.slice(AR_PREFIX.length) || '/' : pathname
+
+// '/about' -> '/ar/about' for Arabic, '/' -> '/ar'.
+export const localizedPath = (pathname, language) => {
+  if (language !== 'ar') return pathname
+  return pathname === '/' ? AR_PREFIX : `${AR_PREFIX}${pathname}`
+}
+
+export const getRouteMeta = (pathname, language) =>
+  (language === 'ar' && ROUTE_META_AR[pathname]) || ROUTE_META[pathname]
+
+export const hasArabicVersion = (pathname) =>
+  Boolean(ROUTE_META_AR[pathname]) || pathname.startsWith('/collections/')
+
+export const fabricTitle = (fabric, language = 'en') =>
+  language === 'ar'
+    ? `${fabric.name} | ${fabric.collection || 'مجموعة'} | SA Studio`
+    : `${fabric.name} | ${fabric.collection || 'Collection'} | SA Studio`
+
+export const fabricDescription = (fabric, language = 'en') =>
+  language === 'ar'
+    ? `اكتشف ${fabric.name}${fabric.collection ? ` من مجموعة ${fabric.collection}` : ''}، من الأقمشة المختارة في استوديو SA بدمشق.`
+    : fabric.description || `Explore ${fabric.name}, a curated SA Studio textile available in Damascus.`
+
+// Language versions of one page for hreflang links. Returns [] when the page
+// has no Arabic version, so no alternate links are written for it.
+export const alternateUrls = (pathname) =>
+  hasArabicVersion(pathname)
+    ? [
+        { hreflang: 'en', href: absoluteUrl(pathname) },
+        { hreflang: 'ar', href: absoluteUrl(localizedPath(pathname, 'ar')) },
+        { hreflang: 'x-default', href: absoluteUrl(pathname) },
+      ]
+    : []
 
 // JSON-LD for one page. The Organization, WebSite and showroom entries live
 // statically in index.html; this adds the page itself (and its fabric, if any)
 // and points back to them by @id.
-export function buildPageSchema({ url, title, description, image, product }) {
+export function buildPageSchema({ url, title, description, image, product, language = 'en' }) {
   const graph = [
     {
       '@type': 'WebPage',
@@ -59,7 +125,7 @@ export function buildPageSchema({ url, title, description, image, product }) {
       url,
       name: title,
       description,
-      inLanguage: 'en',
+      inLanguage: language,
       isPartOf: { '@id': `${SITE_URL}/#website` },
       about: { '@id': `${SITE_URL}/#organization` },
       primaryImageOfPage: image ? absoluteUrl(image) : undefined,
