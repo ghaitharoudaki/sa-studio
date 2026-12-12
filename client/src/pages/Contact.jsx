@@ -3,12 +3,11 @@ import { SHOWROOMS, WHATSAPP_BASE } from '../data/fabrics'
 import { useSite } from '../context/SiteContext'
 import SEO from '../components/SEO'
 import { CONTACT_RATE_LIMIT_KEY, CONTACT_RATE_LIMIT_MS } from '../lib/contactValidation'
-import { genericQuoteMessage, whatsappLink } from '../lib/quote'
 
 const waNumberLink = (display = '') => `https://wa.me/${display.replace(/[^\d]/g, '')}`
 
 export default function Contact() {
-  const { t, language } = useSite()
+  const { t } = useSite()
   const [submitted, setSubmitted] = useState(false)
   const [errors, setErrors] = useState({})
 
@@ -87,7 +86,7 @@ export default function Contact() {
             ) : (
               <>
               <div className="contact-primary">
-                <a href={whatsappLink(genericQuoteMessage(language))} target="_blank" rel="noreferrer" className="contact-whatsapp-button primary-cta">
+                <a href={WHATSAPP_BASE} target="_blank" rel="noreferrer" className="contact-whatsapp-button primary-cta">
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38a9.9 9.9 0 0 0 4.74 1.21h.01c5.46 0 9.91-4.45 9.91-9.91A9.85 9.85 0 0 0 12.04 2Zm5.8 14.06c-.25.69-1.43 1.32-1.99 1.4-.5.08-1.14.11-1.84-.12-.42-.13-.97-.31-1.67-.61-2.94-1.27-4.86-4.23-5.01-4.42-.15-.2-1.2-1.6-1.2-3.05 0-1.45.76-2.16 1.03-2.46.27-.3.59-.37.79-.37h.57c.18 0 .43-.07.67.51.25.59.84 2.04.91 2.19.07.15.12.32.02.52-.1.2-.15.32-.3.49-.15.17-.31.39-.45.52-.15.15-.3.31-.13.6.17.3.77 1.27 1.65 2.06 1.13 1.01 2.09 1.32 2.39 1.47.3.15.47.12.64-.07.18-.2.74-.86.94-1.16.2-.3.39-.25.67-.15.27.1 1.73.82 2.03.97.3.15.49.22.57.34.07.13.07.72-.18 1.41Z" /></svg>
                   {t('chatWhatsApp')}
                 </a>

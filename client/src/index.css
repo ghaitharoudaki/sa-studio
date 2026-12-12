@@ -1734,6 +1734,8 @@
 /* -------- Contact: WhatsApp first, short email form -------- */
 @layer components {
   .contact-primary { display: flex; flex-direction: column; gap: 10px; margin-bottom: 40px; }
+  /* Phones and tablets: WhatsApp and the form come before the photo */
+  @media (max-width: 1023px) { .contact-layout > .contact-image-wrap { order: 2; } }
   .contact-whatsapp-button {
     display: inline-flex;
     align-self: flex-start;
