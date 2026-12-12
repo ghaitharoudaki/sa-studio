@@ -32,9 +32,10 @@ export const fabricQuoteMessage = (fabric, { colorName = '', language = 'en' } =
 // One message for a saved list: each fabric's name, collection and link.
 export const favoritesQuoteMessage = (fabrics = [], language = 'en') => {
   const lines = fabrics.map((fabric, index) => `${index + 1}. ${describeFabric(fabric, '', language)}\n${fabricPageUrl(fabric, language)}`)
+  const single = fabrics.length === 1
   const intro = language === 'ar'
-    ? `مرحباً، أرغب بعرض سعر لهذه الأقمشة المحفوظة (${fabrics.length}):`
-    : `Hello, I'd like a quote for these ${fabrics.length} saved fabrics:`
+    ? (single ? 'مرحباً، أرغب بعرض سعر لهذا القماش المحفوظ:' : `مرحباً، أرغب بعرض سعر لهذه الأقمشة المحفوظة (${fabrics.length}):`)
+    : (single ? "Hello, I'd like a quote for this saved fabric:" : `Hello, I'd like a quote for these ${fabrics.length} saved fabrics:`)
   return `${intro}\n\n${lines.join('\n\n')}`
 }
 
