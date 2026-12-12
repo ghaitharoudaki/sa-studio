@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import { fetchFabrics } from '../data/fabrics'
+import { localizedPath, stripLocale } from '../seo/siteMeta'
 
 const SiteContext = createContext(null)
 
@@ -26,6 +27,14 @@ const translations = {
     about: 'About',
     requestQuotation: 'Request Quotation',
     requestQuotationShort: 'Quote',
+    heroBrandHeading: 'SA Studio · Luxury Fabrics & Wallpaper in Damascus',
+    sortBy: 'Sort by',
+    justIn: 'Just in',
+    newArrivals: 'New Arrivals',
+    newArrivalsNote: 'Fresh references from the studio edit',
+    yourTrail: 'Your trail',
+    recentlyViewed: 'Recently Viewed',
+    privacy: 'Privacy',
     exploreCollections: 'Explore Collections',
     viewOurStory: 'View Our Story',
     luxuryTextiles: 'Luxury Home Fabrics & Wallpaper, Crafted for the Senses',
@@ -250,6 +259,14 @@ const translations = {
     about: 'من نحن',
     requestQuotation: 'طلب عرض سعر',
     requestQuotationShort: 'طلب',
+    heroBrandHeading: 'SA Studio · استوديو SA للأقمشة الفاخرة وورق الجدران في دمشق',
+    sortBy: 'ترتيب حسب',
+    justIn: 'وصل حديثاً',
+    newArrivals: 'أحدث الإضافات',
+    newArrivalsNote: 'مراجع جديدة من اختيارات الاستوديو',
+    yourTrail: 'ما شاهدته',
+    recentlyViewed: 'شوهد مؤخراً',
+    privacy: 'الخصوصية',
     exploreCollections: 'استكشف المجموعات',
     viewOurStory: 'اكتشف قصتنا',
     luxuryTextiles: 'أقمشة وورق جدران فاخر للمنزل، صُنع للحواس',
@@ -471,9 +488,8 @@ const translations = {
 }
 
 
-export function SiteProvider({ children }) {
+export function SiteProvider({ children, language = 'en' }) {
   const [theme, setTheme] = useState(() => readPreference('sa-theme', 'dark'))
-  const [language, setLanguage] = useState(() => readPreference('sa-language', 'en'))
 
   const [fabrics, setFabrics] = useState([])
   const [isLoadingFabrics, setIsLoadingFabrics] = useState(true)
@@ -504,13 +520,22 @@ export function SiteProvider({ children }) {
     writePreference('sa-language', language)
   }, [language])
 
+  // Each language has its own addresses, so switching loads the same page in
+  // the other language instead of only swapping text in place.
+  const switchLanguage = () => {
+    const next = language === 'en' ? 'ar' : 'en'
+    writePreference('sa-language', next)
+    const { pathname, search, hash } = window.location
+    window.location.assign(`${localizedPath(stripLocale(pathname), next)}${search}${hash}`)
+  }
+
   const value = {
     theme,
     language,
     fabrics,
     isLoadingFabrics,
     toggleTheme: () => setTheme((current) => current === 'light' ? 'dark' : 'light'),
-    toggleLanguage: () => setLanguage((current) => current === 'en' ? 'ar' : 'en'),
+    toggleLanguage: switchLanguage,
     t: (key) => translations[language][key] || translations.en[key] || key,
   }
 

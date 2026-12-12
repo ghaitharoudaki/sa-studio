@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import { useSite } from '../context/SiteContext'
 import { getCategoryTranslationKey, getSpecTranslationKey } from '../lib/i18nHelpers'
 import SEO from '../components/SEO'
+import { fabricTitle, fabricDescription } from '../seo/siteMeta'
 import { useFavorites } from '../hooks/useFavorites'
 import CompleteTheLook from '../components/CompleteTheLook'
 import Lightbox from '../components/Lightbox'
@@ -77,7 +78,7 @@ export default function FabricDetail() {
   const [lightboxOpen, setLightboxOpen] = useState(false)
   const [lightboxIndex, setLightboxIndex] = useState(0)
   const [touchStart, setTouchStart] = useState(null)
-  const { t, fabrics, isLoadingFabrics } = useSite()
+  const { t, language, fabrics, isLoadingFabrics } = useSite()
   const { isFavorite, toggleFavorite } = useFavorites()
 
   // The route element is reused between fabrics (e.g. via Complete the Look),
@@ -170,8 +171,8 @@ export default function FabricDetail() {
     )
   }
 
-  const detailTitle = `${fabric.name} | ${fabric.collection || 'SA Studio Collection'}`
-  const detailDescription = fabric.description || `Explore ${fabric.name}, a curated SA Studio textile from Damascus.`
+  const detailTitle = fabricTitle(fabric, language)
+  const detailDescription = fabricDescription(fabric, language)
 
   const waMessage = encodeURIComponent(
     `Hello, I would like to request a quotation for the ${fabric.name} from the ${fabric.collection} collection at SA Studio.`

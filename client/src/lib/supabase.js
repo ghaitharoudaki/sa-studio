@@ -1,9 +1,8 @@
 import { createClient } from '@supabase/supabase-js'
+import { DEFAULT_SUPABASE_URL, DEFAULT_SUPABASE_ANON_KEY } from './supabaseDefaults'
 
-const defaultSupabaseUrl = 'https://jthchzbfhtkqcruhxfcg.supabase.co'
-const defaultSupabaseAnonKey = 'sb_publishable_nILWIHwnTg0Wu7uaCu6NmA_ol-11awB'
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || defaultSupabaseUrl
-const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || defaultSupabaseAnonKey
+const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || DEFAULT_SUPABASE_URL
+const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || DEFAULT_SUPABASE_ANON_KEY
 
 export const supabase = supabaseUrl && supabaseAnonKey
   ? createClient(supabaseUrl, supabaseAnonKey)

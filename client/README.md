@@ -30,6 +30,14 @@ VITE_SUPABASE_ANON_KEY=<the publishable anon key from Supabase Project Settings 
 
 Vite embeds `VITE_*` variables during the build, so changing them in Vercel requires a new deployment. The app includes the public project configuration as a fallback for this project, but setting the variables explicitly is recommended when changing Supabase projects.
 
+## SEO
+
+- Page titles and descriptions live in `src/seo/siteMeta.js`. The `<SEO>` component and the build step both read from it.
+- `npm run build` runs `scripts/vite-plugin-seo-pages.js`, which writes one HTML file per public route and per fabric (so link previews and crawlers see the right tags without JavaScript) and generates `dist/sitemap.xml`. Fabrics are read from Supabase with the public key; if that fails, the build still finishes with the fixed pages only.
+- The site's main address is `https://www.sastudio-sy.com` (the bare domain redirects there). Keep canonical URLs, the sitemap and `robots.txt` on the www host.
+- Arabic pages live under `/ar` (for example `/ar/about`). The app reads the language from the address and routes under an `/ar` basename, so in-app links stay in the same language and the language button loads the same page in the other language. Arabic titles and descriptions are in `ROUTE_META_AR`; each page lists its English and Arabic versions with hreflang links, in the HTML and in the sitemap. The privacy page is English only, so it has no Arabic entry.
+- The business details search engines read (name, showrooms, phone, hours, Instagram) are in the JSON-LD block in `index.html`. Update it if a showroom, phone number or opening hours change.
+
 ## Development
 
 ```bash

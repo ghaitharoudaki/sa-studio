@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { AnimatePresence, motion as Motion, useReducedMotion } from 'framer-motion';
 import { Link } from 'react-router-dom';
+import { useSite } from '../context/SiteContext';
 
 const SLIDES = [
   {
@@ -8,6 +9,7 @@ const SLIDES = [
     jpg: '/images/hero/hero-tiger.jpg',
     webp: '/images/hero/hero-tiger.webp',
     headline: 'Wallpaper & Wallpanels, Crafted for the Senses',
+    headlineAr: 'ورق جدران وألواح جدارية، صُممت لتلامس الحواس',
     objectPosition: 'center 30%',
   },
   {
@@ -15,6 +17,7 @@ const SLIDES = [
     jpg: '/images/hero/hero-sofa.jpg',
     webp: '/images/hero/hero-sofa.webp',
     headline: 'Prime, Unbeatable Fabrics for Every Interior',
+    headlineAr: 'أقمشة فاخرة لا تُضاهى لكل مساحة داخلية',
     objectPosition: 'center 40%',
   },
   {
@@ -22,6 +25,7 @@ const SLIDES = [
     jpg: '/images/hero/hero-curtain.jpg',
     webp: '/images/hero/hero-curtain.webp',
     headline: 'Curtains That Transform Your Windows into Soft Light & Elegance',
+    headlineAr: 'ستائر تحوّل نوافذك إلى ضوء ناعم وأناقة',
     objectPosition: 'center 35%',
   },
   {
@@ -29,6 +33,7 @@ const SLIDES = [
     jpg: '/images/hero/hero-border.jpg',
     webp: '/images/hero/hero-border.webp',
     headline: 'Borders for your curtains and cushions.',
+    headlineAr: 'أطراف وحواشٍ لستائرك ووسائدك.',
     objectPosition: 'center 50%',
   },
   {
@@ -36,6 +41,7 @@ const SLIDES = [
     jpg: '/images/hero/hero-outdoor.jpg',
     webp: '/images/hero/hero-outdoor.webp',
     headline: 'Outdoor Fabrics Built for Sun, Wind & Effortless Style',
+    headlineAr: 'أقمشة خارجية تتحمّل الشمس والرياح بأناقة',
     objectPosition: 'center 45%',
   },
 ];
@@ -51,6 +57,7 @@ function Chevron({ direction }) {
 }
 
 export default function HeroCarousel() {
+  const { t, language } = useSite();
   const prefersReducedMotion = useReducedMotion();
   const [index, setIndex] = useState(0);
   // Users who prefer reduced motion start paused; anyone can pause/play
@@ -145,13 +152,17 @@ export default function HeroCarousel() {
       </AnimatePresence>
 
       {/* Hero Content */}
-      <div className="relative z-10 h-full flex flex-col items-start justify-center text-left px-6 sm:px-16 md:px-24 max-w-4xl">
+      <div className="relative z-10 h-full flex flex-col items-start justify-center text-start px-6 sm:px-16 md:px-24 max-w-4xl">
+        {/* The page's one H1 names the business; the rotating slogans below are not headings. */}
+        <h1 className="hero-readable-soft mb-3 text-[11px] sm:text-xs font-medium uppercase tracking-[0.28em] text-white/90">
+          {t('heroBrandHeading')}
+        </h1>
         <p className="mb-4 text-[11px] font-medium uppercase tracking-[0.28em] text-white/75" aria-hidden="true">
           {String(index + 1).padStart(2, '0')} / {String(SLIDES.length).padStart(2, '0')}
         </p>
         <div aria-live={isPlaying ? 'off' : 'polite'} className="flex min-h-[3.3em] items-end text-3xl sm:text-4xl md:text-5xl lg:text-6xl">
           <AnimatePresence mode="wait" initial={false}>
-            <Motion.h1
+            <Motion.p
               key={slide.id + '-headline'}
               initial={{ opacity: 0, y: prefersReducedMotion ? 0 : 14 }}
               animate={{ opacity: 1, y: 0 }}
@@ -159,8 +170,8 @@ export default function HeroCarousel() {
               transition={{ duration: prefersReducedMotion ? 0 : 0.5 }}
               className="hero-readable font-serif font-light text-white leading-[1.08] max-w-[18ch]"
             >
-              {slide.headline}
-            </Motion.h1>
+              {language === 'ar' ? slide.headlineAr : slide.headline}
+            </Motion.p>
           </AnimatePresence>
         </div>
 
@@ -169,13 +180,13 @@ export default function HeroCarousel() {
             to="/collections"
             className="inline-flex min-h-[46px] items-center px-7 rounded-full bg-[var(--green)] text-white text-xs sm:text-[13px] font-medium tracking-[0.14em] uppercase transition-colors hover:bg-[var(--primary-hover)]"
           >
-            Explore Collections
+            {t('exploreCollections')}
           </Link>
           <Link
             to="/about"
             className="inline-flex min-h-[46px] items-center px-7 rounded-full border border-white/60 text-white text-xs sm:text-[13px] font-medium tracking-[0.14em] uppercase transition-colors hover:bg-white hover:text-[#1C1815]"
           >
-            View Our Story
+            {t('viewOurStory')}
           </Link>
         </div>
       </div>

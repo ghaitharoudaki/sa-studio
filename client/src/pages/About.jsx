@@ -60,7 +60,7 @@ export default function About() {
 
   return (
     <div className="overflow-hidden" style={{ background: 'var(--bg)' }}>
-      <SEO title="Our Story | SA Studio Damascus" description="Meet SA Studio and discover two decades of personal curation, European textiles and design-led service in Damascus." />
+      <SEO route="/about" />
       <section
         ref={heroRef}
         className={`relative px-6 md:px-10 lg:px-16 py-12 lg:py-16 transition-all duration-700 ${heroVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'}`}

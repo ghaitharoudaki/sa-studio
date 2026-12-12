@@ -1,38 +1,58 @@
 import { useEffect } from 'react'
+import { useSite } from '../context/SiteContext'
+import {
+  BRAND,
+  DEFAULT_IMAGE,
+  absoluteUrl,
+  alternateUrls,
+  buildPageSchema,
+  getRouteMeta,
+  hasArabicVersion,
+  stripLocale,
+} from '../seo/siteMeta'
 
-export const SITE_URL = 'https://sastudio-sy.com'
-const DEFAULT_IMAGE = `${SITE_URL}/SA%20LOGO%201.jpg`
+// Open Graph tags use the `property` attribute; description, robots and the
+// Twitter card tags use `name`, matching index.html so tags are updated in
+// place instead of duplicated.
+const attributeFor = (key) => (key.startsWith('og:') ? 'property' : 'name')
 
-const toAbsoluteUrl = (value) => {
-  if (!value) return DEFAULT_IMAGE
-  return new URL(value, SITE_URL).toString()
-}
+// Pass `route` ('/about') to use the shared title and description for the
+// current language, or pass title and description directly.
+export default function SEO({ route, title, description, image, product, noindex = false }) {
+  const { language } = useSite()
+  const routeMeta = route ? getRouteMeta(route, language) : null
+  const pageTitle = title ?? routeMeta?.title
+  const pageDescription = description ?? routeMeta?.description
+  const pageImageValue = image ?? routeMeta?.image ?? DEFAULT_IMAGE
 
-export default function SEO({ title, description, image = DEFAULT_IMAGE, product, noindex = false }) {
   useEffect(() => {
-    const absoluteUrl = new URL(window.location.pathname, SITE_URL).toString()
-    const absoluteImage = toAbsoluteUrl(image)
+    const pathname = window.location.pathname
+    const basePath = stripLocale(pathname)
+    // A page with no Arabic version points its canonical at the English page.
+    const canonicalPath = language === 'ar' && !hasArabicVersion(basePath) ? basePath : pathname
+    const pageUrl = absoluteUrl(canonicalPath)
+    const pageImage = absoluteUrl(pageImageValue)
     const tags = {
-      description,
-      'og:title': title,
-      'og:description': description,
-      'og:image': absoluteImage,
-      'og:image:alt': `${title} — SA Studio`,
-      'og:site_name': 'SA Studio',
-      'og:url': absoluteUrl,
-      'og:type': 'website',
-      'og:locale': 'en_US',
+      description: pageDescription,
+      'og:title': pageTitle,
+      'og:description': pageDescription,
+      'og:image': pageImage,
+      'og:image:alt': `${pageTitle} — ${BRAND}`,
+      'og:site_name': BRAND,
+      'og:url': pageUrl,
+      'og:type': product ? 'product' : 'website',
+      'og:locale': language === 'ar' ? 'ar_SY' : 'en_US',
       'twitter:card': 'summary_large_image',
-      'twitter:title': title,
-      'twitter:description': description,
-      'twitter:image': absoluteImage,
-      'twitter:image:alt': `${title} — SA Studio`,
+      'twitter:title': pageTitle,
+      'twitter:description': pageDescription,
+      'twitter:image': pageImage,
+      'twitter:image:alt': `${pageTitle} — ${BRAND}`,
       robots: noindex ? 'noindex, nofollow' : 'index, follow',
     }
 
-    document.title = title
+    document.title = pageTitle
     Object.entries(tags).forEach(([key, content]) => {
-      const attribute = key.startsWith('og:') || key.startsWith('twitter:') ? 'property' : 'name'
+      const attribute = attributeFor(key)
       let element = document.head.querySelector(`meta[${attribute}="${key}"]`)
       if (!element) {
         element = document.createElement('meta')
@@ -48,7 +68,19 @@ export default function SEO({ title, description, image = DEFAULT_IMAGE, product
       canonical.rel = 'canonical'
       document.head.appendChild(canonical)
     }
-    canonical.href = absoluteUrl
+    canonical.href = pageUrl
+
+    // hreflang links tell Google the English and Arabic pages are versions of each other.
+    document.head.querySelectorAll('link[rel="alternate"][hreflang]').forEach((link) => link.remove())
+    if (!noindex) {
+      alternateUrls(basePath).forEach(({ hreflang, href }) => {
+        const link = document.createElement('link')
+        link.rel = 'alternate'
+        link.hreflang = hreflang
+        link.href = href
+        document.head.appendChild(link)
+      })
+    }
 
     let structuredData = document.head.querySelector('script[data-sa-schema]')
     if (!structuredData) {
@@ -57,56 +89,19 @@ export default function SEO({ title, description, image = DEFAULT_IMAGE, product
       structuredData.dataset.saSchema = 'true'
       document.head.appendChild(structuredData)
     }
-
-    const graph = [
-      {
-        '@type': 'Organization',
-        '@id': `${SITE_URL}/#organization`,
-        name: 'SA Studio',
-        url: SITE_URL,
-        logo: toAbsoluteUrl('/SA%20LOGO%201.jpg'),
-      },
-      {
-        '@type': 'WebSite',
-        '@id': `${SITE_URL}/#website`,
-        name: 'SA Studio',
-        url: SITE_URL,
-        publisher: { '@id': `${SITE_URL}/#organization` },
-      },
-      {
-        '@type': 'WebPage',
-        '@id': `${absoluteUrl}#webpage`,
-        url: absoluteUrl,
-        name: title,
-        description,
-        isPartOf: { '@id': `${SITE_URL}/#website` },
-      },
-    ]
-
-    if (product) {
-      graph.push({
-        '@type': 'Product',
-        '@id': `${absoluteUrl}#product`,
-        name: product.name,
-        description: product.description || description,
-        image: (product.images?.length ? product.images : [absoluteImage]).map(toAbsoluteUrl),
-        sku: product.reference || undefined,
-        category: product.categories?.join(', '),
-        brand: { '@type': 'Brand', name: 'SA Studio', url: SITE_URL },
-        url: absoluteUrl,
-      })
-    }
-    structuredData.textContent = JSON.stringify({ '@context': 'https://schema.org', '@graph': graph })
+    structuredData.textContent = JSON.stringify(
+      buildPageSchema({ url: pageUrl, title: pageTitle, description: pageDescription, image: pageImageValue, product, language }),
+    )
 
     return () => {
       Object.keys(tags).forEach((key) => {
-        const attribute = key.startsWith('og:') || key.startsWith('twitter:') ? 'property' : 'name'
-        document.head.querySelector(`meta[${attribute}="${key}"]`)?.remove()
+        document.head.querySelector(`meta[${attributeFor(key)}="${key}"]`)?.remove()
       })
       document.head.querySelector('link[rel="canonical"]')?.remove()
+      document.head.querySelectorAll('link[rel="alternate"][hreflang]').forEach((link) => link.remove())
       document.head.querySelector('script[data-sa-schema]')?.remove()
     }
-  }, [description, image, noindex, product, title])
+  }, [language, noindex, pageDescription, pageImageValue, pageTitle, product])
 
   return null
 }

@@ -45,7 +45,7 @@ export default function Footer() {
           { to: '/collections', label: t('collections') },
           { to: '/about',       label: t('about') },
           { to: '/contact',     label: t('contactUs') },
-          { to: '/privacy',     label: 'Privacy' },
+          { to: '/privacy',     label: t('privacy') },
         ].map(({ to, label }) => (
           <Link
             key={to}
