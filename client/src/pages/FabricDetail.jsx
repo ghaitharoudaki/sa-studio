@@ -306,7 +306,7 @@ export default function FabricDetail() {
           {galleryImages.length > 1 && (
             <div className="gallery-arrow-controls" role="group" aria-label={t('galleryControls')}>
               <button type="button" onClick={() => selectGalleryImage(-1)} aria-label={t('previousImage')}><span aria-hidden="true" className="gallery-arrow">←</span></button>
-              <span>{galleryImages.indexOf(displayedImage) + 1} / {galleryImages.length}</span>
+              <span dir="ltr">{galleryImages.indexOf(displayedImage) + 1} / {galleryImages.length}</span>
               <button type="button" onClick={() => selectGalleryImage(1)} aria-label={t('nextImage')}><span aria-hidden="true" className="gallery-arrow">→</span></button>
             </div>
           )}
@@ -370,7 +370,7 @@ export default function FabricDetail() {
         <div className="px-8 lg:px-16 py-12 lg:py-16 flex flex-col justify-start lg:justify-center">
           {fabric.collection && (
             <p className="eyebrow mb-2">
-              {fabric.collection} {t('collection')}
+              {tf('collectionNamed', { name: fabric.collection })}
             </p>
           )}
           <h1 className="font-serif text-4xl lg:text-5xl font-normal text-charcoal leading-tight mb-1">
@@ -433,7 +433,7 @@ export default function FabricDetail() {
                   <span className="text-xs tracking-[0.14em] uppercase text-charcoal-light font-semibold">
                     {getSpecTranslationKey(key) ? t(getSpecTranslationKey(key)) : key}
                   </span>
-                  <span className="text-sm text-charcoal text-end font-semibold">
+                  <span className="text-sm text-charcoal text-end font-semibold" dir="auto">
                     {value}
                   </span>
                 </div>

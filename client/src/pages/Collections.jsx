@@ -321,6 +321,15 @@ export default function Collections() {
   const [openSheet, setOpenSheet] = useState(null)
   const restoredFilters = useRef(false)
 
+  // The filter sheet is for phones and tablets; close it if the window grows to the desktop rail.
+  useEffect(() => {
+    if (!window.matchMedia) return undefined
+    const desktop = window.matchMedia('(min-width: 1024px)')
+    const onChange = () => { if (desktop.matches) setOpenSheet(null) }
+    desktop.addEventListener('change', onChange)
+    return () => desktop.removeEventListener('change', onChange)
+  }, [])
+
   const pageParam = parseInt(searchParams.get('page') || '1', 10)
   const page = isNaN(pageParam) || pageParam < 1 ? 1 : pageParam
 

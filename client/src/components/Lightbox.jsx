@@ -118,7 +118,7 @@ function Lightbox({ images, initialIndex = 0, onClose, fabricName, fabricCollect
           <button type="button" onClick={() => goTo(1)} className={`absolute end-4 top-1/2 -translate-y-1/2 z-20 h-11 w-11 ${roundButton}`} aria-label={t('nextImage')}>
             <svg className="rtl:-scale-x-100" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M9 18l6-6-6-6" /></svg>
           </button>
-          <p className="absolute top-4 start-4 z-20 bg-white/10 rounded-full px-4 py-2 text-white text-sm" aria-live="polite">
+          <p className="absolute top-4 start-4 z-20 bg-white/10 rounded-full px-4 py-2 text-white text-sm" aria-live="polite" dir="ltr">
             {currentIndex + 1} / {images.length}
           </p>
         </>

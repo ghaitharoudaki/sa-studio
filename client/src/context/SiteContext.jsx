@@ -256,6 +256,7 @@ const translations = {
     // Collections filters
     filterButton: 'Filter',
     showAll: 'Show all',
+    collectionNamed: '{name} Collection',
     collectionIntroShort: 'A considered edit of exceptional fabrics and materials for interiors with depth, character, and a distinct sense of place.',
     filtersTitle: 'Filters',
     collectionFilter: 'Collection',
@@ -574,6 +575,7 @@ const translations = {
     // Collections filters
     filterButton: 'تصفية',
     showAll: 'عرض الكل',
+    collectionNamed: 'مجموعة {name}',
     collectionIntroShort: 'مختارات مدروسة من الأقمشة والمواد الاستثنائية لمساحات داخلية غنية بالشخصية والعمق.',
     filtersTitle: 'التصفية',
     collectionFilter: 'المجموعة',

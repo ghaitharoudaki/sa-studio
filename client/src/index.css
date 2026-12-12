@@ -1438,6 +1438,7 @@
     overflow-y: auto;
     padding-block: 20px;
     padding-inline-end: 4px;
+    scrollbar-width: thin;
   }
   .collections-rail-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
   .collections-rail-header h2 { color: var(--text-primary); font-family: var(--font-display); font-size: 1.5rem; font-weight: 400; }
