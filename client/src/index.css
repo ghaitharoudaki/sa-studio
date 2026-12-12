@@ -1161,6 +1161,9 @@
   .hero-dot.is-active span { width: 28px; background: #fff; }
   .hero-dot:focus-visible { outline: 2px solid #fff; outline-offset: -6px; }
   @media (prefers-reduced-motion: reduce) { .hero-dot span { transition: none; } }
+  /* Phones: keep the dots above the fixed bottom bar */
+  @media (max-width: 767px) { .hero-dots { bottom: calc(64px + env(safe-area-inset-bottom) + 4px); } }
+  @media (orientation: landscape) and (max-width: 900px) { .hero-dots { bottom: calc(56px + env(safe-area-inset-bottom) + 4px); } }
   @media (max-width: 767px) {
     .hero-carousel { height: calc(100svh - 92px); min-height: 480px; }
   }

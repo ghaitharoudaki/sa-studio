@@ -161,7 +161,7 @@ export default function HeroCarousel() {
         <h1 className="hero-readable-soft mb-3 text-xs sm:text-xs font-medium uppercase tracking-[0.28em] text-white/90">
           {t('heroBrandHeading')}
         </h1>
-        <p className="mb-4 text-xs font-medium uppercase tracking-[0.28em] text-white/75" aria-hidden="true">
+        <p className="mb-4 text-xs font-medium uppercase tracking-[0.28em] text-white/75" aria-hidden="true" dir="ltr">
           {String(index + 1).padStart(2, '0')} / {String(SLIDES.length).padStart(2, '0')}
         </p>
         <div aria-live={isPlaying ? 'off' : 'polite'} className="flex min-h-[3.3em] items-end text-3xl sm:text-4xl md:text-5xl lg:text-6xl">
