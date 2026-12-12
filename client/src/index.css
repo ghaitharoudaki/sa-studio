@@ -549,10 +549,27 @@
   .comparison-quote-link { display: inline-flex; min-height: 44px; align-items: center; padding: 8px 12px; background: var(--green); color: var(--text-on-accent); font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; }
   .comparison-mobile-products,
   .comparison-mobile-details { display: none; }
-  .gallery-arrow-controls { position: absolute; inset-inline-end: 20px; bottom: 86px; display: flex; align-items: center; gap: 6px; padding: 4px; background: rgba(13, 12, 10, 0.68); color: white; font-size: 12px; }
+  .gallery-arrow-controls { position: absolute; inset-inline-end: 12px; bottom: 12px; display: flex; align-items: center; gap: 6px; padding: 4px; background: rgba(13, 12, 10, 0.68); color: white; font-size: 12px; }
   .gallery-arrow-controls button { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; color: white; font-size: 18px; }
-  .color-variant-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 12px; padding: 18px 24px 24px; background: var(--surface-muted); }
-  .color-variant-card { min-width: 0; color: var(--text-secondary); font-size: 12px; text-align: center; }
+  /* Fabric gallery: a square frame that fills its column, capped so it fits the screen height on desktop */
+  .fabric-gallery { padding: 16px; }
+  .fabric-gallery-frame { position: relative; width: 100%; max-width: 760px; margin-inline: auto; aspect-ratio: 1 / 1; overflow: hidden; }
+  .fabric-gallery-thumbs,
+  .color-variant-gallery { width: 100%; max-width: 760px; margin-inline: auto; }
+  .fabric-gallery-thumbs { display: flex; gap: 8px; margin-top: 12px; overflow-x: auto; }
+  .fabric-gallery-thumbs button { flex: 0 0 auto; width: 64px; height: 64px; border: 2px solid transparent; }
+  .fabric-gallery-thumbs button.is-active { border-color: var(--green); }
+  .fabric-gallery-thumbs img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  @media (min-width: 640px) { .fabric-gallery { padding: 24px; } }
+  @media (min-width: 1024px) {
+    .fabric-gallery { padding: 32px; }
+    .fabric-gallery-frame,
+    .fabric-gallery-thumbs,
+    .color-variant-gallery { max-width: min(760px, calc(100svh - 280px)); }
+    .fabric-detail-info { max-width: 640px; }
+  }
+  .color-variant-gallery { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
+  .color-variant-card { flex: 0 0 84px; min-width: 0; color: var(--text-secondary); font-size: 12px; text-align: center; }
   .color-variant-card button { display: block; width: 100%; min-height: 44px; border: 2px solid transparent; }
   .color-variant-card.is-active button { border-color: var(--green); }
   .color-variant-card img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; }
@@ -1112,38 +1129,41 @@
 
   /* Hero carousel */
   .hero-carousel { height: calc(100svh - 150px); min-height: 520px; max-height: 920px; }
-  .hero-carousel-control {
+  /* Slide dots: 44px targets so the dots never touch, 8px dot / 28px pill when active */
+  .hero-dots {
+    position: absolute;
+    bottom: 12px;
+    inset-inline-start: 14px;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+  }
+  @media (min-width: 640px) { .hero-dots { inset-inline-start: 50px; } }
+  @media (min-width: 768px) { .hero-dots { inset-inline-start: 82px; } }
+  .hero-dot {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     width: 44px;
     height: 44px;
-    border: 1px solid rgba(255, 255, 255, 0.35);
     border-radius: 999px;
-    background: rgba(13, 12, 10, 0.35);
-    color: #fff;
-    backdrop-filter: blur(6px);
-    transition: background-color 180ms ease, border-color 180ms ease;
-  }
-  .hero-carousel-control:hover { background: rgba(13, 12, 10, 0.6); border-color: rgba(255, 255, 255, 0.7); }
-  .hero-carousel-control svg { width: 18px; height: 18px; }
-  .hero-dot {
-    display: inline-flex;
-    align-items: center;
-    height: 24px;
-    padding: 0 3px;
   }
   .hero-dot span {
     display: block;
     width: 8px;
     height: 8px;
     border-radius: 999px;
-    background: rgba(255, 255, 255, 0.5);
-    transform-origin: left center;
-    transition: transform 260ms ease, background-color 260ms ease;
+    background: rgba(255, 255, 255, 0.55);
+    box-shadow: 0 0 0 1px rgba(13, 12, 10, 0.25);
+    transition: width 260ms ease, background-color 260ms ease;
   }
   .hero-dot:hover span { background: rgba(255, 255, 255, 0.85); }
-  .hero-dot.is-active span { transform: scaleX(3.5); background: #fff; }
+  .hero-dot.is-active span { width: 28px; background: #fff; }
+  .hero-dot:focus-visible { outline: 2px solid #fff; outline-offset: -6px; }
+  @media (prefers-reduced-motion: reduce) { .hero-dot span { transition: none; } }
+  /* Phones: keep the dots above the fixed bottom bar */
+  @media (max-width: 767px) { .hero-dots { bottom: calc(64px + env(safe-area-inset-bottom) + 4px); } }
+  @media (orientation: landscape) and (max-width: 900px) { .hero-dots { bottom: calc(56px + env(safe-area-inset-bottom) + 4px); } }
   @media (max-width: 767px) {
     .hero-carousel { height: calc(100svh - 92px); min-height: 480px; }
   }
