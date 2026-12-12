@@ -565,7 +565,7 @@
     .fabric-gallery { padding: 32px; }
     .fabric-gallery-frame,
     .fabric-gallery-thumbs,
-    .color-variant-gallery { max-width: min(760px, calc(100svh - 200px)); }
+    .color-variant-gallery { max-width: min(760px, calc(100svh - 280px)); }
     .fabric-detail-info { max-width: 640px; }
   }
   .color-variant-gallery { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
