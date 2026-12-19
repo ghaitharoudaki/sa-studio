@@ -72,13 +72,16 @@ async function findInCollectionIndex(brand, query) {
 }
 
 // Jannelli&Volpi builds its design lists with a search request that returns
-// every design with its collection name. Read those lists and keep the
-// designs of the collection asked for.
-async function findWithSearchPost(brand, query) {
-  const wanted = plainName(query)
-  // "JV 102 CROMIE" and "JV FABRICS GRANDE CORNICHE" answer to "Cromie" and "Grande Corniche" too.
-  const short = (value) => value.replace(/^jv( \d+| fabrics)* /, '')
-  const wantedShort = short(wanted)
+// every design with its collection name. The list is kept for a few minutes,
+// because reading one mural's colours needs it again.
+const searchCache = new Map()
+const SEARCH_TTL_MS = 10 * 60 * 1000
+export const clearSearchCache = () => searchCache.clear()
+
+async function searchPostDesigns(brand) {
+  const key = brand.site
+  const cached = searchCache.get(key)
+  if (cached && Date.now() - cached.at < SEARCH_TTL_MS) return cached.designs
   const designs = []
   for (const { endpoint, referer } of brand.listing.searchPost) {
     let fetched
@@ -108,14 +111,58 @@ async function findWithSearchPost(brand, query) {
       designs.push({ url: url.href, name, collection })
     }
   }
+  if (designs.length) searchCache.set(key, { at: Date.now(), designs })
+  return designs
+}
+
+// "MATIRA_WHITE" and "MATIRA_GREEN" are two colours of the mural MATIRA.
+const designBase = (name = '') => (name.includes('_') ? name.split('_')[0].trim() : name)
+// The two path parts that name a design; its page link adds an id after them.
+const designPath = (url = '') => (String(url).match(/\/dettaglio-(?:disegno|parato)\/([^/]+)\/([^/]+)\//) || []).slice(1).join('/')
+
+async function findWithSearchPost(brand, query) {
+  const wanted = plainName(query)
+  // "Cromie" also finds "JV 102 CROMIE", and "Grande Corniche" finds
+  // "JV FABRICS GRANDE CORNICHE". A typed number must match exactly.
+  const short = (value) => value.replace(/^jv( \d+| fabrics)* /, '')
+  const exactOnly = /^jv \d+ /.test(wanted)
+  const designs = await searchPostDesigns(brand)
   const sameCollection = (design) => {
     const full = plainName(design.collection)
-    return full === wanted || short(full) === wantedShort
+    return full === wanted || (!exactOnly && short(full) === short(wanted))
   }
   let products = designs.filter(sameCollection)
-  if (!products.length) products = designs.filter((design) => plainName(design.name) === wanted)
+  if (!products.length) products = designs.filter((design) => plainName(design.name) === wanted || plainName(designBase(design.name)) === wanted)
+  // One row per design: a mural's colourways come in as its colours.
   const seen = new Set()
-  return products.filter((p) => !seen.has(p.url) && seen.add(p.url))
+  return products
+    .map((design) => ({ ...design, name: designBase(design.name) }))
+    .filter((design) => {
+      const key = `${design.collection}|${design.name}`
+      if (seen.has(key)) return false
+      seen.add(key)
+      return true
+    })
+}
+
+// The other colourways of a mural are separate pages: read their swatch.
+async function siblingColours(brand, pageUrl, product) {
+  const designs = await searchPostDesigns(brand).catch(() => [])
+  const own = designs.find((design) => designPath(design.url) === designPath(pageUrl))
+  if (!own || !own.name.includes('_')) return null
+  const base = designBase(own.name)
+  const family = designs.filter((design) => design.collection === own.collection && designBase(design.name) === base)
+  const read = await Promise.all(family.map(async (design) => {
+    if (design.url === own.url) return product.colors[0]
+    try {
+      const fetched = await safeFetch(design.url, pageOptions(brand))
+      return extractProduct(fetched.text, fetched.url, brand).colors[0]
+    } catch {
+      return null // a colourway that can't be read is left out
+    }
+  }))
+  const colours = read.filter(Boolean)
+  return { name: base, collection: own.collection, colours }
 }
 
 // --- generic HTML sites ---------------------------------------------------
@@ -203,6 +250,14 @@ async function htmlProduct(brand, url, collectionHint) {
   if (!target || !hostMatches(target.hostname, brand.hosts)) throw new ImportError(`That link isn't on ${brand.name}'s site.`)
   const fetched = await safeFetch(target.href, pageOptions(brand))
   const product = extractProduct(fetched.text, fetched.url, brand, { collectionHint })
+  if (brand.listing?.searchPost && product.isPanel) {
+    const family = await siblingColours(brand, fetched.url, product)
+    if (family?.colours.length) {
+      Object.assign(product, { name: family.name, colors: family.colours })
+      if (!product.collection) product.collection = family.collection
+    }
+  }
+  delete product.isPanel
   if (brand.mainImageFromMedia) {
     const main = await mainImageFromMedia(brand, fetched.url).catch(() => '')
     if (main) Object.assign(product, { images: [main], swatch: main, swatchGuessed: false })

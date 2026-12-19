@@ -8,13 +8,13 @@ import { parseRobots, robotsAllows, hostMatches, safeFetch } from './fetcher.js'
 import { extractProduct, specsFromLines, slugify, collectLinks, productPattern, pickSwatchImages, colourNameForCode, splitRollSize } from './extract.js'
 import { parse } from 'node-html-parser'
 import { BRANDS } from './brands.js'
-import { ADAPTERS } from './adapters.js'
+import { ADAPTERS, clearSearchCache } from './adapters.js'
 import { handleImport, requireAdmin } from './handler.js'
 
 // --- a tiny fake web --------------------------------------------------------
 let pages = {}
 const realFetch = globalThis.fetch
-beforeEach(() => { pages = {} })
+beforeEach(() => { pages = {}; clearSearchCache() })
 globalThis.fetch = async (input) => {
   const url = String(input instanceof URL ? input.href : input)
   const page = pages[url]
@@ -490,4 +490,29 @@ test('Jannelli&Volpi: a collection name finds its designs', async () => {
   const fabrics = await ADAPTERS.html.collection(BRANDS.jannellivolpi, 'Grande Corniche')
   assert.equal(fabrics.products.length, 1)
   await assert.rejects(ADAPTERS.html.collection(BRANDS.jannellivolpi, 'Nothing Here'), /No Jannelli&Volpi collection/)
+})
+
+test('Jannelli&Volpi murals: one design per mural, its colourways as colours', async () => {
+  const tile = (path, name) => `<div><a class="link-collezione" href="/en/dettaglio-disegno/${path}/"><div class="fw-bold">${name} -
+    <span class="fw-normal"> JV 201 MURALS DECOR</span></div></a></div>`
+  pages['https://jannellievolpi.it/en/ajax/ricerca_collezioni/'] = {
+    type: 'application/json',
+    body: JSON.stringify({ html: tile('M/W', 'MATIRA_WHITE') + tile('M/G', 'MATIRA_GREEN') + tile('M/P', 'PACHA_BEIGE') + tile('X/Y', 'OTHER_RED').replace('JV 201', 'JV 202') }),
+  }
+  pages['https://jannellievolpi.it/en/ajax/ricerca_collezioni_f/'] = { type: 'application/json', body: JSON.stringify({ html: '' }) }
+  const list = await ADAPTERS.html.collection(BRANDS.jannellivolpi, 'JV 201 Murals Decor')
+  assert.deepEqual(list.products.map((p) => p.name), ['MATIRA', 'PACHA'])
+
+  const panel = 'Panel - cm 408 L x 300 H'
+  pages['https://jannellievolpi.it/en/dettaglio-disegno/M/W/'] = { redirect: 'https://jannellievolpi.it/en/dettaglio-parato/M/W/1/' }
+  pages['https://jannellievolpi.it/en/dettaglio-parato/M/W/1/'] = { body: jvPage('MATIRA_WHITE', ['40010', '40011', '40012'], panel) }
+  pages['https://jannellievolpi.it/en/dettaglio-disegno/M/G/'] = { redirect: 'https://jannellievolpi.it/en/dettaglio-parato/M/G/2/' }
+  pages['https://jannellievolpi.it/en/dettaglio-parato/M/G/2/'] = { body: jvPage('MATIRA_GREEN', ['40020', '40021', '40022'], panel) }
+  const product = await ADAPTERS.html.product(BRANDS.jannellivolpi, 'https://jannellievolpi.it/en/dettaglio-disegno/M/W/')
+  assert.equal(product.name, 'MATIRA')
+  assert.deepEqual(product.colors, [
+    { name: 'White 40010', image: `${JV_IMG}/SCAN_40010.jpg` },
+    { name: 'Green 40020', image: `${JV_IMG}/SCAN_40020.jpg` },
+  ])
+  assert.equal(product.isPanel, undefined)
 })

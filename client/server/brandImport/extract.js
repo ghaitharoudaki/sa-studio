@@ -544,5 +544,6 @@ export function extractProduct(html, pageUrl, brand, { collectionHint = '' } = {
     sourceUrl: pageUrl,
     externalRef: reference || variantKey(brand, pageUrl),
     found: Object.keys(outSpecs),
+    ...(isPanel ? { isPanel: true } : {}),
   }
 }
