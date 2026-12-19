@@ -365,14 +365,15 @@
 
 /* ---- Phones: centred head, heading above the view, 4 swatches a row ---- */
 @media (max-width: 767px) {
-  .fd-page { padding-bottom: 120px; }
-  .fd-crumbs { padding: 16px 0 20px; }
-  .fd-crumbs ol { font-size: 1rem; }
+  /* Phone sizes follow Arte's product page: 15–16px text, 20px headings, 48px between sections */
+  .fd-page { padding-bottom: 96px; }
+  .fd-crumbs { padding: 14px 0 16px; }
+  .fd-crumbs ol { font-size: 0.9375rem; }
   .fd-head { text-align: center; }
   .fd-title-row { flex-direction: column; gap: 4px; }
   .fd-title-row h1 { font-size: 1.25rem; }
   .fd-desc,
-  :root[dir='rtl'] .fd-desc { margin-inline: auto; font-size: 1rem; text-align: center; }
+  :root[dir='rtl'] .fd-desc { margin-inline: auto; font-size: 0.9375rem; line-height: 1.5; text-align: center; }
   .fd-actions { justify-content: center; margin-top: 24px; }
   /* The quote and favourite sit in the bar at the bottom on phones */
   .fd-actions .fabric-quote-button,
@@ -387,9 +388,9 @@
       'view'
       'swatches';
     grid-template-rows: auto;
-    margin-top: 64px;
+    margin-top: 48px;
   }
-  .fd-colours-title { margin: 0 0 24px; text-align: center; }
+  .fd-colours-title { margin: 0 0 20px; font-size: 1.1875rem; text-align: center; }
   .fd-swatches {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -412,14 +413,17 @@
   .fd-swatch-tools { display: none; }
 
   .fd-specs {
-    margin: 72px calc(-1 * clamp(20px, 6.6vw, 96px)) 0;
-    padding: 28px 20px 36px;
+    margin: 48px calc(-1 * clamp(20px, 6.6vw, 96px)) 0;
+    padding: 24px 20px 28px;
   }
   .fd-spec-row { grid-template-columns: minmax(0, 1fr); gap: 2px; padding: 8px 0; }
 
-  .fd-more { margin-top: 72px; }
-  .fd-more h2 { margin-bottom: 28px; font-size: 1.1875rem; }
-  .fd-more-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 12px; }
-  .fd-card-copy { padding-top: 12px; }
-  .fd-card-copy strong { font-size: 1.0625rem; }
+  .fd-more { margin-top: 48px; }
+  .fd-more h2 { margin-bottom: 20px; font-size: 1.1875rem; }
+  .fd-more-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 12px; }
+  .fd-card-copy { padding-top: 10px; }
+  .fd-card-copy strong { font-size: 0.9375rem; }
+  .fd-card-copy small { font-size: 0.8125rem; }
+  .fd-view-caption strong { font-size: 0.9375rem; }
+  .fd-view-caption span { font-size: 0.875rem; }
 }

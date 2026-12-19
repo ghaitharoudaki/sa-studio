@@ -5,6 +5,8 @@ import { localizedPath, stripLocale } from '../seo/siteMeta'
 
 const SiteContext = createContext(null)
 
+const THEME_KEY = 'sa-theme-choice'
+
 const readPreference = (key, fallback) => {
   try {
     return localStorage.getItem(key) || fallback
@@ -296,7 +298,6 @@ const translations = {
     imageGalleryHelp: '{name} image gallery. Use the left and right arrow keys or swipe to browse.',
     viewColorway: 'View {color} colorway',
     allColorVariants: 'All colour variants',
-    mobileQuickNav: 'Mobile quick navigation',
     zoomIn: 'Zoom in',
     zoomOut: 'Zoom out',
     resetZoom: 'Reset zoom',
@@ -693,7 +694,6 @@ const translations = {
     imageGalleryHelp: 'معرض صور {name}. استخدم مفتاحي الأسهم أو اسحب للتصفح.',
     viewColorway: 'عرض اللون {color}',
     allColorVariants: 'كل تدرجات الألوان',
-    mobileQuickNav: 'تنقل سريع',
     zoomIn: 'تكبير',
     zoomOut: 'تصغير',
     resetZoom: 'إعادة ضبط التكبير',
@@ -820,7 +820,10 @@ const translations = {
 
 
 export function SiteProvider({ children, language = 'en', suggestArabic = false }) {
-  const [theme, setTheme] = useState(() => readPreference('sa-theme', 'dark'))
+  // Light by default. Only a visitor's own pick (the theme button) is saved, under a
+  // new key: the old 'sa-theme' key was written for everyone, so it can't tell a pick
+  // from the old dark default. public/theme-init.js applies the pick before first paint.
+  const [theme, setTheme] = useState(() => (readPreference(THEME_KEY, 'light') === 'dark' ? 'dark' : 'light'))
 
   const [fabrics, setFabrics] = useState([])
   const [isLoadingFabrics, setIsLoadingFabrics] = useState(true)
@@ -857,7 +860,6 @@ export function SiteProvider({ children, language = 'en', suggestArabic = false 
   useEffect(() => {
     document.documentElement.dataset.theme = theme
     document.documentElement.style.colorScheme = theme
-    writePreference('sa-theme', theme)
   }, [theme])
 
   useEffect(() => {
@@ -887,7 +889,11 @@ export function SiteProvider({ children, language = 'en', suggestArabic = false 
     quoteTarget,
     setQuoteTarget,
     suggestArabic,
-    toggleTheme: () => setTheme((current) => current === 'light' ? 'dark' : 'light'),
+    toggleTheme: () => setTheme((current) => {
+      const next = current === 'light' ? 'dark' : 'light'
+      writePreference(THEME_KEY, next)
+      return next
+    }),
     toggleLanguage: switchLanguage,
     t: (key) => translations[language][key] || translations.en[key] || key,
     // t() with {placeholders} filled in, e.g. tf('viewFabricNamed', { name })
