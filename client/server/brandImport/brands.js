@@ -175,9 +175,11 @@ export const BRANDS = {
     imageHosts: ['www.fine.at', 'fine.at'],
     adapter: 'html',
     listing: { urlTemplates: ['/en/{slug}.html', '/de/{slug}.html'] },
-    productLinkPattern: /\/kollektion\/[^/]+\/[^/]+\.html$/i,
+    productLinkPattern: /\/(kollektion|collection)\/[^/]+\/[^/]+\.html$/i,
     variantSuffix: /-\d+\.html$/i,
-    swatchPattern: /\/media\/produkte\//i,
+    // The large picture of this colour; the others' thumbnails are its colours.
+    swatchPattern: /\/media\/produkte\/zoom\//i,
+    mainImageOnly: true,
     category: upholstery,
   },
   jannellivolpi: {
@@ -210,8 +212,10 @@ export const BRANDS = {
     hosts: ['www.codewall.it', 'codewall.it'],
     imageHosts: [...JV_IMAGES, 'www.codewall.it'],
     adapter: 'html',
-    listing: null,
-    note: 'Paste a design page link. Its sibling designs in the same collection are listed too.',
+    // The design list is the same search as Jannelli&Volpi's, drawn as cards.
+    listing: { searchPost: [{ endpoint: '/en/ajax/ricerca_collezioni/', referer: '/en/disegni/' }] },
+    searchExample: '"Ribot" or "Volterra"',
+    note: 'Type a design name such as "Ribot", or paste a design link.',
     productLinkPattern: /\/dettaglio-(disegno|parato)\//i,
     swatchPattern: /FILE_/i,
     colorsFromSwatches: true,

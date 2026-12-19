@@ -110,6 +110,13 @@ async function searchPostDesigns(brand) {
       const name = box.childNodes.filter((n) => n.nodeType === 3).map((n) => n.text).join(' ').replace(/\s+/g, ' ').replace(/\s*-\s*$/, '').trim()
       designs.push({ url: url.href, name, collection })
     }
+    // CO.DE draws the same list as cards: the design's name, no collection.
+    for (const a of parse(html).querySelectorAll('a.hover-link')) {
+      const url = toUrl(a.getAttribute('href'), brand.site)
+      const name = (a.querySelector('.nome-disegno')?.text || '').replace(/\s+/g, ' ').trim()
+      if (!url || !name || !hostMatches(url.hostname, brand.hosts)) continue
+      designs.push({ url: url.href, name, collection: '' })
+    }
   }
   if (designs.length) searchCache.set(key, { at: Date.now(), designs })
   return designs
@@ -214,7 +221,7 @@ async function htmlCollection(brand, query) {
 
   if (brand.listing?.searchPost) {
     const products = await findWithSearchPost(brand, query)
-    if (!products.length) throw new ImportError(`No ${brand.name} collection or design called "${query}" was found. Check the spelling on the brand site (for example "Cromie" or "JV 102 Cromie"), or paste a design link.`, 404)
+    if (!products.length) throw new ImportError(`No ${brand.name} collection or design called "${query}" was found. Check the spelling on the brand site (for example ${brand.searchExample || '"Cromie" or "JV 102 Cromie"'}), or paste a design link.`, 404)
     return { collectionUrl: '', products: dedupeByVariant(brand, products) }
   }
 
