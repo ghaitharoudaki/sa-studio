@@ -1,153 +1,311 @@
-import { useState } from 'react'
-import { SHOWROOMS, WHATSAPP_BASE } from '../data/fabrics'
+import { useRef, useState } from 'react'
+import { CONTACT_EMAIL, CONTACT_PHONE_DISPLAY, CONTACT_PHONE_TEL, SHOWROOMS } from '../data/fabrics'
+import { CONTACT_FAQ } from '../data/homeContent'
 import { useSite } from '../context/SiteContext'
 import SEO from '../components/SEO'
+import ShowroomStatus from '../components/ShowroomStatus'
+import { ChevronIcon, MailIcon, PhoneIcon, WhatsAppIcon } from '../components/home/Icons'
+import { BODY, CONTAINER, EYEBROW, H2, ISOLATE, PRIMARY_PILL, SECONDARY_PILL } from '../components/home/ui'
+import { whatsappLink } from '../lib/whatsapp'
 import { CONTACT_RATE_LIMIT_KEY, CONTACT_RATE_LIMIT_MS } from '../lib/contactValidation'
 
-const waNumberLink = (display = '') => `https://wa.me/${display.replace(/[^\d]/g, '')}`
+const SECTION = `${CONTAINER} py-12 md:py-16`
+const TOPICS = ['topicQuote', 'topicVisit', 'topicFabric', 'topicTrade', 'topicOther']
+const MESSAGE_MAX = 1000
+const MESSAGE_WARN = 900
 
-export default function Contact() {
+const QUICK_CARD = 'flex min-h-[88px] items-center gap-4 rounded-2xl border border-[var(--border-strong)] bg-[var(--surface)] p-5 transition-colors duration-200 hover:border-[var(--green)]'
+const FIELD = 'mt-2 block w-full rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-4 py-3 text-base text-[var(--text-primary)] transition-colors focus:border-[var(--green)]'
+
+// Phone numbers and email addresses keep their left-to-right order inside Arabic text.
+function Ltr({ children }) {
+  return <span dir="ltr" style={ISOLATE}>{children}</span>
+}
+
+function QuickContact() {
   const { t } = useSite()
-  const [submitted, setSubmitted] = useState(false)
-  const [errors, setErrors] = useState({})
+  const cards = [
+    { key: 'whatsapp', href: whatsappLink(t('contactGenericMessage')), external: true, icon: WhatsAppIcon, label: t('whatsapp'), detail: CONTACT_PHONE_DISPLAY },
+    { key: 'call', href: CONTACT_PHONE_TEL, icon: PhoneIcon, label: t('call'), detail: CONTACT_PHONE_DISPLAY },
+    { key: 'email', href: `mailto:${CONTACT_EMAIL}`, icon: MailIcon, label: t('email'), detail: CONTACT_EMAIL },
+  ]
 
-  function handleSubmit(event) {
-    event.preventDefault()
-    const form = event.currentTarget
-    const values = Object.fromEntries(new FormData(form).entries())
-    const nextErrors = {}
-    
-    if (values.website) return
-    // Two fields only: the visitor's own mail app sends it, so their address comes with it.
-    if (!values.name?.trim()) nextErrors.name = t('nameRequired')
-    if (!values.message?.trim()) nextErrors.message = t('messageRequired')
-    const lastSubmission = Number(window.localStorage.getItem(CONTACT_RATE_LIMIT_KEY) || 0)
-    if (Date.now() - lastSubmission < CONTACT_RATE_LIMIT_MS) {
-      nextErrors.form = t('contactRateLimited')
-    }
-    
-    setErrors(nextErrors)
+  return (
+    <ul role="list" className="mt-10 grid gap-3 sm:grid-cols-3">
+      {cards.map((card) => {
+        const Icon = card.icon
+        return (
+          <li key={card.key}>
+            <a href={card.href} className={QUICK_CARD} {...(card.external ? { target: '_blank', rel: 'noreferrer' } : {})}>
+              <Icon className="h-6 w-6 text-[var(--green-text)]" />
+              <span className="min-w-0">
+                <span className="block text-base font-medium text-[var(--text-primary)]">{card.label}</span>
+                <span className="block text-sm text-[var(--text-secondary)] [overflow-wrap:anywhere]"><Ltr>{card.detail}</Ltr></span>
+              </span>
+            </a>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
 
-    // Move keyboard/screen-reader focus to the first field that needs fixing
-    const firstInvalid = Object.keys(nextErrors)[0]
-    if (firstInvalid) form.elements[firstInvalid]?.focus()
+function MessageBuilder() {
+  const { t, tf } = useSite()
+  const [topic, setTopic] = useState(null)
+  const [name, setName] = useState('')
+  const [message, setMessage] = useState('')
+  const [notice, setNotice] = useState(null) // 'sent' | 'limited' | null
+  const chipRefs = useRef([])
 
-    if (Object.keys(nextErrors).length === 0) {
-      // Construct mailto link
-      const recipient = 'sameraroudaki@gmail.com'
-      const subjectLine = encodeURIComponent(`[SA Studio Inquiry] ${values.name.trim()}`)
-      const bodyContent = encodeURIComponent(
-        `Name: ${values.name.trim()}\n\n` +
-        `Message:\n${values.message}`
-      )
+  const chooseTopic = (index) => {
+    const next = (index + TOPICS.length) % TOPICS.length
+    setTopic(TOPICS[next])
+    chipRefs.current[next]?.focus()
+  }
 
-      // Open a new tab with the email client / mailto intent
-      const mailtoUrl = `mailto:${recipient}?subject=${subjectLine}&body=${bodyContent}`
-      window.open(mailtoUrl, '_blank', 'noopener,noreferrer')
-      window.localStorage.setItem(CONTACT_RATE_LIMIT_KEY, String(Date.now()))
-
-      // Mark as submitted to show the thank you view on your site
-      setSubmitted(true)
+  // Radio group keys: arrows move and select, following the reading direction.
+  const onChipKeyDown = (event, index) => {
+    const rtl = document.documentElement.dir === 'rtl'
+    const steps = { ArrowDown: 1, ArrowUp: -1, ArrowRight: rtl ? -1 : 1, ArrowLeft: rtl ? 1 : -1 }
+    if (event.key in steps) {
+      event.preventDefault()
+      chooseTopic(index + steps[event.key])
+    } else if (event.key === 'Home' || event.key === 'End') {
+      event.preventDefault()
+      chooseTopic(event.key === 'Home' ? 0 : TOPICS.length - 1)
     }
   }
 
+  // Greeting, then only the lines that have something in them.
+  const buildMessage = () => {
+    const lines = [t('contactGenericMessage')]
+    if (topic) lines.push(tf('builderTopicLine', { topic: t(topic) }))
+    if (name.trim()) lines.push(tf('builderNameLine', { name: name.trim() }))
+    const text = lines.join('\n')
+    return message.trim() ? `${text}\n\n${message.trim()}` : text
+  }
+
+  const handleSubmit = (event) => {
+    event.preventDefault()
+    if (event.currentTarget.elements.website?.value) return // honeypot: bots fill it, people never see it
+
+    let lastSent = 0
+    try { lastSent = Number(window.localStorage.getItem(CONTACT_RATE_LIMIT_KEY) || 0) } catch { /* storage off */ }
+    if (Date.now() - lastSent < CONTACT_RATE_LIMIT_MS) {
+      setNotice('limited')
+      return
+    }
+
+    window.open(whatsappLink(buildMessage()), '_blank', 'noopener,noreferrer')
+    try { window.localStorage.setItem(CONTACT_RATE_LIMIT_KEY, String(Date.now())) } catch { /* storage off */ }
+    // No "sent" screen: we can't know if it was sent. The typed text stays in the fields.
+    setNotice('sent')
+  }
+
+  const [afterBefore, afterAfter = ''] = t('builderAfter').split('{phone}')
+  const nearLimit = message.length > MESSAGE_WARN
+
   return (
-    <div className="contact-page" style={{ background: 'var(--bg)' }}>
-      <SEO route="/contact" />
-      <section className="mx-auto max-w-6xl px-6 py-14 md:px-10 md:py-20 lg:px-16">
-        <div className="mx-auto max-w-2xl text-center">
-          <p className="eyebrow">{t('getInTouch')}</p>
-          <h1 className="mt-5 text-6xl md:text-7xl" style={{ color: 'var(--text-primary)', fontFamily: 'var(--font-display)', fontWeight: 400 }}>
-            {t('contactUs')}
-          </h1>
-          <p className="mx-auto mt-5 max-w-lg text-base leading-8" style={{ color: 'var(--text-secondary)' }}>{t('contactIntro')}</p>
-        </div>
+    <section aria-labelledby="builder-title" className="border-t border-[var(--border)]">
+      <div className={`${SECTION} grid gap-10 lg:grid-cols-2 lg:gap-14`}>
+        <div>
+          <h2 id="builder-title" className={`${H2} max-w-md`}>{t('builderTitle')}</h2>
+          <p className={`${BODY} mt-4 max-w-md`}>{t('builderIntro')}</p>
 
-        <div className="contact-layout mt-12 grid gap-12 md:mt-16 lg:grid-cols-[1.1fr_1fr] lg:gap-14">
-          <div className="contact-image-wrap overflow-hidden">
-            <img
-              src="/Contact Page Pic.jpg"
-              alt="Close-up of a richly textured SA Studio upholstery fabric"
-              className="contact-image h-full w-full object-cover"
-            />
-          </div>
-
-          <div className="flex flex-col justify-center">
-            {submitted ? (
-              <div className="border-t pt-8" style={{ borderColor: 'var(--border)' }}>
-                <p className="eyebrow">{t('requestSent')}</p>
-                <h2 className="mt-4 text-4xl" style={{ color: 'var(--text-primary)', fontFamily: 'var(--font-display)' }}>
-                  {t('thankYouContact')}
-                </h2>
-                <p className="mt-4 text-sm leading-7" style={{ color: 'var(--text-secondary)' }}>
-                  {t('contactFollowUp')}
-                </p>
-              </div>
-            ) : (
-              <>
-              <div className="contact-primary">
-                <a href={WHATSAPP_BASE} target="_blank" rel="noreferrer" className="contact-whatsapp-button primary-cta">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38a9.9 9.9 0 0 0 4.74 1.21h.01c5.46 0 9.91-4.45 9.91-9.91A9.85 9.85 0 0 0 12.04 2Zm5.8 14.06c-.25.69-1.43 1.32-1.99 1.4-.5.08-1.14.11-1.84-.12-.42-.13-.97-.31-1.67-.61-2.94-1.27-4.86-4.23-5.01-4.42-.15-.2-1.2-1.6-1.2-3.05 0-1.45.76-2.16 1.03-2.46.27-.3.59-.37.79-.37h.57c.18 0 .43-.07.67.51.25.59.84 2.04.91 2.19.07.15.12.32.02.52-.1.2-.15.32-.3.49-.15.17-.31.39-.45.52-.15.15-.3.31-.13.6.17.3.77 1.27 1.65 2.06 1.13 1.01 2.09 1.32 2.39 1.47.3.15.47.12.64-.07.18-.2.74-.86.94-1.16.2-.3.39-.25.67-.15.27.1 1.73.82 2.03.97.3.15.49.22.57.34.07.13.07.72-.18 1.41Z" /></svg>
-                  {t('chatWhatsApp')}
-                </a>
-                <p>{t('contactWhatsAppNote')}</p>
-              </div>
-              <form onSubmit={handleSubmit} className="contact-form" noValidate aria-labelledby="contact-email-heading">
-                <h2 id="contact-email-heading" className="contact-form-heading">{t('orEmailUs')}</h2>
-                {errors.form && <p className="form-error" role="alert">{errors.form}</p>}
-                <label>
-                  <span>{t('contactName')}</span>
-                  <input name="name" autoComplete="name" aria-describedby={errors.name ? 'name-error' : undefined} required aria-invalid={Boolean(errors.name)} />
-                  {errors.name && <small id="name-error" className="form-error" role="alert">{errors.name}</small>}
-                </label>
-                <label>
-                  <span>{t('yourMessage')}</span>
-                  <textarea name="message" autoComplete="off" aria-describedby={errors.message ? 'message-error' : undefined} required rows="4" aria-invalid={Boolean(errors.message)} />
-                  {errors.message && <small id="message-error" className="form-error" role="alert">{errors.message}</small>}
-                </label>
-                <label className="contact-honeypot" aria-hidden="true">
-                  <span>Website</span>
-                  <input name="website" tabIndex="-1" autoComplete="off" />
-                </label>
-                <p className="contact-microcopy">{t('contactMicrocopy')}</p>
-                <button type="submit" className="contact-submit secondary-cta">
-                  {t('sendRequest')}
-                </button>
-              </form>
-              </>
-            )}
-
-            <div className="contact-details mt-10 border-t pt-7" style={{ borderColor: 'var(--border)' }}>
-              <a href="mailto:sameraroudaki@gmail.com" dir="ltr" style={{ unicodeBidi: 'isolate' }}>sameraroudaki@gmail.com</a>
-              <a href={WHATSAPP_BASE} target="_blank" rel="noreferrer">WhatsApp +963 944 231 337</a>
+          <form onSubmit={handleSubmit} noValidate className="mt-8 max-w-2xl">
+            <p id="topic-label" className="text-sm font-medium text-[var(--text-primary)]">{t('builderTopic')}</p>
+            <div role="radiogroup" aria-labelledby="topic-label" className="mt-3 flex flex-wrap gap-2">
+              {TOPICS.map((key, index) => {
+                const selected = topic === key
+                const focusable = topic ? selected : index === 0
+                return (
+                  <button
+                    key={key}
+                    ref={(element) => { chipRefs.current[index] = element }}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    tabIndex={focusable ? 0 : -1}
+                    onClick={() => setTopic(key)}
+                    onKeyDown={(event) => onChipKeyDown(event, index)}
+                    className={`inline-flex min-h-[44px] items-center gap-2 rounded-full border px-4 text-sm transition-colors duration-200 ${selected
+                      ? 'border-transparent bg-[var(--green)] text-white'
+                      : 'border-[var(--border-strong)] text-[var(--text-primary)] hover:border-[var(--green)]'}`}
+                  >
+                    {selected && (
+                      <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10" /></svg>
+                    )}
+                    {t(key)}
+                  </button>
+                )
+              })}
             </div>
-          </div>
+  
+            <div className="mt-8">
+              <label htmlFor="builder-name" className="block text-sm font-medium text-[var(--text-primary)]">{t('contactName')}</label>
+              <input
+                id="builder-name"
+                name="name"
+                autoComplete="name"
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+                className={`${FIELD} min-h-[48px]`}
+              />
+            </div>
+  
+            <div className="mt-6">
+              <label htmlFor="builder-message" className="block text-sm font-medium text-[var(--text-primary)]">{t('yourMessage')}</label>
+              <textarea
+                id="builder-message"
+                name="message"
+                rows="3"
+                maxLength={MESSAGE_MAX}
+                value={message}
+                onChange={(event) => setMessage(event.target.value)}
+                aria-describedby="builder-count"
+                className={`${FIELD} resize-y leading-7`}
+              />
+              <p id="builder-count" className={`mt-2 text-end text-xs tabular-nums ${nearLimit ? 'text-[var(--burgundy-text)]' : 'text-[var(--text-secondary)]'}`}>
+                {message.length} / {MESSAGE_MAX}
+              </p>
+            </div>
+  
+            {/* Honeypot: hidden from people and screen readers. */}
+            <label className="contact-honeypot" aria-hidden="true">
+              <span>Website</span>
+              <input name="website" tabIndex="-1" autoComplete="off" />
+            </label>
+  
+            {notice === 'limited' && (
+              <p role="alert" className="mt-6 text-sm text-[var(--burgundy-text)]">{t('contactRateLimited')}</p>
+            )}
+  
+            <button type="submit" className={`${PRIMARY_PILL} mt-6 w-full sm:w-auto`}>
+              <WhatsAppIcon className="h-5 w-5" />
+              {t('sendOnWhatsApp')}
+            </button>
+  
+            <p role="status" className="mt-4 text-sm leading-6 text-[var(--text-secondary)]">
+              {notice === 'sent' && (
+                <>
+                  {afterBefore}
+                  <a href={CONTACT_PHONE_TEL} className="py-2 font-medium text-[var(--green-text)] underline underline-offset-4">
+                    <Ltr>{CONTACT_PHONE_DISPLAY}</Ltr>
+                  </a>
+                  {afterAfter}
+                </>
+              )}
+            </p>
+          </form>
         </div>
 
-        <section className="mt-20 border-t pt-12" style={{ borderColor: 'var(--border)' }}>
-          <p className="eyebrow">{t('visitDamascus')}</p>
-          <div className="mt-8 grid gap-8 md:grid-cols-2">
-            {SHOWROOMS.map((showroom) => (
-              <article key={showroom.id} className="contact-showroom">
-                <h2 dir="ltr" style={{ unicodeBidi: 'isolate' }}>{showroom.name}</h2>
-                {showroom.openingSoon && <p className="contact-opening-soon">{t('openingSoon')}</p>}
-                <p className="mt-3" dir="ltr" style={{ unicodeBidi: 'isolate' }}>{showroom.address}</p>
-                {/* No hours until the showroom opens, so nobody drives there for nothing. */}
-                {!showroom.openingSoon && <p className="mt-3 text-sm">{t('showroomHours')}</p>}
-                {!showroom.openingSoon && (
-                  <p className="text-sm">
-                    {t('whatsapp')}{' '}
-                    <a href={waNumberLink(showroom.whatsapp)} target="_blank" rel="noreferrer" className="contact-inline-link" dir="ltr" style={{ unicodeBidi: 'isolate' }}>{showroom.whatsapp}</a>
-                  </p>
-                )}
-                <a href={showroom.mapsLink} target="_blank" rel="noreferrer" className="mt-5 inline-flex min-h-[44px] items-center border px-5 text-xs font-semibold uppercase tracking-[0.14em]" style={{ borderColor: 'var(--border-strong)', color: 'var(--green-text)' }}>
-                  {t('viewGoogleMaps')}
-                </a>
-              </article>
-            ))}
-          </div>
-        </section>
+        {/* After the form on phones, beside it (start side) on desktop */}
+        <div className="overflow-hidden rounded-2xl bg-[var(--surface-muted)] lg:order-first">
+          <img
+            src="/Contact%20Page%20Pic.jpg"
+            alt={t('contactImageAlt')}
+            loading="lazy"
+            decoding="async"
+            className="h-[360px] w-full object-cover lg:h-full lg:min-h-[560px]"
+          />
+        </div>
+      </div>
+    </section>
+  )
+}
+
+function ShowroomCard({ showroom }) {
+  const { t } = useSite()
+  const soon = Boolean(showroom.openingSoon)
+
+  return (
+    <article
+      className={`rounded-2xl border border-[var(--border)] p-6 lg:p-8 ${soon
+        ? 'bg-[var(--surface-muted)]'
+        : 'border-s-4 border-s-[var(--green)] bg-[var(--surface)]'}`}
+    >
+      <p className={EYEBROW}>{t(showroom.areaKey)}</p>
+      <h3 className="mt-3 font-serif text-3xl leading-tight text-[var(--text-primary)]">{t(showroom.nameKey)}</h3>
+      {soon && (
+        <p className="mt-4 inline-flex rounded-full border border-[var(--border-strong)] px-3 py-1 text-xs font-medium text-[var(--text-primary)]">
+          {t('openingSoon')}
+        </p>
+      )}
+      <address className={`${BODY} mt-4 not-italic`}>{t(showroom.addressKey)}</address>
+      {/* No hours or phone until it opens, so nobody drives there for nothing. */}
+      {!soon && <p className={BODY}>{t('showroomHours')}</p>}
+      {!soon && <ShowroomStatus className="mt-1 text-[15px] font-medium leading-7 text-[var(--green-text)] lg:text-base" />}
+
+      <div className="mt-6 flex flex-wrap gap-3">
+        <a href={showroom.mapsLink} target="_blank" rel="noreferrer" className={soon ? SECONDARY_PILL : PRIMARY_PILL}>
+          {t('getDirections')}
+        </a>
+        {!soon && (
+          <a href={CONTACT_PHONE_TEL} className={SECONDARY_PILL}>
+            <PhoneIcon className="h-4 w-4" />
+            {t('call')}
+          </a>
+        )}
+      </div>
+    </article>
+  )
+}
+
+function Faq() {
+  const { t } = useSite()
+  if (CONTACT_FAQ.length === 0) return null
+
+  return (
+    <section aria-labelledby="faq-title" className="border-t border-[var(--border)]">
+      <div className={SECTION}>
+        <h2 id="faq-title" className={H2}>{t('faqTitle')}</h2>
+        <div className="mt-8 max-w-3xl border-t border-[var(--border-strong)]">
+          {CONTACT_FAQ.map((item) => (
+            <details key={item.questionKey} className="group border-b border-[var(--border-strong)]">
+              <summary className="flex min-h-[48px] cursor-pointer list-none items-center justify-between gap-4 py-3 text-base font-medium text-[var(--text-primary)] [&::-webkit-details-marker]:hidden">
+                {t(item.questionKey)}
+                <ChevronIcon className="h-5 w-5 transition-transform duration-200 group-open:rotate-180" />
+              </summary>
+              <p className={`${BODY} pb-5`}>{t(item.answerKey)}</p>
+            </details>
+          ))}
+        </div>
+      </div>
+    </section>
+  )
+}
+
+export default function Contact() {
+  const { t } = useSite()
+  // The open showroom comes first (on phones it is the first card you see).
+  const showrooms = [...SHOWROOMS].sort((a, b) => Number(Boolean(a.openingSoon)) - Number(Boolean(b.openingSoon)))
+
+  return (
+    <div className="contact-page bg-[var(--bg)]">
+      <SEO route="/contact" />
+
+      <section className={SECTION}>
+        <p className={EYEBROW}>{t('contactEyebrow')}</p>
+        <h1 className="mt-4 font-serif text-5xl font-normal leading-tight text-[var(--text-primary)] md:text-6xl">
+          {t('contactUs')}
+        </h1>
+        <p className={`${BODY} mt-5 max-w-xl`}>{t('contactIntro')}</p>
+        <QuickContact />
       </section>
+
+      <MessageBuilder />
+
+      <section aria-labelledby="showrooms-title" className="border-t border-[var(--border)]">
+        <div className={SECTION}>
+          <h2 id="showrooms-title" className={H2}>{t('visitDamascus')}</h2>
+          <div className="mt-8 grid gap-6 md:grid-cols-2">
+            {showrooms.map((showroom) => <ShowroomCard key={showroom.id} showroom={showroom} />)}
+          </div>
+        </div>
+      </section>
+
+      <Faq />
     </div>
   )
 }

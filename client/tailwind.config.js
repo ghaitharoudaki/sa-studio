@@ -25,7 +25,8 @@ export default {
         },
       },
       fontFamily: {
-        serif: ['"Fraunces"', 'Georgia', 'serif'],
+        // Fraunces has no Arabic letters, so Arabic headings fall through to El Messiri.
+        serif: ['"Fraunces"', '"El Messiri"', 'Georgia', 'serif'],
         sans: ['Tajawal', 'Jost', 'system-ui', 'sans-serif'],
       },
     },

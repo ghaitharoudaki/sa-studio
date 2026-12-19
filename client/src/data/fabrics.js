@@ -4,9 +4,20 @@ export const WHATSAPP_NUMBER = '963944231337'
 export const WHATSAPP_BASE = `https://wa.me/${WHATSAPP_NUMBER}`
 export const INSTAGRAM_LINK = 'https://www.instagram.com/sa.studio.sy?utm_source=ig_web_button_share_sheet&stkn=ZDNlZDc0MzIxNw=='
 
+// One place for the public contact details, so they can be swapped later
+// (for example for a business email address).
+export const CONTACT_EMAIL = 'sameraroudaki@gmail.com'
+export const CONTACT_PHONE_DISPLAY = '+963 944 231 337'
+export const CONTACT_PHONE_TEL = 'tel:+963944231337'
+
+// nameKey, areaKey and addressKey point to translations in SiteContext.
+// The English name and address fields stay for older code that reads them.
 export const SHOWROOMS = [
   {
     id: 'abou-rummaneh',
+    nameKey: 'showroomAbouRummanehName',
+    areaKey: 'showroomAbouRummanehArea',
+    addressKey: 'showroomAbouRummanehAddress',
     name: 'Showroom 1 · Abou Rummaneh',
     address: 'Abou Rummaneh, Nizzar Kabbani St, Damascus, Syria',
     coordinates: { latitude: 33.51924786999333, longitude: 36.28299557671981 },
@@ -16,6 +27,9 @@ export const SHOWROOMS = [
   },
   {
     id: 'al-somariah',
+    nameKey: 'showroomSomariahName',
+    areaKey: 'showroomSomariahArea',
+    addressKey: 'showroomSomariahAddress',
     name: 'Showroom 2 · Al Somariah',
     // Under construction: shown as "Opening soon" with no hours until it opens.
     openingSoon: true,
@@ -29,8 +43,10 @@ export const SHOWROOMS = [
 
 export const MAPS_LINK = SHOWROOMS[0].mapsLink
 
+// A selection of the houses SA Studio carries, not the full list: never show
+// how many there are.
 export const PARTNER_BRANDS = [
-  'Jannelli&Volpi',
+  'Jannelli & Volpi',
   'Agena',
   'Zoffany',
   'Harlequin',
@@ -40,7 +56,7 @@ export const PARTNER_BRANDS = [
   'Arte',
   'Casamance',
   'Texam',
-  'Roberto Cavali',
+  'Roberto Cavalli',
   'Marburg',
 ]
 

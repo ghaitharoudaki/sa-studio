@@ -40,7 +40,6 @@ export default function About() {
   const { elementRef: quoteRef, isVisible: quoteVisible } = useReveal(0.18)
   const { elementRef: storyRef, isVisible: storyVisible } = useReveal(0.18)
   const { elementRef: valuesRef, isVisible: valuesVisible } = useReveal(0.18)
-  const { elementRef: contactRef, isVisible: contactVisible } = useReveal(0.18)
   const [pointer, setPointer] = useState({ x: 0, y: 0 })
 
   useEffect(() => {
@@ -78,7 +77,7 @@ export default function About() {
           <div className="relative z-10">
             <p
               className="mb-6 text-xs uppercase tracking-[0.28em]"
-              style={{ color: 'var(--green)' }}
+              style={{ color: 'var(--green-text)' }}
             >
               {storyLabel} · <span dir="ltr" style={{ unicodeBidi: 'isolate' }}>Damascus · Est. 2005</span>
             </p>
@@ -98,10 +97,10 @@ export default function About() {
             </h1>
 
             <div className="mt-4 flex items-center gap-5">
-              <span className="block h-px w-20" style={{ background: 'var(--burgundy)' }} />
+              <span className="block h-px w-20" style={{ background: 'var(--burgundy-text)' }} />
               <span
                 style={{
-                  color: 'var(--burgundy)',
+                  color: 'var(--burgundy-text)',
                   fontFamily: 'var(--font-display)',
                   fontStyle: 'italic',
                   fontSize: 'clamp(2.1rem, 4vw, 4rem)',
@@ -127,7 +126,7 @@ export default function About() {
                 className="inline-flex min-h-[48px] items-center justify-center rounded-full border px-6 text-xs uppercase tracking-[0.18em] transition-all duration-200 hover:-translate-y-0.5"
                 style={{
                   borderColor: 'var(--green)',
-                  color: 'var(--green)',
+                  color: 'var(--green-text)',
                   background: 'transparent',
                 }}
               >
@@ -214,7 +213,7 @@ export default function About() {
         </div>
 
         <div>
-          <p className="text-xs uppercase tracking-[0.28em]" style={{ color: 'var(--green)' }}>
+          <p className="text-xs uppercase tracking-[0.28em]" style={{ color: 'var(--green-text)' }}>
             <span dir="ltr" style={{ unicodeBidi: 'isolate' }}>Est. 2005 · Damascus</span>
           </p>
 
@@ -251,7 +250,7 @@ export default function About() {
         style={{ background: 'var(--bg-elevated)' }}
       >
         <div className="mx-auto max-w-7xl">
-          <p className="text-xs uppercase tracking-[0.28em]" style={{ color: 'var(--green)' }}>
+          <p className="text-xs uppercase tracking-[0.28em]" style={{ color: 'var(--green-text)' }}>
             {t('aboutFoundation')}
           </p>
 
@@ -266,7 +265,7 @@ export default function About() {
                   boxShadow: index === 1 ? '0 20px 50px rgba(31, 61, 46, 0.08)' : 'none',
                 }}
               >
-                <div className="mb-5 inline-flex h-12 w-12 items-center justify-center rounded-full border text-lg" style={{ borderColor: 'var(--border)', color: 'var(--burgundy)' }}>
+                <div className="mb-5 inline-flex h-12 w-12 items-center justify-center rounded-full border text-lg" style={{ borderColor: 'var(--border)', color: 'var(--burgundy-text)' }}>
                   {index + 1}
                 </div>
                 <h3
@@ -286,76 +285,6 @@ export default function About() {
                 </p>
               </div>
             ))}
-          </div>
-        </div>
-      </section>
-
-      <section
-        ref={contactRef}
-        className={`relative overflow-hidden transition-all duration-700 ${contactVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'}`}
-      >
-        <div className="relative min-h-[560px] w-full lg:min-h-[680px]">
-          <picture className="absolute inset-0 block h-full w-full">
-            <source srcSet="/images/about/about-showroom.webp" type="image/webp" />
-            <img
-              src="/images/about/about-showroom.jpg"
-              alt=""
-              className="h-full w-full object-cover"
-            />
-          </picture>
-
-          {/* Overlay for legibility, tinted with the brand burgundy */}
-          <div
-            className="absolute inset-0"
-            style={{ background: 'var(--burgundy)', opacity: 0.72 }}
-          />
-          <div
-            className="absolute inset-0"
-            style={{ background: 'radial-gradient(circle at center, rgba(0,0,0,0.15) 0%, rgba(0,0,0,0.5) 100%)' }}
-          />
-
-          <div className="relative z-10 flex min-h-[560px] items-center justify-center px-6 py-16 text-center sm:px-10 lg:min-h-[680px] lg:px-14">
-            <div className="mx-auto flex max-w-xl flex-col items-center text-white">
-              <p className="text-xs font-semibold uppercase tracking-[0.28em] text-white">{t('visitOurShowroom')}</p>
-
-              <h2
-                className="mt-6 text-4xl sm:text-5xl md:text-6xl"
-                style={{
-                  fontFamily: 'var(--font-display)',
-                  fontWeight: 700,
-                  letterSpacing: '-0.03em',
-                  lineHeight: 1,
-                  textShadow: '0 2px 18px rgba(0,0,0,0.35)',
-                }}
-              >
-                {t('damascusShowroomHeading')}
-              </h2>
-
-              <div className="mt-10 flex w-full flex-col items-center gap-8 text-base font-medium text-white/95">
-                {SHOWROOMS.map((showroom) => (
-                  <div key={showroom.id} className="flex flex-col items-center">
-                    <h3 className="text-lg font-bold text-white" dir="ltr" style={{ unicodeBidi: 'isolate' }}>{showroom.name}</h3>
-                    <p className="mt-2" dir="ltr" style={{ unicodeBidi: 'isolate' }}>{showroom.address}</p>
-                    {showroom.openingSoon
-                      ? <p className="mt-2 text-sm font-semibold text-white">{t('openingSoon')}</p>
-                      : <p className="mt-2 text-sm text-white/85">{t('showroomHours')} · <span dir="ltr" style={{ unicodeBidi: 'isolate' }}>{showroom.whatsapp}</span></p>}
-                    <a href={showroom.mapsLink} target="_blank" rel="noreferrer" className="mt-3 inline-flex min-h-[44px] items-center rounded-full border-2 border-white/70 px-5 text-xs font-semibold uppercase tracking-[0.18em] text-white transition-all duration-200 hover:border-white hover:bg-white/10">
-                      {t('viewGoogleMaps')}
-                    </a>
-                  </div>
-                ))}
-              </div>
-
-              <a
-                href={WHATSAPP_BASE}
-                target="_blank"
-                rel="noreferrer"
-                className="mt-10 inline-flex min-h-[48px] w-full max-w-xs items-center justify-center rounded-full bg-white px-6 text-xs font-bold uppercase tracking-[0.18em] transition-all duration-200 hover:-translate-y-0.5 sm:w-auto"
-                style={{ color: 'var(--burgundy)' }}
-              >
-                {t('messageUs')}
-              </a>
-            </div>
           </div>
         </div>
       </section>
