@@ -28,6 +28,14 @@ export default async function handler(req, res) {
       res.setHeader('Content-Type', 'text/plain; charset=utf-8')
       return res.status(200).send(JSON.stringify({ status: p.status, csrfCookie: !!csrfCookie, mwToken: !!mwToken, tokens, token, setCookie }) + '\n' + (req.query.summary ? JSON.stringify({ len: t.length, links: (t.match(/link-collezione/g) || []).length, hrefs: [...new Set([...t.matchAll(/href=\\"(\/en\/[a-z_-]+\/)/g)].map((m) => m[1]))], colls: [...new Set([...t.matchAll(/fw-normal\\">\s*([^<]+)</g)].map((m) => m[1].trim()))] }) : t.slice(Number(req.query.from || 0), Number(req.query.from || 0) + 40000)))
     }
+    if (req.query.json) {
+      const page = await safeFetch(target, { allowedHosts: brand.hosts })
+      const data = JSON.parse(page.text)
+      const list = Array.isArray(data) ? data : [data]
+      const pick = String(req.query.pick || 'id,name,sku,permalink').split(',')
+      const out = list.slice(0, Number(req.query.n || 20)).map((item) => Object.fromEntries(pick.map((k) => [k, k === 'attributes' ? (item.attributes || []).map((a) => `${a.name}: ${(a.terms || []).map((t) => t.name).join('|')}`) : k === 'images' ? (item.images || []).map((i) => i.src) : item[k]])))
+      return res.status(200).json({ count: list.length, out })
+    }
     if (req.query.extract) {
       const product = await ADAPTERS[brand.adapter].product(brand, target)
       return res.status(200).json({ name: product.name, reference: product.reference, images: product.images, colors: product.colors, specs: product.specs })
