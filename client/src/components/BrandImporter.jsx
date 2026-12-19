@@ -55,8 +55,18 @@ export default function BrandImporter({ onImported }) {
 
   // Reads each found product's name and main picture, a few at a time, so the
   // list shows what each item looks like before anything is imported.
+  // A brand can link one design twice (Casamance links both a colour's page
+  // and the design page, which lead to the same design). The first row that
+  // shows a design keeps it; later rows for the same design are dropped.
+  const designKey = (product) => {
+    const ref = String(product?.reference || '').trim().toLowerCase()
+    const name = String(product?.name || '').trim().toLowerCase()
+    return ref && name ? `${name}|${ref}` : String(product?.sourceUrl || '')
+  }
+
   const loadPreviews = (brandKey, items) => {
     const run = previewRun.current
+    const seen = new Map()
     const queue = items.filter((row) => row.state !== 'exists')
     const worker = async () => {
       while (queue.length && previewRun.current === run) {
@@ -69,7 +79,21 @@ export default function BrandImporter({ onImported }) {
             return
           }
           if (imageUrl) blobUrls.current.push(imageUrl)
+          const keys = [designKey(product), product.sourceUrl].filter(Boolean)
+          if (keys.some((key) => seen.has(key) && seen.get(key) !== row.url)) {
+            setRows((current) => current.filter((item) => item.url !== row.url))
+            continue
+          }
+          keys.forEach((key) => seen.set(key, row.url))
           updateRow(row.url, { preview: 'ready', product, imageUrl, name: product.name || row.name })
+          // The design's own page may already be imported under its canonical link.
+          if (product.sourceUrl && product.sourceUrl !== row.url) {
+            findImportedFabrics([product.sourceUrl]).then((already) => {
+              if (previewRun.current === run && already.has(product.sourceUrl)) {
+                updateRow(row.url, { selected: false, state: 'exists', message: t('importAlready') })
+              }
+            }).catch(() => {})
+          }
         } catch (err) {
           if (previewRun.current !== run) return
           // The brand's own link leads nowhere (discontinued design): untick it.
@@ -283,6 +307,9 @@ export default function BrandImporter({ onImported }) {
                   <p className="text-sm text-charcoal">{row.name || row.url.split('/').filter(Boolean).pop()}</p>
                   {(row.product?.reference || row.product?.collection) && (
                     <p className="text-xs text-charcoal-light">{[row.product.reference, row.product.collection].filter(Boolean).join(' · ')}</p>
+                  )}
+                  {row.product?.colors?.length > 1 && (
+                    <p className="text-xs text-charcoal-light">{t('importColourCount').replace('{count}', row.product.colors.length)}</p>
                   )}
                   {row.product?.swatchGuessed && <p className="text-xs text-amber-700">{t('importCheckPicture')}</p>}
                   <a href={row.url} target="_blank" rel="noopener noreferrer" className="block truncate text-xs text-charcoal-light hover:text-forest" dir="ltr">{row.url}</a>
