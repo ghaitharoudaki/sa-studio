@@ -69,7 +69,8 @@
   font-weight: 300;
 }
 .cat-search input::placeholder { color: var(--text-secondary); opacity: 1; }
-.cat-search input::-webkit-search-cancel-button { display: none; }
+.cat-search input::-webkit-search-cancel-button,
+.cat-search input::-webkit-calendar-picker-indicator { display: none !important; }
 .cat-search input:focus-visible { outline: none; }
 .cat-search:focus-within { outline: 2px solid var(--green); outline-offset: 4px; }
 :root[data-theme='dark'] .cat-search:focus-within { outline-color: #7FBF9C; }
@@ -441,7 +442,7 @@
     letter-spacing: 0.08em;
     text-transform: uppercase;
   }
-  .cat-mobile-top .cat-views button { min-height: 44px; padding-inline: 2px; border-bottom: 2px solid transparent; font-weight: 400; }
+  .cat-mobile-top .cat-views button { text-transform: inherit; letter-spacing: inherit; min-height: 44px; padding-inline: 2px; border-bottom: 2px solid transparent; font-weight: 400; }
   .cat-mobile-top .cat-views button.is-current { border-bottom-color: var(--text-primary); font-weight: 600; }
   .cat-mobile-top .cat-views-divider { display: none; }
 
