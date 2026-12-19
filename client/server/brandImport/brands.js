@@ -102,6 +102,10 @@ export const BRANDS = {
     productLinkPattern: /^\/(fabric|wallpaper|made-to-measure-roman-blinds)\/[a-z0-9-]+-zo[fw]\d{3,}(-\d+)?\/?$/i,
     swatchPattern: /\/catalog\/product\//i,
     swatchFirstOnly: true,
+    // Colourways: the row of swatches, named by the reference in each file name.
+    colourwaySwatches: '._colourway-swatches',
+    colorCodePattern: /^([A-Z]{2,6}\d{3,7})(?:_[a-z0-9]+)?\.(?:jpe?g|png|webp)$/i,
+    mainImageOnly: true,
     category: byPath([[/^\/wallpaper/, 'Wallpaper']], 'Upholstery'),
   },
   harlequin: {
@@ -114,6 +118,10 @@ export const BRANDS = {
     productLinkPattern: /^\/(fabric|wallpaper|made-to-measure-roman-blinds)\/[a-z0-9-]+-ha[fw]\d{3,}(-\d+)?\/?$/i,
     swatchPattern: /\/catalog\/product\//i,
     swatchFirstOnly: true,
+    // Colourways: the row of swatches, named by the reference in each file name.
+    colourwaySwatches: '._colourway-swatches',
+    colorCodePattern: /^([A-Z]{2,6}\d{3,7})(?:_[a-z0-9]+)?\.(?:jpe?g|png|webp)$/i,
+    mainImageOnly: true,
     category: byPath([[/^\/wallpaper/, 'Wallpaper']], 'Upholstery'),
   },
   arte: {
@@ -201,6 +209,7 @@ export const BRANDS = {
     note: 'Rubelli asks bots not to read its collection filters. Paste product page links.',
     productLinkPattern: /^\/en\/[a-z0-9-]+-[a-z]{1,3}\d{3,}\/?$/i,
     swatchPattern: /cdn\.rubelli\.com/i,
+    mainImageOnly: true,
     category: upholstery,
   },
   casamance: {

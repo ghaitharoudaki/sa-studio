@@ -317,6 +317,120 @@ export function stripOtherProducts(root) {
   return root
 }
 
+// Magento shops (Casamance and other Texdecor brands) put every colourway of a
+// design in the page as JSON for their swatch picker: the colour's name, its
+// own product (reference and page) and its own flat picture. Read that, so
+// each colourway becomes one colour with its own picture and reference.
+const findKey = (value, key, depth = 0) => {
+  if (!value || typeof value !== 'object' || depth > 6) return null
+  if (Object.prototype.hasOwnProperty.call(value, key)) return value[key]
+  for (const child of Object.values(value)) {
+    const found = findKey(child, key, depth + 1)
+    if (found) return found
+  }
+  return null
+}
+
+const niceColourName = (label = '') => {
+  const text = clean(label)
+  return text === text.toUpperCase() ? text.toLowerCase().replace(/(^|[\s-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()) : text
+}
+
+export function magentoColours(root, pageUrl, brand) {
+  let config = null
+  let swatchConfig = null
+  for (const script of root.querySelectorAll('script')) {
+    const text = script.rawText || ''
+    if (!text.includes('jsonConfig')) continue
+    try {
+      const data = JSON.parse(text)
+      config = findKey(data, 'jsonConfig')
+      swatchConfig = findKey(data, 'jsonSwatchConfig')
+    } catch {
+      continue
+    }
+    if (config?.attributes || config?.variants) break
+  }
+  if (!config) return []
+  const allowedHosts = brand.imageHosts || brand.hosts
+  const safeUrl = (value) => {
+    if (!value || typeof value !== 'string') return ''
+    const url = toUrl(value, pageUrl)
+    return url && url.protocol === 'https:' && hostMatches(url.hostname, allowedHosts) ? url.href : ''
+  }
+  // Rubelli's variant of the picker lists each colourway with its own name,
+  // code and full flat picture.
+  if (config.variants && typeof config.variants === 'object' && !config.attributes) {
+    const design = clean(config.patron_code || '')
+    return Object.values(config.variants).map((variant) => {
+      const code = clean([design, variant?.variant_code].filter(Boolean).join('-'))
+      return {
+        name: clean([niceColourName(variant?.variant_name || ''), code].filter(Boolean).join(' ')),
+        code,
+        image: safeUrl(variant?.base_image_zoom) || safeUrl(variant?.base_image) || safeUrl(variant?.swatch_image),
+      }
+    }).filter((c) => c.image)
+  }
+  if (!config.attributes) return []
+  const attribute = Object.values(config.attributes).find((a) => /colou?r|couleur|coloris|farbe|colore/i.test(`${a?.code} ${a?.label}`))
+  if (!attribute?.options?.length) return []
+  const order = config.color_to_color_main || {}
+  const colours = []
+  for (const option of attribute.options) {
+    const productId = String((option.products || [])[0] || '')
+    const pictures = (config.images || {})[productId] || []
+    const main = pictures.find((p) => p?.isMain) || pictures[0] || {}
+    const swatch = (swatchConfig?.[attribute.id] || {})[option.id] || {}
+    const image = safeUrl(main.full) || safeUrl(main.img) || safeUrl(swatch.value) || safeUrl(swatch.thumb)
+    if (!image) continue
+    const info = (config.products_datas || {})[productId] || {}
+    const code = clean(info.sku || '')
+    colours.push({
+      name: clean([niceColourName(option.label || swatch.label || ''), code].filter(Boolean).join(' ')),
+      code,
+      image,
+      sort: order[option.id] || '',
+    })
+  }
+  return colours.sort((a, b) => String(a.sort).localeCompare(String(b.sort), 'en', { numeric: true }))
+}
+
+// Sanderson Design Group shops (Zoffany, Harlequin) draw the colourways as a
+// row of small swatches. Each one wraps the colourway's own picture, whose
+// file name is its reference (ZGRD85004_9eca.jpg). The page names only the
+// colour on show, so the others go by their reference.
+export function pickerSwatchColours(root, pageUrl, brand, lines = []) {
+  if (!brand.colourwaySwatches) return []
+  const box = root.querySelector(brand.colourwaySwatches)
+  if (!box) return []
+  const allowedHosts = brand.imageHosts || brand.hosts
+  const shownLine = lines.find((line) => /^colou?r(way| variant)?\s*:/i.test(line))
+  const shownName = shownLine ? clean(shownLine.replace(/^[^:]*:/, '')) : ''
+  const colours = []
+  for (const img of box.querySelectorAll('img')) {
+    const text = ['src', 'srcset', 'data-src', 'data-srcset', 'style'].map((a) => img.getAttribute(a) || '').join(' ')
+    const candidates = [...text.matchAll(/https:\/\/[^\s"'()]+?\.(?:jpe?g|png|webp)/gi)].map((m) => m[0])
+    const src = img.getAttribute('src')
+    if (src && !/^data:/i.test(src)) candidates.push(toUrl(src, pageUrl)?.href || '')
+    const image = candidates.find((url) => {
+      const parsed = toUrl(url)
+      return parsed && parsed.protocol === 'https:' && hostMatches(parsed.hostname, allowedHosts) && !/\/tco-images\//.test(parsed.pathname)
+    })
+    if (!image) continue
+    const file = image.split('/').pop()
+    const code = (brand.colorCodePattern ? file.match(brand.colorCodePattern)?.[1] : '') || ''
+    let node = img
+    let selected = false
+    for (let i = 0; node && i < 4; i += 1, node = node.parentNode) {
+      const cls = node.getAttribute?.('class') || ''
+      if (node.getAttribute?.('aria-selected') === 'true' || /\bis-selected\b|\bselected\b|\bactive\b/.test(cls)) selected = true
+    }
+    colours.push({ name: clean([selected ? shownName : '', code].filter(Boolean).join(' ')) || file.replace(/\.[a-z]+$/i, ''), code, image, selected })
+  }
+  // The colour on show first.
+  return colours.sort((a, b) => Number(b.selected) - Number(a.selected))
+}
+
 export function extractProduct(html, pageUrl, brand, { collectionHint = '' } = {}) {
   const root = stripOtherProducts(parse(html))
   const ld = jsonLdProduct(root)
@@ -365,6 +479,7 @@ export function extractProduct(html, pageUrl, brand, { collectionHint = '' } = {
   // Colours: links to sibling colour pages that carry a picture, or one colour
   // per distinct swatch image for brands that name swatches by colour code.
   let colors = []
+  let magento = []
   if (brand.colorsFromSwatches && swatches.length > 1) {
     const seenCodes = new Set()
     for (const image of swatches) {
@@ -378,6 +493,10 @@ export function extractProduct(html, pageUrl, brand, { collectionHint = '' } = {
         image,
       })
     }
+  } else if ((magento = magentoColours(root, pageUrl, brand)).length) {
+    colors = magento
+  } else if ((magento = pickerSwatchColours(root, pageUrl, brand, lines)).length) {
+    colors = magento
   } else if (brand.productLinkPattern && brand.variantSuffix) {
     const base = variantKey(brand, pageUrl)
     const siblings = collectLinks(root, pageUrl, brand, productPattern(brand, ''))
