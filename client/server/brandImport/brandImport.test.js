@@ -563,6 +563,7 @@ test('Texam: a pattern page gives one design with its colour codes as colours', 
   assert.equal(product.name, 'Aren')
   assert.deepEqual(product.colors.map((c) => c.name), ['ST105', 'ST104'])
   assert.equal(product.specs.Width.startsWith(':'), false)
+  assert.equal(product.swatchGuessed, false)
   assert.deepEqual(product.images, ['https://texamhome.com/media/collections/Stone/Product/ST105.jpeg'])
 })
 

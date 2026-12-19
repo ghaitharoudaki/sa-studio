@@ -493,7 +493,7 @@ export function extractProduct(html, pageUrl, brand, { collectionHint = '' } = {
 
   // Only clear swatch or packshot pictures are kept; room shots are left out.
   const picked = pickSwatchImages(allImages, brand)
-  const guessed = picked.guessed
+  let guessed = picked.guessed
   // Some sites (Arte) serve small resized copies; brand.fullSizeImage turns
   // them into the original. The resized copy stays as a fallback.
   const fallbacks = {}
@@ -525,6 +525,7 @@ export function extractProduct(html, pageUrl, brand, { collectionHint = '' } = {
     colors = magento
     // The colour cards show the flat product picture; use the first as main.
     images = [colors[0].image]
+    guessed = false
   } else if (brand.colorsFromSwatches && swatches.length > (brand.singleColour ? 0 : 1)) {
     const seenCodes = new Set()
     for (const image of swatches) {
@@ -592,7 +593,7 @@ export function extractProduct(html, pageUrl, brand, { collectionHint = '' } = {
     description: description.slice(0, 1200),
     specs: outSpecs,
     images,
-    swatch: swatches[0] || '',
+    swatch: (brand.colourLinkPattern && colors[0]?.image) || swatches[0] || '',
     swatchGuessed: guessed,
     colors: colors.map(({ name: colourName, image }) => ({ name: colourName, image })),
     imageFallbacks: fallbacks,
