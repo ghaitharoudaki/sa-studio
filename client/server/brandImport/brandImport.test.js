@@ -363,3 +363,81 @@ test('product pages drop room shots from the gallery', () => {
   assert.deepEqual(product.images, ['https://www.casamance.com/media/collections/resized/x600/benang-zoom.jpg'])
   assert.equal(product.swatchGuessed, false)
 })
+
+test('Casamance: every colourway becomes its own colour, with its own picture and reference', async () => {
+  const C = 'https://www.casamance.com'
+  const W = `${C}/media/mf_webp/jpg/media/catalog/product/cache`
+  const pic = (n) => [{ thumb: `${W}/9b9d/2/0/${n}.webp`, img: `${W}/ac7c/2/0/${n}.webp`, full: `${W}/dae6/2/0/${n}.webp`, isMain: true, type: 'image' }]
+  const init = { '[data-role=swatch-options]': { SwatchRendererProduct: {
+    jsonConfig: {
+      attributes: { 93: { id: '93', code: 'color', label: 'Color', options: [
+        { id: '41649', label: 'TURQUOISE', products: ['52809'] },
+        { id: '41648', label: 'TERRACOTTA FONCÉ', products: ['52808'] },
+        { id: '41647', label: 'OCRE', products: ['52807'] },
+      ] } },
+      productId: '53515',
+      images: { 52809: pic(205819), 52808: pic(205821), 52807: pic(205820) },
+      color_to_color_main: { 41649: '05', 41648: '07', 41647: '03' },
+      products_datas: {
+        52809: { sku: '91930327', url: `${C}/en/catalog/product/view/id/52809/s/ilha-91930327/` },
+        52808: { sku: '91930258', url: `${C}/en/catalog/product/view/id/52808/s/ilha-91930258/` },
+        52807: { sku: '91930144', url: `${C}/en/catalog/product/view/id/52807/s/ilha-91930144/` },
+      },
+    },
+    jsonSwatchConfig: { 93: { 41647: { type: 2, value: `${C}/media/catalog/product/cache/c8ff/2/0/205820.jpg`, label: 'OCRE' } } },
+  } } }
+  pages[`${C}/en/catalog/product/view/id/53515/`] = { body: `<html><body><main><h1>ILHA</h1>
+  <ul><li><p><span>Collection</span> <a href="#">MADÈRE</a></p></li><li><p><span>Reference</span> <span>91930144</span></p></li></ul>
+  <div class="swatch-opt" data-role="swatch-options"><ul role="listbox"><li><img alt="placeholder" src="${C}/static/placeholder.jpg"></li></ul></div>
+  <script type="text/x-magento-init">${JSON.stringify(init)}</script>
+  <script type="text/x-magento-init">{"*":{"Magento_Ui/js/core/app":{"jsonConfig":"not this one"}}}</script>
+  </main></body></html>` }
+  pages[`${C}/en/swatches/ajax/media/?product_id=53515`] = { type: 'application/json', body: JSON.stringify({ large: `${W}/dae6/2/0/205820.webp`, isMain: true }) }
+  const product = await ADAPTERS.html.product(BRANDS.casamance, `${C}/en/catalog/product/view/id/53515/`)
+  assert.deepEqual(product.colors, [
+    { name: 'Ocre 91930144', image: `${W}/dae6/2/0/205820.webp` },
+    { name: 'Turquoise 91930327', image: `${W}/dae6/2/0/205819.webp` },
+    { name: 'Terracotta Foncé 91930258', image: `${W}/dae6/2/0/205821.webp` },
+  ])
+  assert.equal(product.reference, '91930144')
+  assert.deepEqual(product.images, [`${W}/dae6/2/0/205820.webp`])
+})
+
+test('a colour picker that points at another site is ignored', () => {
+  const init = { x: { jsonConfig: { attributes: { 93: { id: '93', code: 'color', options: [{ id: '1', label: 'RED', products: ['9'] }] } }, images: { 9: [{ full: 'https://evil.example/red.jpg', isMain: true }] } } } }
+  const html = `<html><body><h1>Odd</h1><script type="text/x-magento-init">${JSON.stringify(init)}</script></body></html>`
+  const product = extractProduct(html, 'https://www.casamance.com/en/catalog/product/view/id/9/', BRANDS.casamance)
+  assert.deepEqual(product.colors, [])
+})
+
+test('Zoffany and Harlequin: each colourway swatch becomes a colour named by its reference', () => {
+  const Z = 'https://www.zoffany.design/static/media/catalog/product/Z/G'
+  const sw = (code, selected) => `<swatch role="button" aria-selected="${selected}" aria-label="1"><div class="b-a _outer${selected ? ' is-selected' : ''}"><div><img dfsrcset="24w, 48w" srcset="/tco-images/unsafe/24x24/filters:format(webp)/${Z}/${code}.jpg 24w, /tco-images/unsafe/48x48/filters:format(webp)/${Z}/${code}.jpg 48w" style="background-image: url(/tco-images/unsafe/30x30/filters:upscale()/${Z}/${code}.jpg);"></div></div></swatch>`
+  const html = `<html><head><meta property="og:image" content="${Z}/ZGRD85001_554c.jpg"></head><body><main>
+  <h1>Brocatello Fabric</h1><p>SKU: ZGRD85001</p>
+  <h6><span class="sr-only">Colour Variant:&nbsp;</span><span class="col-1 p1"> Red </span></h6>
+  <div class="flex flex-wrap _colourway-swatches m-t-3">${sw('ZGRD85001_554c', true)}${sw('ZGRD85004_9eca', false)}${sw('ZGRD85003_11aa', false)}</div>
+  </main></body></html>`
+  const product = extractProduct(html, 'https://www.zoffany.design/fabric/brocatello-red-zof0001-01', BRANDS.zoffany)
+  assert.deepEqual(product.colors, [
+    { name: 'Red ZGRD85001', image: `${Z}/ZGRD85001_554c.jpg` },
+    { name: 'ZGRD85004', image: `${Z}/ZGRD85004_9eca.jpg` },
+    { name: 'ZGRD85003', image: `${Z}/ZGRD85003_11aa.jpg` },
+  ])
+  assert.equal(product.images.length, 1)
+})
+
+test('Rubelli: each variant becomes a colour with its name, code and full flat picture', () => {
+  const R = 'https://cdn.rubelli.com'
+  const v = (id, name, code) => [id, { base_image: `${R}/ATD029_${code}/TD029_${code}.840x840c.jpg`, base_image_zoom: `${R}/ATD029_${code}/TD029_${code}.jpg`, variant_name: name, variant_code: code, fws_image: `${R}/ATD029_${code}/TD029_${code}_fws.840.jpg` }]
+  const init = { '[data-role=ec-rubelli-swatch-option-14528]': { rubelliSwatchRenderer: { jsonConfig: {
+    productId: '14528', patron_code: 'TD029', variants: Object.fromEntries([v('14521', 'Perla', '129'), v('14522', 'Tortora', '130')]),
+  } } } }
+  const html = `<html><head><meta property="og:image" content="${R}/ATD029_129/TD029_129.840x840c.jpg"></head><body><h1>Columbus</h1>
+  <script type="text/x-magento-init">${JSON.stringify(init)}</script></body></html>`
+  const product = extractProduct(html, 'https://www.rubelli.com/en/columbus-td029', BRANDS.rubelli)
+  assert.deepEqual(product.colors, [
+    { name: 'Perla TD029-129', image: `${R}/ATD029_129/TD029_129.jpg` },
+    { name: 'Tortora TD029-130', image: `${R}/ATD029_130/TD029_130.jpg` },
+  ])
+})
