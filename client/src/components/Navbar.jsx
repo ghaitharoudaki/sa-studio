@@ -32,6 +32,20 @@ function HeartIcon() {
   )
 }
 
+// EN / AR in the header, like Arte's language picker: both codes show, the current one
+// is marked, and one press switches to the other. Its name is the language it opens.
+function LanguageSwitch({ language, onSwitch, label }) {
+  // The name starts with the code it opens (AR or EN), so voice control can say what it sees
+  const target = language === 'ar' ? 'EN' : 'AR'
+  return (
+    <button type="button" onClick={onSwitch} className="site-nav-lang-switch" aria-label={`${target} ${label}`}>
+      <span lang="en" className={language === 'en' ? 'is-current' : ''} aria-hidden="true">EN</span>
+      <span className="site-nav-lang-divider" aria-hidden="true" />
+      <span lang="en" className={language === 'ar' ? 'is-current' : ''} aria-hidden="true">AR</span>
+    </button>
+  )
+}
+
 export default function Navbar() {
   const [navExpanded, setNavExpanded] = useState(true)
   const [mobileOpen, setMobileOpen] = useState(false)
@@ -86,9 +100,7 @@ export default function Navbar() {
             </Link>
 
             <div className="site-nav-desktop-tools hidden md:flex items-center gap-3">
-              <button type="button" onClick={toggleLanguage} className="site-nav-language" lang={language === 'ar' ? 'en' : 'ar'}>
-                {t('language')}
-              </button>
+              <LanguageSwitch language={language} onSwitch={toggleLanguage} label={t('language')} />
               <button type="button" onClick={toggleTheme} className="theme-toggle" aria-label={themeLabel}>
                 <ThemeIcon theme={theme} />
               </button>
@@ -107,6 +119,7 @@ export default function Navbar() {
             </div>
 
             <div className="site-nav-mobile-tools flex md:hidden items-center gap-1 flex-shrink min-w-0">
+              <LanguageSwitch language={language} onSwitch={toggleLanguage} label={t('language')} />
               <a
                 href={quotationLink}
                 target="_blank"
