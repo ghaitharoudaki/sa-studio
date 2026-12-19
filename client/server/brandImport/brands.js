@@ -117,6 +117,9 @@ export const BRANDS = {
     adapter: 'html',
     listing: { urlTemplates: ['/fabric/collection/{slug}', '/wallpaper/collection/{slug}'], pageParam: 'p' },
     productLinkPattern: /^\/(fabric|wallpaper|made-to-measure-roman-blinds)\/[a-z0-9-]+-zo[fw]\d{3,}(-\d+)?\/?$/i,
+    // One design per code: "orissa-velvet-blue-zof0029-03" is colour 03 of ZOF0029.
+    designCode: /-(zo[fw]\d{3,})(?:-\d+)?\/?$/i,
+    listingNames: true,
     swatchPattern: /\/catalog\/product\//i,
     swatchFirstOnly: true,
     // Colourways: the row of swatches, named by the reference in each file name.
@@ -133,6 +136,9 @@ export const BRANDS = {
     adapter: 'html',
     listing: { urlTemplates: ['/fabric/collection/{slug}', '/wallpaper/collection/{slug}'], pageParam: 'p' },
     productLinkPattern: /^\/(fabric|wallpaper|made-to-measure-roman-blinds)\/[a-z0-9-]+-ha[fw]\d{3,}(-\d+)?\/?$/i,
+    // One design per code: "orissa-velvet-blue-zof0029-03" is colour 03 of ZOF0029.
+    designCode: /-(ha[fw]\d{3,})(?:-\d+)?\/?$/i,
+    listingNames: true,
     swatchPattern: /\/catalog\/product\//i,
     swatchFirstOnly: true,
     // Colourways: the row of swatches, named by the reference in each file name.

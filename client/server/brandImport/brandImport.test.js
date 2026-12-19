@@ -597,3 +597,18 @@ test('Agena: one design with its article swatches as colours', () => {
   assert.deepEqual(product.colors.map((c) => c.name), ['unito-120', 'unito-10', 'unito-15'])
   assert.equal(product.images.length, 1)
 })
+
+test('Zoffany: one design per code, colours named from the collection page', async () => {
+  const img = (k) => `https://www.zoffany.design/static/media/catalog/product/Z/J/${k}_aaaa.jpg`
+  const card = (slug, k, colour) => `<a href="/fabric/${slug}" tabindex="0"><div class="_fill"><img srcset="/tco-images/unsafe/414x414/x/${img(k)} 414w"></div></a>
+    <a href="/fabric/${slug}" tabindex="0"><span cy-listingproductname="" class="s1 col-1 _title"> Orissa Velvet Fabric </span></a><p class="col-1 p2" style="margin-top: 2px;">${colour}</p>`
+  pages['https://www.zoffany.design/robots.txt'] = { body: '' }
+  pages['https://www.zoffany.design/fabric/collection/domino-velvets'] = { body: card('orissa-velvet-blue-zof0029-03', 'ZJAI331663', 'Blue') + card('orissa-velvet-mole-zof0029-04', 'ZJAI331664', 'Mole') }
+  const listing = await ADAPTERS.html.collection(BRANDS.zoffany, 'Domino Velvets')
+  assert.equal(listing.products.length, 1)
+  pages['https://www.zoffany.design/fabric/orissa-velvet-blue-zof0029-03'] = { body: `<html><head><script type="application/ld+json">{"@type":"BreadcrumbList","itemListElement":[{"item":{"@id":"https://www.zoffany.design/fabric/collection/domino-velvets","name":"Domino Velvets"}}]}</script></head><body><h1>Orissa Velvet Blue</h1>
+    <div class="_colourway-swatches"><img src="${img('ZJAI331663')}"><img src="${img('ZJAI331664')}"><img src="${img('ZJAI331661')}"></div></body></html>` }
+  const product = await ADAPTERS.html.product(BRANDS.zoffany, 'https://www.zoffany.design/fabric/orissa-velvet-blue-zof0029-03')
+  assert.equal(product.name, 'Orissa Velvet')
+  assert.deepEqual(product.colors.map((c) => c.name).slice(0, 2), ['Blue', 'Mole'])
+})

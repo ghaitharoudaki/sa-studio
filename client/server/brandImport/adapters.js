@@ -12,7 +12,7 @@ const isUrl = (value = '') => /^https?:\/\//i.test(String(value).trim())
 const dedupeByVariant = (brand, products) => {
   const seen = new Map()
   for (const product of products) {
-    const key = variantKey(brand, product.url)
+    const key = (brand.designCode && product.url.match(brand.designCode)?.[1]?.toLowerCase()) || variantKey(brand, product.url)
     if (!seen.has(key)) seen.set(key, product)
   }
   return [...seen.values()].slice(0, MAX_PRODUCTS)
@@ -258,11 +258,50 @@ async function htmlProduct(brand, url, collectionHint) {
     }
   }
   delete product.isPanel
+  if (brand.designCode && brand.listingNames) {
+    const named = await namesFromListing(brand, fetched).catch(() => null)
+    if (named) Object.assign(product, named(product))
+  }
   if (brand.mainImageFromMedia) {
     const main = await mainImageFromMedia(brand, fetched.url).catch(() => '')
     if (main) Object.assign(product, { images: [main], swatch: main, swatchGuessed: false })
   }
   return product
+}
+
+// Zoffany and Harlequin give each colour its own page ("Orissa Velvet Blue"),
+// and the page's colour swatches carry no names. Their collection page shows
+// each colour as a card with the design ("Orissa Velvet Fabric") and the
+// colour ("Blue"), so read the names there and match them by picture.
+const clean = (value = '') => String(value).replace(/\s+/g, ' ').trim()
+const imageKey = (value = '') => (String(value).match(/\/catalog\/product\/[A-Za-z0-9]\/[A-Za-z0-9]\/([A-Za-z0-9]+)_/) || [])[1] || ''
+
+async function namesFromListing(brand, fetched) {
+  const design = fetched.url.match(brand.designCode)?.[1]?.toLowerCase()
+  const crumb = [...fetched.text.matchAll(/"@id"\s*:\s*"([^"]+\/collection\/[^"]+)"/g)].map((m) => m[1]).pop()
+  if (!design || !crumb) return null
+  const start = toUrl(crumb)
+  if (!start || !hostMatches(start.hostname, brand.hosts)) return null
+  const cards = new Map()
+  let title = ''
+  for (let page = 1; page <= 3 && !title; page += 1) {
+    const url = page === 1 ? start.href : withPage(start.href, brand.listing?.pageParam || 'p', page)
+    const html = (await safeFetch(url, pageOptions(brand))).text
+    const named = /href="([^"]+)"[^>]*>\s*<span[^>]*_title[^>]*>([^<]+)<\/span>[\s\S]{0,600}?<p[^>]*class="col-1 p2"[^>]*>([^<]+)<\/p>/g
+    const pictured = /href="([^"]+)"[^>]*>\s*<div[^>]*_fill[\s\S]{0,800}?(\/catalog\/product\/[A-Za-z0-9]\/[A-Za-z0-9]\/[A-Za-z0-9]+_)/g
+    const pictures = new Map([...html.matchAll(pictured)].map((m) => [m[1], imageKey(m[2])]))
+    for (const m of html.matchAll(named)) {
+      if (m[1].match(brand.designCode)?.[1]?.toLowerCase() !== design) continue
+      title = title || clean(m[2]).replace(/\s+(fabric|wallpaper|wallcovering)s?$/i, '')
+      const key = pictures.get(m[1])
+      if (key) cards.set(key, clean(m[3]))
+    }
+  }
+  if (!title) return null
+  return (product) => ({
+    name: title,
+    colors: product.colors.map((colour) => ({ ...colour, name: cards.get(imageKey(colour.image)) || colour.name })),
+  })
 }
 
 // Magento shops (Casamance) draw the product picture with JavaScript, so the
