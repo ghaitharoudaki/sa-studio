@@ -312,7 +312,6 @@ const translations = {
     pageNotFound: 'Page not found',
     pageNotFoundText: 'The page may have moved, but our collections are still here.',
     backToHome: 'Back to Home',
-    viewInArabic: 'عرض بالعربية',
     // Contact
     contactName: 'Name',
     // Home block 1: Material Lab (Arte layout)
@@ -708,7 +707,6 @@ const translations = {
     pageNotFound: 'الصفحة غير موجودة',
     pageNotFoundText: 'ربما نُقلت الصفحة، لكن مجموعاتنا ما زالت هنا.',
     backToHome: 'العودة إلى الرئيسية',
-    viewInArabic: 'عرض بالعربية',
     // Contact
     contactName: 'الاسم',
     // Home block 1: Material Lab (Arte layout)
@@ -819,7 +817,7 @@ const translations = {
 }
 
 
-export function SiteProvider({ children, language = 'en', suggestArabic = false }) {
+export function SiteProvider({ children, language = 'en' }) {
   // Light by default. Only a visitor's own pick (the theme button) is saved, under a
   // new key: the old 'sa-theme' key was written for everyone, so it can't tell a pick
   // from the old dark default. public/theme-init.js applies the pick before first paint.
@@ -888,7 +886,6 @@ export function SiteProvider({ children, language = 'en', suggestArabic = false 
     reloadFabrics,
     quoteTarget,
     setQuoteTarget,
-    suggestArabic,
     toggleTheme: () => setTheme((current) => {
       const next = current === 'light' ? 'dark' : 'light'
       writePreference(THEME_KEY, next)

@@ -13,7 +13,7 @@ const language = getLocaleFromPath(window.location.pathname)
 
 // Visitors who chose Arabic are sent to the Arabic home page when they open
 // the English home page. A deep link (someone shared /collections/valarta) is
-// shown in the language of the link, with a small "view in Arabic" switch.
+// shown in the language of the link; the EN / AR switch in the header changes it.
 // Crawlers keep no stored preference, so they always get the address they asked for.
 const storedLanguage = (() => {
   try {
@@ -48,7 +48,7 @@ if (!redirectToArabic) {
     <React.StrictMode>
       <ErrorBoundary>
         <BrowserRouter basename={language === 'ar' ? AR_PREFIX : undefined}>
-          <SiteProvider language={language} suggestArabic={prefersArabic && !redirectToArabic}>
+          <SiteProvider language={language}>
             <App />
           </SiteProvider>
         </BrowserRouter>
