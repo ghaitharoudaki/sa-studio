@@ -607,8 +607,8 @@ test('Zoffany: one design per code, colours named from the collection page', asy
   const listing = await ADAPTERS.html.collection(BRANDS.zoffany, 'Domino Velvets')
   assert.equal(listing.products.length, 1)
   pages['https://www.zoffany.design/fabric/orissa-velvet-blue-zof0029-03'] = { body: `<html><head><script type="application/ld+json">{"@type":"BreadcrumbList","itemListElement":[{"item":{"@id":"https://www.zoffany.design/fabric/collection/domino-velvets","name":"Domino Velvets"}}]}</script></head><body><h1>Orissa Velvet Blue</h1>
-    <div class="_colourway-swatches"><img src="${img('ZJAI331663')}"><img src="${img('ZJAI331664')}"><img src="${img('ZJAI331661')}"></div></body></html>` }
+    <script type="application/ld+json">{"@type":"Product","name":"Orissa Velvet Blue","sku":"ZOF0029-03","image":["${img('ZJAI331663')}"]}</script><img src="${img('ZJAI331663')}"><div class="_colourway-swatches"><img src="${img('ZJAI331661')}"><img src="${img('ZJAI331662')}"><img src="${img('ZJAI331663')}"><img src="${img('ZJAI331664')}"></div></body></html>` }
   const product = await ADAPTERS.html.product(BRANDS.zoffany, 'https://www.zoffany.design/fabric/orissa-velvet-blue-zof0029-03')
   assert.equal(product.name, 'Orissa Velvet')
-  assert.deepEqual(product.colors.map((c) => c.name).slice(0, 2), ['Blue', 'Mole'])
+  assert.deepEqual(product.colors.map((c) => c.name).sort(), ['Blue', 'Mole', 'ZOF0029-01', 'ZOF0029-02'])
 })
