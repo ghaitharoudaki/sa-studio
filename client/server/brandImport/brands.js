@@ -90,6 +90,8 @@ export const BRANDS = {
     listing: { sitemaps: ['/sitemaps/products-1.xml', '/sitemaps/products-2.xml', '/sitemaps/products-3.xml'] },
     productLinkPattern: /^\/[a-z0-9-]+-\d{2}\/?$/i,
     variantSuffix: /-\d{2}\/?$/,
+    // The page's own picture is the full-size one; sibling colours are thumbnails.
+    swatchPattern: /\/images\/original\//i,
     category: byPath([[/tul|perde/, 'Curtains'], [/duvar/, 'Wallpaper']], 'Upholstery'),
   },
   agena: {
