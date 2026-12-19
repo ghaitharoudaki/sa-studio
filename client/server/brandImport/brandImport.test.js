@@ -516,3 +516,26 @@ test('Jannelli&Volpi murals: one design per mural, its colourways as colours', a
   ])
   assert.equal(product.isPanel, undefined)
 })
+
+test('Marburg: one design per name, each article a colour, sample cards left out', async () => {
+  const base = 'https://marburg.com/wp-json/wc/store/v1'
+  const R = 'https://pub-x.r2.dev'
+  const article = (id, code) => ({ id, name: `${code} &#8211; Cashmere`, sku: `EN-${code}`, permalink: `https://marburg.com/en/search/${code}-cashmere/`,
+    images: [{ src: `${R}/${code}_001_scan.jpg` }, { src: `${R}/${code}_001_imageroom.jpg` }], attributes: [] })
+  const sample = { id: 9, name: '36598 &#8211; Cashmere BB Sample', sku: 'S', permalink: 'https://marburg.com/en/search/36598-cashmere-bb-sample/', images: [] }
+  pages[`${base}/products/attributes?lang=en`] = { type: 'application/json', body: JSON.stringify([{ id: 7, name: 'Collection', taxonomy: 'pa_kollektion_en' }]) }
+  pages[`${base}/products/attributes/7/terms?lang=en&per_page=100&page=1`] = { type: 'application/json', body: JSON.stringify([{ id: 42, name: 'Bombay', slug: 'bombay' }]) }
+  pages[`${base}/products?lang=en&per_page=100&page=1&attributes%5B0%5D%5Battribute%5D=pa_kollektion_en&attributes%5B0%5D%5Bterm_id%5D=42`] = {
+    type: 'application/json', body: JSON.stringify([article(1, '36599'), article(2, '36598'), sample]),
+  }
+  const list = await ADAPTERS.wcStore.collection(BRANDS.marburg, 'Bombay')
+  assert.deepEqual(list.products.map((p) => [p.name, p.collection]), [['Cashmere', 'Bombay']])
+
+  pages[`${base}/products?lang=en&slug=36599-cashmere`] = { type: 'application/json', body: JSON.stringify([article(1, '36599')]) }
+  pages[`${base}/products?lang=en&search=Cashmere&per_page=100`] = { type: 'application/json', body: JSON.stringify([article(1, '36599'), article(2, '36598'), sample]) }
+  const product = await ADAPTERS.wcStore.product(BRANDS.marburg, list.products[0].url, 'Bombay')
+  assert.equal(product.name, 'Cashmere')
+  assert.equal(product.reference, '36599')
+  assert.deepEqual(product.colors, [{ name: '36598', image: `${R}/36598_001_scan.jpg` }, { name: '36599', image: `${R}/36599_001_scan.jpg` }])
+  assert.deepEqual(product.images, [`${R}/36599_001_scan.jpg`])
+})

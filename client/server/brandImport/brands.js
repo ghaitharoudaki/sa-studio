@@ -50,6 +50,7 @@ export const BRANDS = {
     adapter: 'wcStore',
     language: 'en',
     swatchPattern: /_scan/i,
+    coloursFromArticles: true,
     category: wallpaper,
   },
   lizzo: {
