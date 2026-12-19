@@ -90,6 +90,8 @@ export const BRANDS = {
     listing: { sitemaps: ['/sitemaps/products-1.xml', '/sitemaps/products-2.xml', '/sitemaps/products-3.xml'] },
     productLinkPattern: /^\/[a-z0-9-]+-\d{2}\/?$/i,
     variantSuffix: /-\d{2}\/?$/,
+    // The page's own picture is the full-size one; sibling colours are thumbnails.
+    swatchPattern: /\/images\/original\//i,
     category: byPath([[/tul|perde/, 'Curtains'], [/duvar/, 'Wallpaper']], 'Upholstery'),
   },
   agena: {
@@ -115,6 +117,9 @@ export const BRANDS = {
     adapter: 'html',
     listing: { urlTemplates: ['/fabric/collection/{slug}', '/wallpaper/collection/{slug}'], pageParam: 'p' },
     productLinkPattern: /^\/(fabric|wallpaper|made-to-measure-roman-blinds)\/[a-z0-9-]+-zo[fw]\d{3,}(-\d+)?\/?$/i,
+    // One design per code: "orissa-velvet-blue-zof0029-03" is colour 03 of ZOF0029.
+    designCode: /-(zo[fw]\d{3,})(?:-\d+)?\/?$/i,
+    listingNames: true,
     swatchPattern: /\/catalog\/product\//i,
     swatchFirstOnly: true,
     // Colourways: the row of swatches, named by the reference in each file name.
@@ -131,6 +136,9 @@ export const BRANDS = {
     adapter: 'html',
     listing: { urlTemplates: ['/fabric/collection/{slug}', '/wallpaper/collection/{slug}'], pageParam: 'p' },
     productLinkPattern: /^\/(fabric|wallpaper|made-to-measure-roman-blinds)\/[a-z0-9-]+-ha[fw]\d{3,}(-\d+)?\/?$/i,
+    // One design per code: "orissa-velvet-blue-zof0029-03" is colour 03 of ZOF0029.
+    designCode: /-(ha[fw]\d{3,})(?:-\d+)?\/?$/i,
+    listingNames: true,
     swatchPattern: /\/catalog\/product\//i,
     swatchFirstOnly: true,
     // Colourways: the row of swatches, named by the reference in each file name.
