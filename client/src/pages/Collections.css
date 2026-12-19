@@ -1,11 +1,11 @@
 /* Collections page, laid out after Arte's wallcovering listing:
    plain page, centred title, filter list on the start side, tall cards,
    numbered pages. Phones get a boxed search, tabs and a floating Filter button.
-   Jost carries the Latin text (as Arte's geometric sans does); Arabic falls
+   Kumbh Sans carries the Latin text (as Arte's geometric sans does); Arabic falls
    through to Tajawal. Only SA Studio's own colours and fonts are used. */
 
 .cat-page {
-  --cat-font: Jost, 'Tajawal', system-ui, sans-serif;
+  --cat-font: var(--font-sans);
   --cat-gap-x: 30px;
   --cat-gap-y: 48px;
   position: relative;
@@ -16,7 +16,6 @@
   color: var(--text-primary);
   font-family: var(--cat-font);
 }
-:root[dir='rtl'] .cat-page { --cat-font: 'Tajawal', Jost, system-ui, sans-serif; }
 
 /* ---- Title ---- */
 .cat-intro {

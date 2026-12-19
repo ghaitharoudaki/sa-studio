@@ -42,17 +42,16 @@
   padding-top: 16px;
 }
 
-/* The number. Google Sans Flex is already loaded for the wordmark; at 900 it
-   is heavy enough for a pattern to read inside each digit. */
+/* The number. Kumbh Sans at 900 is heavy enough for a pattern to read inside
+   each digit. */
 .nf-number {
   display: flex;
   justify-content: center;
   gap: 0.03em;
   margin: 0;
-  font-family: 'Google Sans Flex', 'Google Sans', Jost, system-ui, sans-serif;
+  font-family: var(--font-sans);
   font-size: clamp(7.5rem, 27vw, 15.5rem);
   font-weight: 900;
-  font-variation-settings: 'opsz' 144;
   line-height: 0.92;
   letter-spacing: -0.02em;
   user-select: none;

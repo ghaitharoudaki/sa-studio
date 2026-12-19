@@ -82,11 +82,11 @@ export default function About() {
               {storyLabel} · <span dir="ltr" style={{ unicodeBidi: 'isolate' }}>Damascus · Est. 2005</span>
             </p>
 
-            {/* SA Studio rendered using Google Sans Flex */}
+            {/* SA Studio set in the site sans */}
             <h1
               style={{
                 color: 'var(--text-primary)',
-                fontFamily: "'Google Sans Flex', 'Google Sans', 'Plus Jakarta Sans', sans-serif",
+                fontFamily: 'var(--font-sans)',
                 fontWeight: 700,
                 letterSpacing: '-0.07em',
                 lineHeight: 0.95,

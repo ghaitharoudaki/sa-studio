@@ -4,9 +4,11 @@
 
 @layer base {
   :root {
-    /* Fraunces has no Arabic letters, so Arabic headings fall through to El Messiri */
-    --font-display: 'Fraunces', 'El Messiri', Georgia, serif;
-    --font-sans: 'Tajawal', Jost, system-ui, sans-serif;
+    /* One sans for the whole site, like Arte's. Kumbh Sans (OFL) is the free
+       match for Arte's typeface. It has no Arabic letters, so Arabic text falls
+       through to Tajawal, a geometric Arabic sans with the same feel. */
+    --font-sans: 'Kumbh Sans', 'Tajawal', system-ui, sans-serif;
+    --font-display: var(--font-sans);
     --bg: #FAF8F3;
     --bg-elevated: #FFFFFF;
     --bg-accent-block: #6B2A2A;

@@ -1,11 +1,11 @@
 /* Fabric page, laid out after Arte's product page: breadcrumb, design name
    with previous/next arrows, description, a tall view beside "All available
    colours", a grey specifications band and the collection's other designs.
-   No room or mood photos. Jost carries the Latin text (as on the collections
+   No room or mood photos. Kumbh Sans carries the Latin text (as on the collections
    page); Arabic falls through to Tajawal. Only SA Studio's own colours. */
 
 .fd-page {
-  --fd-font: Jost, 'Tajawal', system-ui, sans-serif;
+  --fd-font: var(--font-sans);
   --fd-focus: var(--green);
   max-width: 1424px;
   margin: 0 auto;
@@ -13,7 +13,6 @@
   color: var(--text-primary);
   font-family: var(--fd-font);
 }
-:root[dir='rtl'] .fd-page { --fd-font: 'Tajawal', Jost, system-ui, sans-serif; }
 :root[data-theme='dark'] .fd-page { --fd-focus: #7FBF9C; }
 
 .fd-page :where(a, button, [tabindex]):focus-visible {
