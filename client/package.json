@@ -8,7 +8,7 @@
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "test": "node --test server/brandImport/brandImport.test.js"
+    "test": "node --test server/brandImport/brandImport.test.js src/lib/notFoundPicks.test.js"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.115.0",
