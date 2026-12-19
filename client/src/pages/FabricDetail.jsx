@@ -304,7 +304,7 @@ export default function FabricDetail() {
       label: df('showColour', { color: color.color_name }),
     })),
   ]
-  const swatchHeading = colors.length ? d('allColours') : d('allViews')
+  const swatchHeading = colors.length || ownViews.length < 2 ? d('allColours') : d('allViews')
   const viewName = selectedColor?.color_name || fabric.name
   const viewDetail = selectedColor ? fabric.name : (fabric.reference || '')
 
