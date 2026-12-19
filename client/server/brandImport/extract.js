@@ -1,0 +1,256 @@
+// Reads a product out of a brand page without knowing the page's exact layout.
+// Order of trust: structured data (JSON-LD), then labelled text ("Width: 140 cm"
+// in any of the brands' languages), then page meta tags. Whatever is found is
+// saved as a hidden draft, so the admin checks it before anyone sees it.
+
+import { parse } from 'node-html-parser'
+import { hostMatches, toUrl } from './fetcher.js'
+
+export const slugify = (value = '') => String(value)
+  .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+  .toLowerCase().replace(/&/g, ' ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
+
+const clean = (value = '') => String(value).replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim()
+
+const decode = (value = '') => clean(parse(`<p>${value}</p>`).text)
+
+// Spec labels in English, Italian, Spanish, French, German and Turkish. The
+// key is the spec name the SA Studio admin uses.
+const LABELS = {
+  Reference: ['reference', 'ref', 'ref.', 'code', 'design code', 'article', 'article no', 'article number', 'art. nr', 'artikelnummer', 'artikel', 'sku', 'codice', 'código', 'codigo', 'référence', 'kod', 'ürün kodu'],
+  Collection: ['collection', 'collezione', 'colección', 'coleccion', 'kollektion', 'koleksiyon'],
+  Colour: ['colour', 'color', 'colore', 'farbe', 'couleur', 'renk', 'colourway', 'colorway'],
+  Width: ['width', 'usable width', 'useful width', 'useable width', 'fabric width', 'roll width', 'larghezza', 'altezza tessuto', 'ancho', 'anchura', 'breite', 'largeur', 'laize', 'genişlik', 'en', 'h'],
+  Height: ['roll length', 'length', 'lunghezza', 'lunghezza rotolo', 'longitud', 'länge', 'rollenlänge', 'longueur', 'uzunluk', 'roll size', 'size', 'misura', 'formato', 'dimensions', 'standard size'],
+  Weight: ['weight', 'peso', 'gewicht', 'poids', 'ağırlık', 'gramaj', 'grammatura'],
+  Material: ['composition', 'material', 'materials', 'composizione', 'composición', 'composicion', 'zusammensetzung', 'materiale', 'matériau', 'içerik', 'kompozisyon', 'material composition'],
+  Repeat: ['repeat', 'pattern repeat', 'vertical repeat', 'v. repeat', 'rapport', 'raport', 'rapporto', 'rapporto verticale', 'repetición', 'repeticion', 'rapport vertical', 'raportv'],
+  Match: ['match', 'pattern match', 'raccordo', 'ansatz', 'raccord', 'casado'],
+  Use: ['use', 'usage', 'uso', 'utilizzo', 'verwendung', 'utilisation', 'kullanım', 'usage recommendation', 'application', 'item type'],
+  Martindale: ['martindale', 'abrasion', 'abrasion resistance', 'rub test', 'rubs'],
+}
+
+const LABEL_INDEX = Object.entries(LABELS)
+  .flatMap(([key, labels]) => labels.map((label) => [label, key]))
+  .sort((a, b) => b[0].length - a[0].length)
+
+const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
+const matchLabel = (line) => {
+  const lower = line.toLowerCase()
+  for (const [label, key] of LABEL_INDEX) {
+    if (lower === label || lower === `${label}:`) return { key, value: '' }
+    const re = new RegExp(`^${escapeRe(label)}\\s*(?:[:：\\-–]\\s*|\\s{1,3}(?=[\\d%]))(.+)$`, 'i')
+    const m = line.match(re)
+    if (m) return { key, value: clean(m[1]) }
+  }
+  return null
+}
+
+// Short labels like "en" or "h" only count when followed by a number.
+const WEAK_LABELS = new Set(['en', 'h', 'size', 'use', 'code', 'ref', 'article'])
+
+export function specsFromLines(lines = []) {
+  const found = {}
+  for (let i = 0; i < lines.length; i += 1) {
+    const line = clean(lines[i])
+    if (!line || line.length > 160) continue
+    const hit = matchLabel(line)
+    if (!hit) continue
+    let value = hit.value
+    if (!value) {
+      const next = clean(lines[i + 1] || '')
+      if (!next || next.length > 120 || matchLabel(next)) continue
+      value = next
+    }
+    const label = line.toLowerCase().replace(/[:\s].*$/, '')
+    if (WEAK_LABELS.has(label) && !/\d/.test(value)) continue
+    if (!found[hit.key] && value && value.length <= 120) found[hit.key] = value
+  }
+  return found
+}
+
+export const pageLines = (root) => {
+  const body = root.querySelector('main') || root.querySelector('body') || root
+  const copy = parse(body.toString())
+  copy.querySelectorAll('script,style,noscript,svg,nav,header,footer,form,iframe').forEach((el) => el.remove())
+  // Table cells and definition lists: keep label and value on one line.
+  copy.querySelectorAll('tr').forEach((tr) => {
+    const cells = tr.querySelectorAll('th,td').map((c) => clean(c.text)).filter(Boolean)
+    if (cells.length === 2) tr.set_content(`<p>${cells[0]}: ${cells[1]}</p>`)
+  })
+  copy.querySelectorAll('dt').forEach((dt) => {
+    const dd = dt.nextElementSibling
+    if (dd && dd.tagName === 'DD') {
+      dt.set_content(`${clean(dt.text)}: ${clean(dd.text)}`)
+      dd.remove()
+    }
+  })
+  return copy.structuredText.split('\n').map(clean).filter(Boolean)
+}
+
+export function jsonLdProduct(root) {
+  for (const script of root.querySelectorAll('script[type="application/ld+json"]')) {
+    let data
+    try { data = JSON.parse(script.text) } catch { continue }
+    const queue = Array.isArray(data) ? [...data] : [data]
+    while (queue.length) {
+      const node = queue.shift()
+      if (!node || typeof node !== 'object') continue
+      if (Array.isArray(node['@graph'])) queue.push(...node['@graph'])
+      const type = [].concat(node['@type'] || [])
+      if (type.some((t) => /^(Product|ProductGroup|IndividualProduct)$/i.test(t))) return node
+    }
+  }
+  return null
+}
+
+const meta = (root, name) => clean(
+  root.querySelector(`meta[property="${name}"]`)?.getAttribute('content')
+  || root.querySelector(`meta[name="${name}"]`)?.getAttribute('content')
+  || '',
+)
+
+const pickFromSrcset = (srcset = '') => {
+  const parts = srcset.split(',').map((p) => p.trim().split(/\s+/)).filter((p) => p[0])
+  if (!parts.length) return ''
+  parts.sort((a, b) => (parseFloat(b[1]) || 0) - (parseFloat(a[1]) || 0))
+  return parts[0][0]
+}
+
+export function collectImages(root, baseUrl, brand) {
+  const urls = []
+  const push = (value) => {
+    const url = toUrl(value, baseUrl)
+    if (!url || url.protocol !== 'https:') return
+    if (!hostMatches(url.hostname, brand.imageHosts || brand.hosts)) return
+    if (!/\.(jpe?g|png|webp|avif)(\?|$)/i.test(url.pathname + url.search) && !/\/image|\/media|\/img|catalog\/product/i.test(url.pathname)) return
+    if (/logo|icon|sprite|placeholder|flag|favicon|social|payment|loader|blank\./i.test(url.pathname)) return
+    if (!urls.includes(url.href)) urls.push(url.href)
+  }
+  push(meta(root, 'og:image'))
+  for (const img of root.querySelectorAll('img, source')) {
+    push(pickFromSrcset(img.getAttribute('srcset') || img.getAttribute('data-srcset') || ''))
+    push(img.getAttribute('data-zoom-image') || img.getAttribute('data-large') || img.getAttribute('data-full') || '')
+    push(img.getAttribute('data-src') || img.getAttribute('data-lazy-src') || img.getAttribute('src') || '')
+  }
+  for (const a of root.querySelectorAll('a[href]')) {
+    const href = a.getAttribute('href') || ''
+    if (/\.(jpe?g|png|webp)(\?|$)/i.test(href)) push(href)
+  }
+  // Prefer the largest variant of an image when a site lists several sizes.
+  return urls.filter((u) => !/\/thumbs?\/|_p\.jpe?g$|[-_](thumb|small|xs|84x84)/i.test(u) || urls.length < 3)
+}
+
+export function collectLinks(root, baseUrl, brand, pattern) {
+  const results = []
+  const seen = new Set()
+  for (const a of root.querySelectorAll('a[href]')) {
+    const url = toUrl(a.getAttribute('href'), baseUrl)
+    if (!url || !hostMatches(url.hostname, brand.hosts)) continue
+    if (!pattern.test(url.pathname + url.search)) continue
+    url.search = pattern.test(url.pathname) ? '' : url.search
+    if (seen.has(url.href)) continue
+    seen.add(url.href)
+    const img = a.querySelector('img')
+    results.push({
+      url: url.href,
+      name: clean(a.getAttribute('title') || a.text || img?.getAttribute('alt') || ''),
+      image: img ? toUrl(img.getAttribute('data-src') || img.getAttribute('src'), baseUrl)?.href || '' : '',
+    })
+  }
+  return results
+}
+
+export const productPattern = (brand, slug = '') => new RegExp(
+  brand.productLinkPattern.source.replace('{slug}', escapeRe(slug)),
+  brand.productLinkPattern.flags,
+)
+
+export const variantKey = (brand, url) => (brand.variantSuffix ? url.replace(brand.variantSuffix, '') : url)
+
+const titleCase = (s = '') => s.replace(/[-_]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
+
+const nameFromUrl = (url) => {
+  try {
+    const last = new URL(url).pathname.split('/').filter(Boolean).pop() || ''
+    return titleCase(decodeURIComponent(last.replace(/\.html?$/i, '')))
+  } catch { return '' }
+}
+
+const stripSiteName = (title = '', brand) => {
+  const parts = title.split(/\s[|–—-]\s/)
+  const brandWord = brand.name.toLowerCase().split(/[\s(&]/)[0]
+  const kept = parts.filter((p) => !p.toLowerCase().includes(brandWord))
+  return clean(kept[0] || parts[0] || title)
+}
+
+const firstText = (value) => clean(Array.isArray(value) ? value[0] : (value?.name || value || ''))
+
+export function extractProduct(html, pageUrl, brand, { collectionHint = '' } = {}) {
+  const root = parse(html)
+  const ld = jsonLdProduct(root)
+  const lines = pageLines(root)
+  const specs = specsFromLines(lines)
+
+  const h1 = clean(root.querySelector('h1')?.text || '')
+  const name = clean(firstText(ld?.name) || h1 || stripSiteName(meta(root, 'og:title') || clean(root.querySelector('title')?.text || ''), brand) || nameFromUrl(pageUrl))
+
+  const reference = clean(firstText(ld?.sku) || firstText(ld?.mpn) || specs.Reference || '')
+  const collection = clean(specs.Collection || collectionHint || '')
+
+  let description = decode(firstText(ld?.description) || '')
+  if (!description) {
+    const metaDescription = meta(root, 'og:description') || meta(root, 'description')
+    if (metaDescription.length > 40 && !metaDescription.toLowerCase().startsWith(brand.name.toLowerCase().split(' ')[0] + ' ')) description = metaDescription
+  }
+
+  const ldImages = [].concat(ld?.image || []).map((img) => (typeof img === 'string' ? img : img?.url)).filter(Boolean)
+  let images = [...new Set([...ldImages.map((u) => toUrl(u, pageUrl)?.href).filter(Boolean), ...collectImages(root, pageUrl, brand)])]
+    .filter((u) => hostMatches(new URL(u).hostname, brand.imageHosts || brand.hosts))
+
+  const swatches = brand.swatchPattern ? images.filter((u) => brand.swatchPattern.test(u)) : []
+  if (swatches.length) images = [...swatches, ...images.filter((u) => !swatches.includes(u))]
+  images = images.slice(0, 10)
+
+  // Colours: links to sibling colour pages that carry a picture, or one colour
+  // per distinct swatch image for brands that name swatches by colour code.
+  let colors = []
+  if (brand.colorsFromSwatches && swatches.length > 1) {
+    colors = swatches.map((image) => ({
+      name: clean((brand.colorCodePattern && image.match(brand.colorCodePattern)?.[1]) || image.split('/').pop().replace(/\.[a-z]+$/i, '')),
+      image,
+    }))
+  } else if (brand.productLinkPattern && brand.variantSuffix) {
+    const base = variantKey(brand, pageUrl)
+    const siblings = collectLinks(root, pageUrl, brand, productPattern(brand, ''))
+      .filter((link) => variantKey(brand, link.url) === base && link.image)
+    colors = siblings.map((link) => ({
+      name: clean(link.name || link.url.split('/').filter(Boolean).pop()),
+      image: link.image,
+    }))
+  }
+  colors = colors.filter((c, i, all) => c.image && all.findIndex((x) => x.image === c.image) === i).slice(0, 40)
+
+  const outSpecs = {}
+  for (const key of ['Width', 'Height', 'Weight', 'Material', 'Repeat', 'Match', 'Use']) {
+    if (specs[key]) outSpecs[key] = specs[key]
+  }
+
+  const category = typeof brand.category === 'function' ? brand.category(pageUrl) : (brand.category || 'Upholstery')
+
+  return {
+    name: name || 'Untitled fabric',
+    reference,
+    collection,
+    categories: [category],
+    description: description.slice(0, 1200),
+    specs: outSpecs,
+    images,
+    swatch: swatches[0] || '',
+    colors,
+    sourceUrl: pageUrl,
+    externalRef: reference || variantKey(brand, pageUrl),
+    found: Object.keys(outSpecs),
+  }
+}

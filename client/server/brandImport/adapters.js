@@ -1,0 +1,247 @@
+import { parse } from 'node-html-parser'
+import { ImportError, fetchJson, safeFetch, toUrl, hostMatches } from './fetcher.js'
+import { collectLinks, extractProduct, productPattern, slugify, specsFromLines, variantKey } from './extract.js'
+
+const MAX_PAGES = 15
+const MAX_PRODUCTS = 300
+
+const pageOptions = (brand) => ({ allowedHosts: brand.hosts, language: brand.language || 'en' })
+
+const isUrl = (value = '') => /^https?:\/\//i.test(String(value).trim())
+
+const dedupeByVariant = (brand, products) => {
+  const seen = new Map()
+  for (const product of products) {
+    const key = variantKey(brand, product.url)
+    if (!seen.has(key)) seen.set(key, product)
+  }
+  return [...seen.values()].slice(0, MAX_PRODUCTS)
+}
+
+const withPage = (url, param, page) => {
+  const next = new URL(url)
+  next.searchParams.set(param, String(page))
+  return next.href
+}
+
+async function linksFromListing(brand, startUrl, pattern) {
+  const products = []
+  let url = startUrl
+  for (let page = 1; page <= MAX_PAGES; page += 1) {
+    let fetched
+    try {
+      fetched = await safeFetch(url, pageOptions(brand))
+    } catch (error) {
+      if (page > 1) break
+      throw error
+    }
+    const before = products.length
+    const found = collectLinks(parse(fetched.text), fetched.url, brand, pattern)
+    for (const link of found) if (!products.some((p) => p.url === link.url)) products.push(link)
+    if (!brand.listing?.pageParam || products.length === before || products.length >= MAX_PRODUCTS) break
+    url = withPage(startUrl, brand.listing.pageParam, page + 1)
+  }
+  return products
+}
+
+// --- generic HTML sites ---------------------------------------------------
+
+async function htmlCollection(brand, query) {
+  const pattern = productPattern(brand, '')
+
+  if (isUrl(query)) {
+    const url = toUrl(query)
+    if (!url || !hostMatches(url.hostname, brand.hosts)) throw new ImportError(`That link isn't on ${brand.name}'s site.`)
+    if (pattern.test(url.pathname)) {
+      // A product link. For sites whose design pages list sibling designs
+      // (CO.DE), the siblings come along.
+      const fetched = await safeFetch(url.href, pageOptions(brand))
+      const siblings = collectLinks(parse(fetched.text), fetched.url, brand, pattern)
+      const all = [{ url: fetched.url, name: '' }, ...siblings.map((link) => ({ ...link, sibling: true }))]
+      return { collectionUrl: '', products: dedupeByVariant(brand, all) }
+    }
+    const slug = url.pathname.split('/').filter(Boolean).pop()?.replace(/\.html?$/, '') || ''
+    const products = await linksFromListing(brand, url.href, productPattern(brand, slug))
+    return { collectionUrl: url.href, products: dedupeByVariant(brand, products.length ? products : await linksFromListing(brand, url.href, pattern)) }
+  }
+
+  const slug = slugify(query)
+  if (!slug) throw new ImportError('Type a collection name or paste a link.')
+
+  if (brand.listing?.sitemaps?.length) {
+    const products = []
+    for (const path of brand.listing.sitemaps) {
+      let fetched
+      try {
+        fetched = await safeFetch(new URL(path, brand.site).href, pageOptions(brand))
+      } catch (error) {
+        if (error.status === 404) break
+        throw error
+      }
+      for (const m of fetched.text.matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/gi)) {
+        const url = toUrl(m[1].replace(/&amp;/g, '&'))
+        if (!url || !hostMatches(url.hostname, brand.hosts)) continue
+        const lastPart = url.pathname.split('/').filter(Boolean).pop() || ''
+        if (pattern.test(url.pathname) && (lastPart === slug || lastPart.startsWith(`${slug}-`))) {
+          products.push({ url: url.href, name: '' })
+        }
+      }
+    }
+    if (!products.length) throw new ImportError(`No ${brand.name} products found for "${query}". Try the exact collection or design name, or paste links.`, 404)
+    return { collectionUrl: '', products: dedupeByVariant(brand, products) }
+  }
+
+  const templates = brand.listing?.urlTemplates || []
+  if (!templates.length) throw new ImportError(brand.note || `Paste ${brand.name} product links for this brand.`)
+
+  let lastError = null
+  for (const template of templates) {
+    const path = template.replace('{slug}', slug).replace('{query}', encodeURIComponent(String(query).trim()))
+    const url = new URL(path, brand.site).href
+    try {
+      const products = await linksFromListing(brand, url, productPattern(brand, slug))
+      if (products.length) return { collectionUrl: url, products: dedupeByVariant(brand, products) }
+    } catch (error) {
+      lastError = error
+    }
+  }
+  if (lastError && lastError.status !== 404) throw lastError
+  throw new ImportError(`No ${brand.name} collection called "${query}" was found. Check the spelling on the brand site, or paste the collection link.`, 404)
+}
+
+async function htmlProduct(brand, url, collectionHint) {
+  const target = toUrl(url)
+  if (!target || !hostMatches(target.hostname, brand.hosts)) throw new ImportError(`That link isn't on ${brand.name}'s site.`)
+  const fetched = await safeFetch(target.href, pageOptions(brand))
+  return extractProduct(fetched.text, fetched.url, brand, { collectionHint })
+}
+
+// --- WooCommerce Store API (Marburg) --------------------------------------
+
+const storeUrl = (brand, path, params = {}) => {
+  const url = new URL(`/wp-json/wc/store/v1/${path}`, brand.site)
+  if (brand.language) url.searchParams.set('lang', brand.language)
+  for (const [key, value] of Object.entries(params)) url.searchParams.set(key, String(value))
+  return url.href
+}
+
+const stripHtml = (html = '') => parse(`<div>${html}</div>`).structuredText.replace(/\s+\n/g, '\n').trim()
+
+const wcToProduct = (brand, item, collectionHint) => {
+  const attrs = {}
+  for (const attr of item.attributes || []) {
+    const values = (attr.terms || []).map((t) => t.name).filter(Boolean)
+    if (values.length) attrs[String(attr.name || attr.taxonomy || '').trim()] = values.join(', ')
+  }
+  const attrLines = Object.entries(attrs).map(([k, v]) => `${k}: ${v}`)
+  const description = stripHtml(item.description || item.short_description || '')
+  const specs = specsFromLines([...attrLines, ...description.split('\n')])
+  const images = (item.images || []).map((img) => img.src).filter(Boolean)
+  const swatches = brand.swatchPattern ? images.filter((u) => brand.swatchPattern.test(u)) : []
+  const ordered = [...swatches, ...images.filter((u) => !swatches.includes(u))].slice(0, 10)
+  const outSpecs = {}
+  for (const key of ['Width', 'Height', 'Weight', 'Material', 'Repeat', 'Match', 'Use']) if (specs[key]) outSpecs[key] = specs[key]
+  const category = typeof brand.category === 'function' ? brand.category(item.permalink) : brand.category
+  return {
+    name: parse(`<p>${item.name || ''}</p>`).text.trim() || 'Untitled',
+    reference: String(item.sku || specs.Reference || '').trim(),
+    collection: specs.Collection || collectionHint || '',
+    categories: [category],
+    description: description.slice(0, 1200),
+    specs: outSpecs,
+    images: ordered,
+    swatch: swatches[0] || '',
+    colors: [],
+    sourceUrl: item.permalink || '',
+    externalRef: String(item.sku || item.id || ''),
+    found: Object.keys(outSpecs),
+  }
+}
+
+async function wcCollection(brand, query) {
+  const opts = pageOptions(brand)
+  if (isUrl(query)) {
+    const url = toUrl(query)
+    if (!url || !hostMatches(url.hostname, brand.hosts)) throw new ImportError(`That link isn't on ${brand.name}'s site.`)
+    return { collectionUrl: '', products: [{ url: url.href, name: '' }] }
+  }
+  const slug = slugify(query)
+  const attributes = await fetchJson(storeUrl(brand, 'products/attributes'), opts)
+  const collectionAttrs = (Array.isArray(attributes) ? attributes : [])
+    .filter((a) => /kollektion|collection|coleccion|collezione/i.test(`${a.taxonomy} ${a.name}`))
+
+  for (const attr of collectionAttrs) {
+    for (let page = 1; page <= 5; page += 1) {
+      const terms = await fetchJson(storeUrl(brand, `products/attributes/${attr.id}/terms`, { per_page: 100, page }), opts)
+      if (!Array.isArray(terms) || !terms.length) break
+      const term = terms.find((t) => slugify(t.name) === slug || t.slug === slug || slugify(t.slug) === slug)
+      if (term) {
+        const products = []
+        for (let p = 1; p <= MAX_PAGES; p += 1) {
+          const batch = await fetchJson(storeUrl(brand, 'products', {
+            per_page: 100, page: p, 'attributes[0][attribute]': attr.taxonomy, 'attributes[0][term_id]': term.id,
+          }), opts)
+          if (!Array.isArray(batch) || !batch.length) break
+          products.push(...batch.map((item) => ({ url: item.permalink, name: item.name, id: item.id })))
+          if (batch.length < 100) break
+        }
+        if (products.length) return { collectionUrl: '', products: products.slice(0, MAX_PRODUCTS) }
+      }
+      if (terms.length < 100) break
+    }
+  }
+
+  const found = await fetchJson(storeUrl(brand, 'products', { search: query, per_page: 100 }), opts)
+  const products = (Array.isArray(found) ? found : []).map((item) => ({ url: item.permalink, name: item.name, id: item.id }))
+  if (!products.length) throw new ImportError(`No ${brand.name} products found for "${query}".`, 404)
+  return { collectionUrl: '', products }
+}
+
+async function wcProduct(brand, url, collectionHint) {
+  const target = toUrl(url)
+  if (!target || !hostMatches(target.hostname, brand.hosts)) throw new ImportError(`That link isn't on ${brand.name}'s site.`)
+  const slug = target.pathname.split('/').filter(Boolean).pop() || ''
+  const list = await fetchJson(storeUrl(brand, 'products', { slug }), pageOptions(brand))
+  const item = Array.isArray(list) ? list[0] : null
+  if (item) return wcToProduct(brand, item, collectionHint)
+  return htmlProduct(brand, target.href, collectionHint)
+}
+
+// --- picture lists (Roberto Cavalli / Emiliana Parati) --------------------
+
+async function imageListCollection(brand, query) {
+  if (!isUrl(query)) throw new ImportError(brand.note || 'Paste a collection page link.')
+  const url = toUrl(query)
+  if (!url || !hostMatches(url.hostname, brand.hosts)) throw new ImportError(`That link isn't on ${brand.name}'s site.`)
+  const fetched = await safeFetch(url.href, pageOptions(brand))
+  const root = parse(fetched.text)
+  const heading = (root.querySelector('h1') || root.querySelector('h2') || root.querySelector('title'))?.text?.trim() || ''
+  const seen = new Set()
+  const products = []
+  for (const a of root.querySelectorAll('a[href]')) {
+    const link = toUrl(a.getAttribute('href'), fetched.url)
+    if (!link || !brand.imageLinkPattern.test(link.pathname) || seen.has(link.href)) continue
+    seen.add(link.href)
+    const code = link.pathname.split('/').pop().replace(/\.[a-z]+$/i, '').replace(/^1(?=[a-z])/i, '').toUpperCase()
+    products.push({ url: link.href, name: code, collection: heading })
+  }
+  if (!products.length) throw new ImportError('No pictures found on that page.', 404)
+  return { collectionUrl: url.href, products }
+}
+
+async function imageListProduct(brand, url, collectionHint) {
+  const link = toUrl(url)
+  if (!link || !hostMatches(link.hostname, brand.hosts)) throw new ImportError(`That link isn't on ${brand.name}'s site.`)
+  const code = link.pathname.split('/').pop().replace(/\.[a-z]+$/i, '').replace(/^1(?=[a-z])/i, '').toUpperCase()
+  const category = typeof brand.category === 'function' ? brand.category(link.href) : brand.category
+  return {
+    name: code, reference: code, collection: collectionHint || '', categories: [category], description: '',
+    specs: {}, images: [link.href], swatch: link.href, colors: [], sourceUrl: link.href, externalRef: code, found: [],
+  }
+}
+
+export const ADAPTERS = {
+  html: { collection: htmlCollection, product: htmlProduct },
+  wcStore: { collection: wcCollection, product: wcProduct },
+  imageList: { collection: imageListCollection, product: imageListProduct },
+}

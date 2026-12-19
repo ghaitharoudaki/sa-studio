@@ -1,0 +1,200 @@
+// Run with: npm test
+// These tests use small sample pages shaped like the brand sites, so they
+// check the reading logic without touching the real sites.
+
+import { test, beforeEach } from 'node:test'
+import assert from 'node:assert/strict'
+import { parseRobots, robotsAllows, hostMatches, safeFetch } from './fetcher.js'
+import { extractProduct, specsFromLines, slugify, collectLinks, productPattern } from './extract.js'
+import { parse } from 'node-html-parser'
+import { BRANDS } from './brands.js'
+import { ADAPTERS } from './adapters.js'
+import { handleImport, requireAdmin } from './handler.js'
+
+// --- a tiny fake web --------------------------------------------------------
+let pages = {}
+const realFetch = globalThis.fetch
+beforeEach(() => { pages = {} })
+globalThis.fetch = async (input) => {
+  const url = String(input instanceof URL ? input.href : input)
+  const page = pages[url]
+  if (!page) return new Response('not found', { status: 404, headers: { 'content-type': 'text/html' } })
+  if (page.redirect) return new Response(null, { status: 302, headers: { location: page.redirect } })
+  return new Response(page.body, { status: page.status || 200, headers: { 'content-type': page.type || 'text/html; charset=utf-8' } })
+}
+process.on('exit', () => { globalThis.fetch = realFetch })
+
+test('slugify handles accents and symbols', () => {
+  assert.equal(slugify('Emblème'), 'embleme')
+  assert.equal(slugify('  Precious Fibers 2 '), 'precious-fibers-2')
+  assert.equal(slugify('CO.DE 05'), 'co-de-05')
+})
+
+test('host rules', () => {
+  assert.ok(hostMatches('pub-abc.r2.dev', ['*.r2.dev']))
+  assert.ok(!hostMatches('r2.dev.evil.com', ['*.r2.dev']))
+  assert.ok(!hostMatches('evil.com', ['marburg.com']))
+})
+
+test('robots.txt rules, longest match wins', () => {
+  const rules = parseRobots('User-agent: GPTBot\nDisallow: /\n\nUser-agent: *\nDisallow: /wp-json/\nDisallow: /*?*rub_\nAllow: /wp-json/public\n')
+  assert.equal(robotsAllows(rules, '/en/products'), true)
+  assert.equal(robotsAllows(rules, '/wp-json/wc/store/v1/products'), false)
+  assert.equal(robotsAllows(rules, '/wp-json/public/x'), true)
+  assert.equal(robotsAllows(rules, '/en/textiles?rub_collezione=230'), false)
+})
+
+test('spec labels in several languages', () => {
+  const specs = specsFromLines([
+    'Larghezza: 0,70 m',
+    'Composizione',
+    'Non-woven backing, vinyl surface',
+    'Rapport 64 cm',
+    'Peso: 360 gr/mt',
+    'Martindale: 50.000',
+    'Use our cookies wisely',
+    'Ancho 140 cm',
+  ])
+  assert.equal(specs.Width, '0,70 m')
+  assert.equal(specs.Material, 'Non-woven backing, vinyl surface')
+  assert.equal(specs.Repeat, '64 cm')
+  assert.equal(specs.Weight, '360 gr/mt')
+  assert.equal(specs.Martindale, '50.000')
+  assert.equal(specs.Use, undefined)
+})
+
+const artePage = `<!doctype html><html><head><title>Joie | Arte</title>
+<meta property="og:image" content="https://edge.arte-international.com/media/1/30810_Roomshot_LR.jpg"></head>
+<body><header><a href="/en">Arte</a></header><main>
+<h1>Joie</h1>
+<table><tr><th>Collection</th><td>Embleme</td></tr><tr><th>Width</th><td>90 cm</td></tr>
+<tr><th>Composition</th><td>Non-woven with textile</td></tr><tr><th>Repeat</th><td>64 cm</td></tr></table>
+<img src="https://edge.arte-international.com/media/2/30810_Packshot_Web_LR.jpg" alt="30810 White Gold">
+<img src="https://edge.arte-international.com/media/3/30811_Packshot_Web_LR.jpg" alt="30811 Black Gold">
+<img src="https://evil.example.com/tracker.jpg">
+<img src="/img/logo.svg">
+</main></body></html>`
+
+test('Arte-style page: specs, packshots first, colours from swatches', () => {
+  const product = extractProduct(artePage, 'https://www.arte-international.com/en/collections/embleme/joie', BRANDS.arte)
+  assert.equal(product.name, 'Joie')
+  assert.equal(product.collection, 'Embleme')
+  assert.deepEqual(product.specs, { Width: '90 cm', Material: 'Non-woven with textile', Repeat: '64 cm' })
+  assert.match(product.images[0], /Packshot/)
+  assert.ok(product.images.every((u) => u.startsWith('https://edge.arte-international.com/')))
+  assert.deepEqual(product.colors.map((c) => c.name), ['30810', '30811'])
+  assert.deepEqual(product.categories, ['Wallpaper'])
+})
+
+test('JSON-LD product data is used first', () => {
+  const html = `<html><head><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage"},{"@type":"Product","name":"Columbus","sku":"TD029","description":"A &amp; B velvet","image":["https://cdn.rubelli.com/ATD029_129/TD029_129.840x840c.jpg"]}]}</script></head><body><h1>Other</h1><dl><dt>Width</dt><dd>135 cm</dd><dt>Martindale</dt><dd>2000</dd></dl></body></html>`
+  const product = extractProduct(html, 'https://www.rubelli.com/en/columbus-td029', BRANDS.rubelli)
+  assert.equal(product.name, 'Columbus')
+  assert.equal(product.reference, 'TD029')
+  assert.equal(product.description, 'A & B velvet')
+  assert.equal(product.specs.Width, '135 cm')
+  assert.equal(product.specs.Martindale, undefined) // the site hides Martindale
+  assert.equal(product.images[0], 'https://cdn.rubelli.com/ATD029_129/TD029_129.840x840c.jpg')
+})
+
+test('Degrape-style colour pages become one fabric with colours', () => {
+  const html = `<html><body><h1>NAPOLI 1500-01</h1><p>En: 292CM</p><p>Ağırlık: 360GR/MT</p>
+  <a href="/napoli-1500-01"><img src="https://cdn.kommerz.io/a/1.webp" alt="01"></a>
+  <a href="/napoli-1500-02"><img src="https://cdn.kommerz.io/a/2.webp" alt="02"></a>
+  <a href="/roma-200-01"><img src="https://cdn.kommerz.io/b/1.webp" alt="other"></a></body></html>`
+  const product = extractProduct(html, 'https://www.degrape.com/napoli-1500-01', BRANDS.degrape)
+  assert.equal(product.specs.Width, '292CM')
+  assert.equal(product.specs.Weight, '360GR/MT')
+  assert.deepEqual(product.colors.map((c) => c.name), ['01', '02'])
+})
+
+test('collection links follow the brand pattern and stay on the brand site', () => {
+  const html = `<a href="/en/collections/embleme/joie">Joie</a><a href="/en/collections/embleme/joie">dup</a>
+  <a href="/en/collections/other/x">X</a><a href="https://evil.com/en/collections/embleme/bad">bad</a>`
+  const links = collectLinks(parse(html), 'https://www.arte-international.com/en/collections/embleme', BRANDS.arte, productPattern(BRANDS.arte, 'embleme'))
+  assert.deepEqual(links.map((l) => l.url), ['https://www.arte-international.com/en/collections/embleme/joie'])
+})
+
+test('a robots.txt redirect is not followed', async () => {
+  pages['https://www.texamhome.com/robots.txt'] = { redirect: 'https://elsewhere.example.com/robots.txt' }
+  pages['https://elsewhere.example.com/robots.txt'] = { body: 'User-agent: *\nDisallow: /', type: 'text/plain' }
+  pages['https://www.texamhome.com/en/lo100'] = { body: '<h1>LO100</h1>' }
+  const page = await safeFetch('https://www.texamhome.com/en/lo100', { allowedHosts: BRANDS.texam.hosts })
+  assert.match(page.text, /LO100/)
+})
+
+test('safeFetch refuses redirects to another site and pages robots.txt blocks', async () => {
+  pages['https://www.lizzo.net/robots.txt'] = { body: 'User-agent: *\nDisallow: /wp-json/\n', type: 'text/plain' }
+  pages['https://www.lizzo.net/go'] = { redirect: 'https://evil.example.com/' }
+  await assert.rejects(safeFetch('https://www.lizzo.net/go', { allowedHosts: BRANDS.lizzo.hosts }), /isn't one of this brand's sites/)
+  await assert.rejects(safeFetch('https://www.lizzo.net/wp-json/x', { allowedHosts: BRANDS.lizzo.hosts }), /robots\.txt/)
+  await assert.rejects(safeFetch('http://169.254.169.254/latest', { allowedHosts: BRANDS.lizzo.hosts }), /isn't one of this brand's sites/)
+})
+
+test('collection by name tries the brand URL templates', async () => {
+  pages['https://www.lizzo.net/en/collections/echo/'] = { body: '<a href="/articulo/elaris/01/SKU-205079">Elaris 01</a><a href="/articulo/elaris/02/SKU-205080">Elaris 02</a><a href="/articulo/nova/01/SKU-1">Nova</a>' }
+  const result = await ADAPTERS.html.collection(BRANDS.lizzo, 'Echo')
+  assert.deepEqual(result.products.map((p) => p.url), [
+    'https://www.lizzo.net/articulo/elaris/01/SKU-205079',
+    'https://www.lizzo.net/articulo/nova/01/SKU-1',
+  ])
+})
+
+test('Marburg: collection through the WooCommerce Store API', async () => {
+  const base = 'https://marburg.com/wp-json/wc/store/v1'
+  pages[`${base}/products/attributes?lang=en`] = { type: 'application/json', body: JSON.stringify([{ id: 7, name: 'Collection', taxonomy: 'pa_kollektion_en' }]) }
+  pages[`${base}/products/attributes/7/terms?lang=en&per_page=100&page=1`] = { type: 'application/json', body: JSON.stringify([{ id: 42, name: 'Boho', slug: 'boho' }]) }
+  pages[`${base}/products?lang=en&per_page=100&page=1&attributes%5B0%5D%5Battribute%5D=pa_kollektion_en&attributes%5B0%5D%5Bterm_id%5D=42`] = {
+    type: 'application/json',
+    body: JSON.stringify([{ id: 1, name: 'Marburger Wand', permalink: 'https://marburg.com/en/search/3002-marburger-wand/' }]),
+  }
+  const list = await ADAPTERS.wcStore.collection(BRANDS.marburg, 'Boho')
+  assert.equal(list.products[0].url, 'https://marburg.com/en/search/3002-marburger-wand/')
+
+  pages[`${base}/products?lang=en&slug=3002-marburger-wand`] = {
+    type: 'application/json',
+    body: JSON.stringify([{
+      id: 1, name: 'Marburger Wand', sku: '3002', permalink: 'https://marburg.com/en/search/3002-marburger-wand/',
+      description: '<p>Width: 0.53 m</p><p>Length: 10.05 m</p>',
+      images: [{ src: 'https://pub-x.r2.dev/3002_002_imageroom.jpg' }, { src: 'https://pub-x.r2.dev/3002_001_scan.jpg' }],
+      attributes: [{ name: 'Collection', terms: [{ name: 'Boho' }] }, { name: 'Material', terms: [{ name: 'Non-woven' }] }],
+    }]),
+  }
+  const product = await ADAPTERS.wcStore.product(BRANDS.marburg, list.products[0].url, 'Boho')
+  assert.equal(product.reference, '3002')
+  assert.equal(product.collection, 'Boho')
+  assert.equal(product.specs.Width, '0.53 m')
+  assert.equal(product.specs.Height, '10.05 m')
+  assert.equal(product.specs.Material, 'Non-woven')
+  assert.match(product.images[0], /_scan/)
+})
+
+test('Roberto Cavalli picture list: one product per code', async () => {
+  pages['https://robertocavalli.emilianaparati.com/collezione.asp?ID=186'] = { body: '<h1>Collection N°9</h1><a href="/parati/rc21001.jpg"><img src="/parati/rc21001_p.jpg"></a><a href="/parati/1rc21002.jpg">x</a>' }
+  const result = await ADAPTERS.imageList.collection(BRANDS.robertocavalli, 'https://robertocavalli.emilianaparati.com/collezione.asp?ID=186')
+  assert.deepEqual(result.products.map((p) => p.name), ['RC21001', 'RC21002'])
+  const product = await ADAPTERS.imageList.product(BRANDS.robertocavalli, result.products[0].url, 'Collection N°9')
+  assert.equal(product.reference, 'RC21001')
+  assert.equal(product.swatch, 'https://robertocavalli.emilianaparati.com/parati/rc21001.jpg')
+})
+
+test('only admins get in', async () => {
+  const fake = (body, ok = true) => async () => ({ ok, json: async () => body })
+  await assert.rejects(requireAdmin('', fake({})), /Sign in/)
+  await assert.rejects(requireAdmin('Bearer x', fake({}, false)), /expired/)
+  await assert.rejects(requireAdmin('Bearer x', fake({ app_metadata: { role: 'viewer' } })), /not allowed/)
+  const user = await requireAdmin('Bearer x', fake({ id: 'u1', app_metadata: { role: 'admin' } }))
+  assert.equal(user.id, 'u1')
+})
+
+test('image proxy only serves images from the brand\'s hosts', async () => {
+  pages['https://pub-x.r2.dev/a.jpg'] = { body: 'jpegbytes', type: 'image/jpeg' }
+  pages['https://pub-x.r2.dev/page'] = { body: '<html>', type: 'text/html' }
+  pages['https://pub-x.r2.dev/x.svg'] = { body: '<svg onload="alert(1)"/>', type: 'image/svg+xml' }
+  const ok = await handleImport({ action: 'image', brand: 'marburg', url: 'https://pub-x.r2.dev/a.jpg' })
+  assert.equal(ok.type, 'image/jpeg')
+  await assert.rejects(handleImport({ action: 'image', brand: 'marburg', url: 'https://pub-x.r2.dev/page' }), /not an image/)
+  await assert.rejects(handleImport({ action: 'image', brand: 'marburg', url: 'https://pub-x.r2.dev/x.svg' }), /not an image/)
+  await assert.rejects(handleImport({ action: 'image', brand: 'marburg', url: 'https://cdn.kommerz.io/a.jpg' }), /isn't one of this brand's sites/)
+  await assert.rejects(handleImport({ action: 'product', brand: 'nope', url: 'x' }), /Unknown brand/)
+})

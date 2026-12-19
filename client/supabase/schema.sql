@@ -10,6 +10,10 @@ create table if not exists public.fabrics (
   texture text not null default '',
   specs jsonb not null default '{}'::jsonb,
   featured boolean not null default false,
+  published boolean not null default true,
+  source_brand text,
+  source_url text,
+  external_ref text,
   created_at timestamptz not null default now()
 );
 
@@ -71,7 +75,13 @@ drop policy if exists "Fabrics are publicly readable" on public.fabrics;
 create policy "Fabrics are publicly readable"
 on public.fabrics for select
 to anon, authenticated
-using (true);
+using (published);
+
+drop policy if exists "Admins can read all fabrics" on public.fabrics;
+create policy "Admins can read all fabrics"
+on public.fabrics for select
+to authenticated
+using (public.is_admin());
 
 drop policy if exists "Admins can add fabrics" on public.fabrics;
 create policy "Admins can add fabrics"
@@ -93,6 +103,8 @@ to authenticated
 using (public.is_admin());
 
 create index if not exists fabrics_created_at_idx on public.fabrics (created_at desc);
+create unique index if not exists fabrics_source_url_key on public.fabrics (source_url) where source_url is not null;
+create index if not exists fabrics_published_idx on public.fabrics (published);
 
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('fabric-images', 'fabric-images', true, 10485760, array['image/jpeg', 'image/png', 'image/webp', 'image/avif'])

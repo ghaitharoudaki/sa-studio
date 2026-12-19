@@ -26,4 +26,9 @@ export default defineConfig([
       'no-unused-vars': ['error', { varsIgnorePattern: '^[A-Z_]' }],
     },
   },
+  {
+    // The brand importer's server code runs on Vercel (Node), not in the browser.
+    files: ['api/**/*.js', 'server/**/*.js'],
+    languageOptions: { globals: { ...globals.node } },
+  },
 ])
