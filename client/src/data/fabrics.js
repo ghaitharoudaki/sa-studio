@@ -553,11 +553,13 @@ export async function findImportedFabrics(sourceUrls = []) {
   const urls = [...new Set(sourceUrls.filter(Boolean))]
   if (!urls.length || !supabase) return new Map()
   const found = new Map()
-  for (let i = 0; i < urls.length; i += 100) {
+  // Small batches: the links go in the request address, and long brand links
+  // (Jannelli&Volpi) make a batch of 100 too long for the server to accept.
+  for (let i = 0; i < urls.length; i += 20) {
     const { data, error } = await supabase
       .from('fabrics')
       .select('id,source_url')
-      .in('source_url', urls.slice(i, i + 100))
+      .in('source_url', urls.slice(i, i + 20))
     if (error) {
       if (isMissingColumn(error)) throw new Error('Run the fabric import migration in Supabase first.')
       throw error

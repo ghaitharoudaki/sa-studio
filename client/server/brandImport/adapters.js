@@ -71,6 +71,100 @@ async function findInCollectionIndex(brand, query) {
   return ''
 }
 
+// Jannelli&Volpi builds its design lists with a search request that returns
+// every design with its collection name. The list is kept for a few minutes,
+// because reading one mural's colours needs it again.
+const searchCache = new Map()
+const SEARCH_TTL_MS = 10 * 60 * 1000
+export const clearSearchCache = () => searchCache.clear()
+
+async function searchPostDesigns(brand) {
+  const key = brand.site
+  const cached = searchCache.get(key)
+  if (cached && Date.now() - cached.at < SEARCH_TTL_MS) return cached.designs
+  const designs = []
+  for (const { endpoint, referer } of brand.listing.searchPost) {
+    let fetched
+    try {
+      fetched = await safeFetch(new URL(endpoint, brand.site).href, {
+        ...pageOptions(brand),
+        method: 'POST',
+        body: '',
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+          'X-Requested-With': 'XMLHttpRequest',
+          Referer: new URL(referer, brand.site).href,
+        },
+      })
+    } catch (error) {
+      if (designs.length) continue
+      throw error
+    }
+    let html = ''
+    try { html = String(JSON.parse(fetched.text)?.html || '') } catch { continue }
+    for (const a of parse(html).querySelectorAll('a.link-collezione')) {
+      const url = toUrl(a.getAttribute('href'), brand.site)
+      if (!url || !hostMatches(url.hostname, brand.hosts)) continue
+      const box = a.querySelector('div') || a
+      const collection = (box.querySelector('span')?.text || '').replace(/\s+/g, ' ').trim()
+      const name = box.childNodes.filter((n) => n.nodeType === 3).map((n) => n.text).join(' ').replace(/\s+/g, ' ').replace(/\s*-\s*$/, '').trim()
+      designs.push({ url: url.href, name, collection })
+    }
+  }
+  if (designs.length) searchCache.set(key, { at: Date.now(), designs })
+  return designs
+}
+
+// "MATIRA_WHITE" and "MATIRA_GREEN" are two colours of the mural MATIRA.
+const designBase = (name = '') => (name.includes('_') ? name.split('_')[0].trim() : name)
+// The two path parts that name a design; its page link adds an id after them.
+const designPath = (url = '') => (String(url).match(/\/dettaglio-(?:disegno|parato)\/([^/]+)\/([^/]+)\//) || []).slice(1).join('/')
+
+async function findWithSearchPost(brand, query) {
+  const wanted = plainName(query)
+  // "Cromie" also finds "JV 102 CROMIE", and "Grande Corniche" finds
+  // "JV FABRICS GRANDE CORNICHE". A typed number must match exactly.
+  const short = (value) => value.replace(/^jv( \d+| fabrics)* /, '')
+  const exactOnly = /^jv \d+ /.test(wanted)
+  const designs = await searchPostDesigns(brand)
+  const sameCollection = (design) => {
+    const full = plainName(design.collection)
+    return full === wanted || (!exactOnly && short(full) === short(wanted))
+  }
+  let products = designs.filter(sameCollection)
+  if (!products.length) products = designs.filter((design) => plainName(design.name) === wanted || plainName(designBase(design.name)) === wanted)
+  // One row per design: a mural's colourways come in as its colours.
+  const seen = new Set()
+  return products
+    .map((design) => ({ ...design, name: designBase(design.name) }))
+    .filter((design) => {
+      const key = `${design.collection}|${design.name}`
+      if (seen.has(key)) return false
+      seen.add(key)
+      return true
+    })
+}
+
+// The other colourways of a mural are separate pages: read their swatch.
+async function siblingColours(brand, pageUrl, product) {
+  const designs = await searchPostDesigns(brand).catch(() => [])
+  const own = designs.find((design) => designPath(design.url) === designPath(pageUrl))
+  if (!own || !own.name.includes('_')) return null
+  const base = designBase(own.name)
+  const family = designs.filter((design) => design.collection === own.collection && designBase(design.name) === base)
+  const read = await Promise.all(family.map(async (design) => {
+    if (design.url === own.url) return product.colors[0]
+    try {
+      const fetched = await safeFetch(design.url, pageOptions(brand))
+      return extractProduct(fetched.text, fetched.url, brand).colors[0]
+    } catch {
+      return null // a colourway that can't be read is left out
+    }
+  }))
+  const colours = read.filter(Boolean)
+  return { name: base, collection: own.collection, colours }
+}
+
 // --- generic HTML sites ---------------------------------------------------
 
 async function htmlCollection(brand, query) {
@@ -118,6 +212,12 @@ async function htmlCollection(brand, query) {
     return { collectionUrl: '', products: dedupeByVariant(brand, products) }
   }
 
+  if (brand.listing?.searchPost) {
+    const products = await findWithSearchPost(brand, query)
+    if (!products.length) throw new ImportError(`No ${brand.name} collection or design called "${query}" was found. Check the spelling on the brand site (for example "Cromie" or "JV 102 Cromie"), or paste a design link.`, 404)
+    return { collectionUrl: '', products: dedupeByVariant(brand, products) }
+  }
+
   // Brands whose collection pages carry an id (Casamance) list all their
   // collections on a few index pages: find the one with this name there.
   if (brand.listing?.collectionIndex) {
@@ -150,6 +250,14 @@ async function htmlProduct(brand, url, collectionHint) {
   if (!target || !hostMatches(target.hostname, brand.hosts)) throw new ImportError(`That link isn't on ${brand.name}'s site.`)
   const fetched = await safeFetch(target.href, pageOptions(brand))
   const product = extractProduct(fetched.text, fetched.url, brand, { collectionHint })
+  if (brand.listing?.searchPost && product.isPanel) {
+    const family = await siblingColours(brand, fetched.url, product)
+    if (family?.colours.length) {
+      Object.assign(product, { name: family.name, colors: family.colours })
+      if (!product.collection) product.collection = family.collection
+    }
+  }
+  delete product.isPanel
   if (brand.mainImageFromMedia) {
     const main = await mainImageFromMedia(brand, fetched.url).catch(() => '')
     if (main) Object.assign(product, { images: [main], swatch: main, swatchGuessed: false })
@@ -181,6 +289,22 @@ const storeUrl = (brand, path, params = {}) => {
 
 const stripHtml = (html = '') => parse(`<div>${html}</div>`).structuredText.replace(/\s+\n/g, '\n').trim()
 
+const decodeName = (value = '') => parse(`<p>${value}</p>`).text.replace(/\s+/g, ' ').trim()
+// Marburg sells one article per colour, named "36599 – Cashmere": the
+// design is the part after the dash, the article number is the colour.
+const wcDesign = (name = '') => {
+  const text = decodeName(name)
+  const m = text.match(/^\s*([A-Z]{0,3}-?\d{3,})\s*[–-]\s*(.+)$/i)
+  return m ? { code: m[1].replace(/^[A-Z]{1,3}-/i, ''), design: m[2].trim() } : { code: '', design: text }
+}
+// Sample cards are sold as separate products; they are not designs.
+const firstPerDesign = (rows) => {
+  const seen = new Map()
+  for (const row of rows) if (!seen.has(row.name.toLowerCase())) seen.set(row.name.toLowerCase(), row)
+  return [...seen.values()]
+}
+const isSample = (item) => /\b(sample|muster|muestra|échantillon|b2b)\b/i.test(decodeName(item.name || ''))
+
 const wcToProduct = (brand, item, collectionHint) => {
   const attrs = {}
   for (const attr of item.attributes || []) {
@@ -197,7 +321,7 @@ const wcToProduct = (brand, item, collectionHint) => {
   const category = typeof brand.category === 'function' ? brand.category(item.permalink) : brand.category
   return {
     name: parse(`<p>${item.name || ''}</p>`).text.trim() || 'Untitled',
-    reference: String(item.sku || specs.Reference || '').trim(),
+    reference: (wcDesign(item.name).code || String(item.sku || specs.Reference || '').replace(/^[A-Z]{1,3}-/i, '')).trim(),
     collection: specs.Collection || collectionHint || '',
     categories: [category],
     description: description.slice(0, 1200),
@@ -228,7 +352,7 @@ async function wcCollection(brand, query) {
     for (let page = 1; page <= 5; page += 1) {
       const terms = await fetchJson(storeUrl(brand, `products/attributes/${attr.id}/terms`, { per_page: 100, page }), opts)
       if (!Array.isArray(terms) || !terms.length) break
-      const term = terms.find((t) => slugify(t.name) === slug || t.slug === slug || slugify(t.slug) === slug)
+      const term = terms.find((t) => slugify(decodeName(t.name)) === slug || t.slug === slug || slugify(t.slug) === slug)
       if (term) {
         const products = []
         for (let p = 1; p <= MAX_PAGES; p += 1) {
@@ -236,17 +360,20 @@ async function wcCollection(brand, query) {
             per_page: 100, page: p, 'attributes[0][attribute]': attr.taxonomy, 'attributes[0][term_id]': term.id,
           }), opts)
           if (!Array.isArray(batch) || !batch.length) break
-          products.push(...batch.map((item) => ({ url: item.permalink, name: item.name, id: item.id })))
+          products.push(...batch.filter((item) => !isSample(item)).map((item) => ({ url: item.permalink, name: wcDesign(item.name).design, collection: decodeName(term.name) })))
           if (batch.length < 100) break
         }
-        if (products.length) return { collectionUrl: '', products: products.slice(0, MAX_PRODUCTS) }
+        // One row per design; its other articles come in as its colours.
+        const designs = firstPerDesign(products)
+        if (designs.length) return { collectionUrl: '', products: designs.slice(0, MAX_PRODUCTS) }
       }
       if (terms.length < 100) break
     }
   }
 
   const found = await fetchJson(storeUrl(brand, 'products', { search: query, per_page: 100 }), opts)
-  const products = (Array.isArray(found) ? found : []).map((item) => ({ url: item.permalink, name: item.name, id: item.id }))
+  const items = (Array.isArray(found) ? found : []).filter((item) => !isSample(item))
+  const products = firstPerDesign(items.map((item) => ({ url: item.permalink, name: wcDesign(item.name).design })))
   if (!products.length) throw new ImportError(`No ${brand.name} products found for "${query}".`, 404)
   return { collectionUrl: '', products }
 }
@@ -257,8 +384,24 @@ async function wcProduct(brand, url, collectionHint) {
   const slug = target.pathname.split('/').filter(Boolean).pop() || ''
   const list = await fetchJson(storeUrl(brand, 'products', { slug }), pageOptions(brand))
   const item = Array.isArray(list) ? list[0] : null
-  if (item) return wcToProduct(brand, item, collectionHint)
-  return htmlProduct(brand, target.href, collectionHint)
+  if (!item) return htmlProduct(brand, target.href, collectionHint)
+  const product = wcToProduct(brand, item, collectionHint)
+  const { design } = wcDesign(item.name)
+  if (brand.coloursFromArticles && design) {
+    const found = await fetchJson(storeUrl(brand, 'products', { search: design, per_page: 100 }), pageOptions(brand)).catch(() => [])
+    const articles = [item, ...(Array.isArray(found) ? found : []).filter((other) => other.id !== item.id && !isSample(other) && wcDesign(other.name).design.toLowerCase() === design.toLowerCase())]
+    articles.sort((a, b) => wcDesign(a.name).code.localeCompare(wcDesign(b.name).code))
+    const colours = []
+    for (const article of articles) {
+      const { swatches } = pickSwatchImages((article.images || []).map((img) => img.src).filter(Boolean), brand)
+      const image = swatches[0]
+      if (image && !colours.some((c) => c.image === image)) colours.push({ name: wcDesign(article.name).code || String(article.sku || ''), image })
+    }
+    product.name = design
+    product.colors = colours.slice(0, 40)
+    if (colours.length) product.images = product.images.slice(0, 1)
+  }
+  return product
 }
 
 // --- picture lists (Roberto Cavalli / Emiliana Parati) --------------------

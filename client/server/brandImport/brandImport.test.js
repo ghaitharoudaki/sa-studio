@@ -8,13 +8,13 @@ import { parseRobots, robotsAllows, hostMatches, safeFetch } from './fetcher.js'
 import { extractProduct, specsFromLines, slugify, collectLinks, productPattern, pickSwatchImages, colourNameForCode, splitRollSize } from './extract.js'
 import { parse } from 'node-html-parser'
 import { BRANDS } from './brands.js'
-import { ADAPTERS } from './adapters.js'
+import { ADAPTERS, clearSearchCache } from './adapters.js'
 import { handleImport, requireAdmin } from './handler.js'
 
 // --- a tiny fake web --------------------------------------------------------
 let pages = {}
 const realFetch = globalThis.fetch
-beforeEach(() => { pages = {} })
+beforeEach(() => { pages = {}; clearSearchCache() })
 globalThis.fetch = async (input) => {
   const url = String(input instanceof URL ? input.href : input)
   const page = pages[url]
@@ -440,4 +440,114 @@ test('Rubelli: each variant becomes a colour with its name, code and full flat p
     { name: 'Perla TD029-129', image: `${R}/ATD029_129/TD029_129.jpg` },
     { name: 'Tortora TD029-130', image: `${R}/ATD029_130/TD029_130.jpg` },
   ])
+})
+
+const JV_IMG = 'https://content.disignum.it/jvtradenet/images'
+const jvPage = (title, codes, unity) => `<html><head><meta property="og:title" content="SIRPI - >"></head><body>
+  <div class="gallery-cover" style="background-image: url('${JV_IMG}/PH_${codes[0]}.jpg')"><h1></h1></div>
+  <a href="${JV_IMG}/PH_${codes[0]}.jpg"><img src="${JV_IMG}/PH_${codes[0]}.jpg"></a>
+  <h1>${title}</h1>
+  <h2>Colors available</h2>
+  <a href="${JV_IMG}/SCAN_${codes[0]}.jpg"><img src="${JV_IMG}/SCAN_${codes[0]}.jpg" alt="${codes[0]}"></a>
+  ${codes.slice(1).map((c, i) => `<a href="/en/dettaglio-parato/A/B/${100 + i}/?#color"><img src="${JV_IMG}/SCAN_${c}.jpg" alt="${c}"><h2>${c}</h2></a>`).join('')}
+  <h2>Specifications</h2>
+  <div><h5>Width</h5><h5>0,53 m</h5></div>
+  <div><h5>Unity</h5><h5>${unity}</h5></div>
+  </body></html>`
+
+test('Jannelli&Volpi: real design name, colour swatches only, no room shots', () => {
+  const product = extractProduct(jvPage('MADEIRA', ['7940', '7941', '7942'], 'Roll'), 'https://jannellievolpi.it/en/dettaglio-parato/A/B/1/', BRANDS.jannellivolpi)
+  assert.equal(product.name, 'MADEIRA')
+  assert.deepEqual(product.colors.map((c) => c.name), ['7940', '7941', '7942'])
+  assert.deepEqual(product.images, [`${JV_IMG}/SCAN_7940.jpg`])
+})
+
+test('Jannelli&Volpi murals: the sheets of one panel are not colours', () => {
+  const codes = ['40010', '40011', '40012', '40013', '40014', '40015', '40016']
+  const product = extractProduct(jvPage('MATIRA_WHITE', codes, 'Panel - cm 408 L x 300 H'), 'https://jannellievolpi.it/en/dettaglio-parato/A/B/1/', BRANDS.jannellivolpi)
+  assert.equal(product.name, 'MATIRA WHITE')
+  assert.deepEqual(product.colors, [{ name: 'White 40010', image: `${JV_IMG}/SCAN_40010.jpg` }])
+  assert.deepEqual(product.images, [`${JV_IMG}/SCAN_40010.jpg`])
+})
+
+test('Jannelli&Volpi: a design with one colour still gets that colour', () => {
+  const product = extractProduct(jvPage('GEA', ['7670'], 'Roll'), 'https://jannellievolpi.it/en/dettaglio-parato/A/B/1/', BRANDS.jannellivolpi)
+  assert.deepEqual(product.colors, [{ name: '7670', image: `${JV_IMG}/SCAN_7670.jpg` }])
+})
+
+test('Jannelli&Volpi: a collection name finds its designs', async () => {
+  const tile = (path, name, coll) => `<div><a class="link-collezione text-start" href="/en/dettaglio-disegno/${path}/"><img src="${JV_IMG}/PHS_1.jpg"><div class="fw-bold py-3">${name} -
+    <span class="fw-normal"> ${coll}</span></div></a></div>`
+  pages['https://jannellievolpi.it/en/ajax/ricerca_collezioni/'] = {
+    type: 'application/json',
+    body: JSON.stringify({ html: tile('C1/D1', 'UNITO CROMIE', 'JV 102 CROMIE') + tile('C1/D2', 'ESTASI', 'JV 102 CROMIE') + tile('C2/D3', 'ALBA', 'JV 103 PRIMAVERA'), filtri_trovati: [] }),
+  }
+  pages['https://jannellievolpi.it/en/ajax/ricerca_collezioni_f/'] = { type: 'application/json', body: JSON.stringify({ html: tile('C9/D9', 'LIN', 'JV FABRICS GRANDE CORNICHE') }) }
+  for (const query of ['Cromie', 'JV 102 Cromie', 'jv 102 cromie']) {
+    const result = await ADAPTERS.html.collection(BRANDS.jannellivolpi, query)
+    assert.deepEqual(result.products.map((p) => [p.name, p.collection]), [['UNITO CROMIE', 'JV 102 CROMIE'], ['ESTASI', 'JV 102 CROMIE']])
+  }
+  const fabrics = await ADAPTERS.html.collection(BRANDS.jannellivolpi, 'Grande Corniche')
+  assert.equal(fabrics.products.length, 1)
+  await assert.rejects(ADAPTERS.html.collection(BRANDS.jannellivolpi, 'Nothing Here'), /No Jannelli&Volpi collection/)
+})
+
+test('Jannelli&Volpi murals: one design per mural, its colourways as colours', async () => {
+  const tile = (path, name) => `<div><a class="link-collezione" href="/en/dettaglio-disegno/${path}/"><div class="fw-bold">${name} -
+    <span class="fw-normal"> JV 201 MURALS DECOR</span></div></a></div>`
+  pages['https://jannellievolpi.it/en/ajax/ricerca_collezioni/'] = {
+    type: 'application/json',
+    body: JSON.stringify({ html: tile('M/W', 'MATIRA_WHITE') + tile('M/G', 'MATIRA_GREEN') + tile('M/P', 'PACHA_BEIGE') + tile('X/Y', 'OTHER_RED').replace('JV 201', 'JV 202') }),
+  }
+  pages['https://jannellievolpi.it/en/ajax/ricerca_collezioni_f/'] = { type: 'application/json', body: JSON.stringify({ html: '' }) }
+  const list = await ADAPTERS.html.collection(BRANDS.jannellivolpi, 'JV 201 Murals Decor')
+  assert.deepEqual(list.products.map((p) => p.name), ['MATIRA', 'PACHA'])
+
+  const panel = 'Panel - cm 408 L x 300 H'
+  pages['https://jannellievolpi.it/en/dettaglio-disegno/M/W/'] = { redirect: 'https://jannellievolpi.it/en/dettaglio-parato/M/W/1/' }
+  pages['https://jannellievolpi.it/en/dettaglio-parato/M/W/1/'] = { body: jvPage('MATIRA_WHITE', ['40010', '40011', '40012'], panel) }
+  pages['https://jannellievolpi.it/en/dettaglio-disegno/M/G/'] = { redirect: 'https://jannellievolpi.it/en/dettaglio-parato/M/G/2/' }
+  pages['https://jannellievolpi.it/en/dettaglio-parato/M/G/2/'] = { body: jvPage('MATIRA_GREEN', ['40020', '40021', '40022'], panel) }
+  const product = await ADAPTERS.html.product(BRANDS.jannellivolpi, 'https://jannellievolpi.it/en/dettaglio-disegno/M/W/')
+  assert.equal(product.name, 'MATIRA')
+  assert.deepEqual(product.colors, [
+    { name: 'White 40010', image: `${JV_IMG}/SCAN_40010.jpg` },
+    { name: 'Green 40020', image: `${JV_IMG}/SCAN_40020.jpg` },
+  ])
+  assert.equal(product.isPanel, undefined)
+})
+
+test('Marburg: one design per name, each article a colour, sample cards left out', async () => {
+  const base = 'https://marburg.com/wp-json/wc/store/v1'
+  const R = 'https://pub-x.r2.dev'
+  const article = (id, code) => ({ id, name: `${code} &#8211; Cashmere`, sku: `EN-${code}`, permalink: `https://marburg.com/en/search/${code}-cashmere/`,
+    images: [{ src: `${R}/${code}_001_scan.jpg` }, { src: `${R}/${code}_001_imageroom.jpg` }], attributes: [] })
+  const sample = { id: 9, name: '36598 &#8211; Cashmere BB Sample', sku: 'S', permalink: 'https://marburg.com/en/search/36598-cashmere-bb-sample/', images: [] }
+  pages[`${base}/products/attributes?lang=en`] = { type: 'application/json', body: JSON.stringify([{ id: 7, name: 'Collection', taxonomy: 'pa_kollektion_en' }]) }
+  pages[`${base}/products/attributes/7/terms?lang=en&per_page=100&page=1`] = { type: 'application/json', body: JSON.stringify([{ id: 42, name: 'Bombay', slug: 'bombay' }]) }
+  pages[`${base}/products?lang=en&per_page=100&page=1&attributes%5B0%5D%5Battribute%5D=pa_kollektion_en&attributes%5B0%5D%5Bterm_id%5D=42`] = {
+    type: 'application/json', body: JSON.stringify([article(1, '36599'), article(2, '36598'), sample]),
+  }
+  const list = await ADAPTERS.wcStore.collection(BRANDS.marburg, 'Bombay')
+  assert.deepEqual(list.products.map((p) => [p.name, p.collection]), [['Cashmere', 'Bombay']])
+
+  pages[`${base}/products?lang=en&slug=36599-cashmere`] = { type: 'application/json', body: JSON.stringify([article(1, '36599')]) }
+  pages[`${base}/products?lang=en&search=Cashmere&per_page=100`] = { type: 'application/json', body: JSON.stringify([article(1, '36599'), article(2, '36598'), sample]) }
+  const product = await ADAPTERS.wcStore.product(BRANDS.marburg, list.products[0].url, 'Bombay')
+  assert.equal(product.name, 'Cashmere')
+  assert.equal(product.reference, '36599')
+  assert.deepEqual(product.colors, [{ name: '36598', image: `${R}/36598_001_scan.jpg` }, { name: '36599', image: `${R}/36599_001_scan.jpg` }])
+  assert.deepEqual(product.images, [`${R}/36599_001_scan.jpg`])
+})
+
+test('Lizzo: one design named without its colour number, colours named by number', () => {
+  const html = `<html><body><h1>LOGGIA 01</h1>
+  <img src="https://b2b.lizzo.net/img/Collections/LIZZO/TELAS%20JPG/LOGGIA/LOGGIA-01.jpg">
+  <a href="/articulo/loggia/02/SKU-206720"><img src="https://b2b.lizzo.net/img/Collections/LIZZO/TELAS%20JPG/LOGGIA/LOGGIA-02.jpg"></a>
+  <a href="/articulo/loggia/03/SKU-206721"><img src="https://b2b.lizzo.net/img/Collections/LIZZO/TELAS%20JPG/LOGGIA/LOGGIA-03.jpg"></a>
+  </body></html>`
+  const product = extractProduct(html, 'https://www.lizzo.net/articulo/loggia/01/SKU-206719', BRANDS.lizzo)
+  assert.equal(product.name, 'LOGGIA')
+  assert.deepEqual(product.colors.map((c) => c.name), ['01', '02', '03'])
+  assert.equal(product.images.length, 1)
 })

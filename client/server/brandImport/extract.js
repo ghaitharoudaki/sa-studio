@@ -224,6 +224,22 @@ export const productPattern = (brand, slug = '') => new RegExp(
 
 export const variantKey = (brand, url) => (brand.variantSuffix ? url.replace(brand.variantSuffix, '') : url)
 
+// The colour part of a colour page's link: "/loggia/02/SKU-206720" gives "02",
+// "/elba-03" gives "03".
+export const variantCode = (brand, url) => {
+  if (!brand.variantSuffix) return ''
+  const suffix = url.slice(variantKey(brand, url).length)
+  return suffix.split(/[/-]/).filter(Boolean)[0]?.replace(/\.html?$/i, '') || ''
+}
+
+// A sibling colour's label: the link's own words when they say more than a
+// code (SKU-206720), otherwise the colour part of its link.
+const variantLabel = (brand, url, linkName, designName) => {
+  const words = clean(linkName || '')
+  if (words && !/^SKU-?\d+$/i.test(words) && words.toLowerCase() !== String(designName || '').toLowerCase()) return words
+  return variantCode(brand, url) || clean(url.split('/').filter(Boolean).pop())
+}
+
 const titleCase = (s = '') => s.replace(/[-_]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
 
 const nameFromUrl = (url) => {
@@ -437,7 +453,8 @@ export function extractProduct(html, pageUrl, brand, { collectionHint = '' } = {
   const lines = pageLines(root)
   const specs = specsFromLines(lines)
 
-  const h1 = clean(root.querySelector('h1')?.text || '')
+  // Some sites (Jannelli&Volpi) put an empty hero h1 before the product's own.
+  const h1 = root.querySelectorAll('h1').map((el) => clean(el.text)).find(Boolean) || ''
   const name = clean(firstText(ld?.name) || h1 || stripSiteName(meta(root, 'og:title') || clean(root.querySelector('title')?.text || ''), brand) || nameFromUrl(pageUrl))
 
   let reference = clean(firstText(ld?.sku) || firstText(ld?.mpn) || specs.Reference || '')
@@ -474,19 +491,25 @@ export function extractProduct(html, pageUrl, brand, { collectionHint = '' } = {
     const own = swatches.filter((url) => compact(url.split('/').pop()).includes(design))
     if (own.length) swatches = own
   }
+  // Murals (Jannelli&Volpi): one panel is printed on several sheets, and the
+  // page shows each sheet as if it were a colour. Keep the whole panel only.
+  const isPanel = brand.panelSheets && lines.some((line, i) => /^unit[yà]\b/i.test(line) && /\bpanel/i.test(`${line} ${lines[i + 1] || ''}`))
+  if (isPanel) swatches = swatches.slice(0, 1)
   let images = swatches.slice(0, 10)
 
   // Colours: links to sibling colour pages that carry a picture, or one colour
   // per distinct swatch image for brands that name swatches by colour code.
   let colors = []
   let magento = []
-  if (brand.colorsFromSwatches && swatches.length > 1) {
+  if (brand.colorsFromSwatches && swatches.length > (brand.singleColour ? 0 : 1)) {
     const seenCodes = new Set()
     for (const image of swatches) {
       const code = brand.colorCodePattern ? image.match(brand.colorCodePattern)?.[1] || '' : ''
       if (code && seenCodes.has(code)) continue
       if (code) seenCodes.add(code)
-      const label = code && brand.colorNamesFromText ? colourNameForCode(lines, code) : ''
+      let label = code && brand.colorNamesFromText ? colourNameForCode(lines, code) : ''
+      // "MATIRA_WHITE": the part after the underscore is the colour.
+      if (!label && brand.singleColour && swatches.length === 1 && name.includes('_')) label = niceColourName(name.split('_').pop())
       colors.push({
         name: clean([label, code].filter(Boolean).join(' ')) || image.split('/').pop().replace(/\.[a-z]+$/i, ''),
         code,
@@ -502,9 +525,14 @@ export function extractProduct(html, pageUrl, brand, { collectionHint = '' } = {
     const siblings = collectLinks(root, pageUrl, brand, productPattern(brand, ''))
       .filter((link) => variantKey(brand, link.url) === base && link.image)
     colors = siblings.map((link) => ({
-      name: clean(link.name || link.url.split('/').filter(Boolean).pop()),
+      name: variantLabel(brand, link.url, link.name, name),
       image: link.image,
     }))
+    // The page links to its sibling colours but not to itself: add its own
+    // colour first, with the page's main swatch.
+    if (colors.length && swatches[0] && !colors.some((c) => c.image === swatches[0])) {
+      colors.unshift({ name: variantLabel(brand, pageUrl, '', name), image: swatches[0] })
+    }
   }
   colors = colors.filter((c, i, all) => c.image && all.findIndex((x) => x.image === c.image) === i).slice(0, 40)
 
@@ -522,8 +550,16 @@ export function extractProduct(html, pageUrl, brand, { collectionHint = '' } = {
 
   const category = typeof brand.category === 'function' ? brand.category(pageUrl, lines) : (brand.category || 'Upholstery')
 
+  // "LOGGIA 01" is colour 01 of the design LOGGIA: with its colours listed,
+  // the design keeps its own name.
+  let designName = brand.singleColour ? name.replace(/_/g, ' ') : name
+  if (brand.variantSuffix && colors.length > 1) {
+    const own = variantCode(brand, pageUrl)
+    if (own) designName = designName.replace(new RegExp(`[\\s_-]+${own.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i'), '') || designName
+  }
+
   return {
-    name: name || 'Untitled fabric',
+    name: designName || 'Untitled fabric',
     reference,
     collection,
     categories: [category],
@@ -537,5 +573,6 @@ export function extractProduct(html, pageUrl, brand, { collectionHint = '' } = {
     sourceUrl: pageUrl,
     externalRef: reference || variantKey(brand, pageUrl),
     found: Object.keys(outSpecs),
+    ...(isPanel ? { isPanel: true } : {}),
   }
 }
