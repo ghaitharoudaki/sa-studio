@@ -82,18 +82,18 @@ export default function About() {
               {storyLabel} · <span dir="ltr" style={{ unicodeBidi: 'isolate' }}>Damascus · Est. 2005</span>
             </p>
 
-            {/* SA Studio rendered using Google Sans Flex */}
+            {/* SA Studio set in the site sans */}
             <h1
               style={{
                 color: 'var(--text-primary)',
-                fontFamily: "'Google Sans Flex', 'Google Sans', 'Plus Jakarta Sans', sans-serif",
+                fontFamily: 'var(--font-sans)',
                 fontWeight: 700,
-                letterSpacing: '-0.07em',
+                letterSpacing: '0.02em',
                 lineHeight: 0.95,
               }}
               className="text-6xl sm:text-7xl md:text-8xl lg:text-[7.5rem]"
             >
-              SA S T U D I O
+              SA STUDIO
             </h1>
 
             <div className="mt-4 flex items-center gap-5">
@@ -102,7 +102,7 @@ export default function About() {
                 style={{
                   color: 'var(--burgundy-text)',
                   fontFamily: 'var(--font-display)',
-                  fontStyle: 'italic',
+                  fontWeight: 300,
                   fontSize: 'clamp(2.1rem, 4vw, 4rem)',
                   lineHeight: 1,
                 }}
@@ -177,9 +177,8 @@ export default function About() {
             style={{
               color: 'var(--text-primary)',
               fontFamily: 'var(--font-display)',
-              fontWeight: 400,
-              fontStyle: 'italic',
-              letterSpacing: '-0.03em',
+              fontWeight: 300,
+              letterSpacing: '-0.01em',
               lineHeight: 1,
             }}
             className="text-4xl md:text-6xl"
