@@ -78,6 +78,9 @@
   opacity: 0;
 }
 .nf-digit-fill.is-ready { opacity: 1; }
+/* A hairline edge so a dark fabric still reads on the dark theme, and a pale
+   one on the light theme. */
+.nf-digit-fill { filter: drop-shadow(0 0 0.6px var(--border-strong)); }
 
 /* Browsers that can't clip a background to text keep the solid digits. */
 @supports not ((-webkit-background-clip: text) or (background-clip: text)) {
