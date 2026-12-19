@@ -140,10 +140,15 @@ export function collectImages(root, baseUrl, brand) {
   // og:image goes last: page order follows the brand's own gallery, and
   // og:image is often a room shot picked for social sharing.
   push(meta(root, 'og:image'))
-  // Drop thumbnails only when full-size pictures exist (Texam only has 450 px ones).
+  // Drop a thumbnail only when the same picture is also there in a bigger size
+  // (Texam only has 450 px ones; Arte's packshots only appear as thumbnails).
   const isThumb = (u) => /\/thumbs?\/|_p\.jpe?g$|[-_](thumb|small|xs|84x84)/i.test(u)
-  const full = urls.filter((u) => !isThumb(u))
-  return full.length ? full : urls
+  const baseName = (u) => u.split('?')[0].split('/').pop().toLowerCase()
+    .replace(/\.[a-z]+$/, '')
+    .replace(/[-_](thumb|small|xs|84x84|medium|fullscreen|hero)[a-z0-9-]*$/, '')
+    .replace(/_p$/, '')
+  const fullBases = new Set(urls.filter((u) => !isThumb(u)).map(baseName))
+  return urls.filter((u) => !isThumb(u) || !fullBases.has(baseName(u)))
 }
 
 // Room sets, mood shots and drapes: not a clear view of the material.
@@ -209,6 +214,25 @@ const stripSiteName = (title = '', brand) => {
 
 const firstText = (value) => clean(Array.isArray(value) ? value[0] : (value?.name || value || ''))
 
+// Finds the name printed next to a colour code, e.g. "White Gold 30810", or
+// "White Gold" on one line and "30810" on the next.
+export function colourNameForCode(lines, code) {
+  for (let i = 0; i < lines.length; i += 1) {
+    const line = clean(lines[i])
+    if (line === code) {
+      const prev = clean(lines[i - 1] || '')
+      if (prev && prev.length <= 40 && !/\d{3,}/.test(prev)) return prev
+      continue
+    }
+    const m = line.match(new RegExp(`^(.{1,60}?)\\s*[-–]?\\s*${code}$`))
+    if (m) {
+      const name = clean(m[1].split(/\s[-–]\s/).pop())
+      if (name && !/\d{3,}/.test(name)) return name
+    }
+  }
+  return ''
+}
+
 export function extractProduct(html, pageUrl, brand, { collectionHint = '' } = {}) {
   const root = parse(html)
   const ld = jsonLdProduct(root)
@@ -218,7 +242,7 @@ export function extractProduct(html, pageUrl, brand, { collectionHint = '' } = {
   const h1 = clean(root.querySelector('h1')?.text || '')
   const name = clean(firstText(ld?.name) || h1 || stripSiteName(meta(root, 'og:title') || clean(root.querySelector('title')?.text || ''), brand) || nameFromUrl(pageUrl))
 
-  const reference = clean(firstText(ld?.sku) || firstText(ld?.mpn) || specs.Reference || '')
+  let reference = clean(firstText(ld?.sku) || firstText(ld?.mpn) || specs.Reference || '')
   const collection = clean(specs.Collection || collectionHint || '')
 
   let description = decode(firstText(ld?.description) || '')
@@ -232,17 +256,35 @@ export function extractProduct(html, pageUrl, brand, { collectionHint = '' } = {
     .filter((u) => hostMatches(new URL(u).hostname, brand.imageHosts || brand.hosts))
 
   // Only clear swatch or packshot pictures are kept; room shots are left out.
-  const { swatches, guessed } = pickSwatchImages(allImages, brand)
-  const images = swatches.slice(0, 10)
+  const picked = pickSwatchImages(allImages, brand)
+  const guessed = picked.guessed
+  // Some sites (Arte) serve small resized copies; brand.fullSizeImage turns
+  // them into the original. The resized copy stays as a fallback.
+  const fallbacks = {}
+  const upgrade = (url) => {
+    const full = brand.fullSizeImage ? brand.fullSizeImage(url) : url
+    if (full && full !== url) fallbacks[full] = url
+    return full || url
+  }
+  const swatches = [...new Set(picked.swatches.map(upgrade))]
+  let images = swatches.slice(0, 10)
 
   // Colours: links to sibling colour pages that carry a picture, or one colour
   // per distinct swatch image for brands that name swatches by colour code.
   let colors = []
   if (brand.colorsFromSwatches && swatches.length > 1) {
-    colors = swatches.map((image) => ({
-      name: clean((brand.colorCodePattern && image.match(brand.colorCodePattern)?.[1]) || image.split('/').pop().replace(/\.[a-z]+$/i, '')),
-      image,
-    }))
+    const seenCodes = new Set()
+    for (const image of swatches) {
+      const code = brand.colorCodePattern ? image.match(brand.colorCodePattern)?.[1] || '' : ''
+      if (code && seenCodes.has(code)) continue
+      if (code) seenCodes.add(code)
+      const label = code && brand.colorNamesFromText ? colourNameForCode(lines, code) : ''
+      colors.push({
+        name: clean([label, code].filter(Boolean).join(' ')) || image.split('/').pop().replace(/\.[a-z]+$/i, ''),
+        code,
+        image,
+      })
+    }
   } else if (brand.productLinkPattern && brand.variantSuffix) {
     const base = variantKey(brand, pageUrl)
     const siblings = collectLinks(root, pageUrl, brand, productPattern(brand, ''))
@@ -254,10 +296,16 @@ export function extractProduct(html, pageUrl, brand, { collectionHint = '' } = {
   }
   colors = colors.filter((c, i, all) => c.image && all.findIndex((x) => x.image === c.image) === i).slice(0, 40)
 
+  // One main picture; the other colourways live in the colour list.
+  if (brand.mainImageOnly && colors.length > 1) images = images.slice(0, 1)
+
   const outSpecs = {}
   for (const key of ['Width', 'Height', 'Weight', 'Material', 'Repeat', 'Match', 'Use']) {
     if (specs[key]) outSpecs[key] = specs[key]
   }
+
+  // With no reference on the page, the main colour's code is the reference.
+  if (!reference && colors[0]?.code) reference = colors[0].code
 
   const category = typeof brand.category === 'function' ? brand.category(pageUrl) : (brand.category || 'Upholstery')
 
@@ -271,7 +319,8 @@ export function extractProduct(html, pageUrl, brand, { collectionHint = '' } = {
     images,
     swatch: swatches[0] || '',
     swatchGuessed: guessed,
-    colors,
+    colors: colors.map(({ name: colourName, image }) => ({ name: colourName, image })),
+    imageFallbacks: fallbacks,
     sourceUrl: pageUrl,
     externalRef: reference || variantKey(brand, pageUrl),
     found: Object.keys(outSpecs),

@@ -19,6 +19,9 @@
 //                        site's other product pictures are drapes or rooms).
 // colorsFromSwatches     each distinct swatch image becomes a colour, named
 //                        by colorCodePattern (first capture group).
+// colorNamesFromText     add the colour name printed beside its code.
+// mainImageOnly          keep one main picture; the rest go in the colours.
+// fullSizeImage          turns a resized picture link into the original.
 // category               default category, or a function of the page URL.
 
 const wallpaper = () => 'Wallpaper'
@@ -123,7 +126,12 @@ export const BRANDS = {
     productLinkPattern: /^\/en\/collections\/{slug}\/[^/?#]+\/?$/i,
     swatchPattern: /packshot/i,
     colorsFromSwatches: true,
-    colorCodePattern: /\/(\d{4,6})[_-]/,
+    colorCodePattern: /_(\d{4,6})_Packshot/i,
+    colorNamesFromText: true,
+    mainImageOnly: true,
+    // .../media/<id>/conversions/<name>-thumb-square.jpg is a small copy of
+    // .../media/<id>/<name>.jpg (the full packshot, about 680 x 1020 px).
+    fullSizeImage: (url) => url.replace(/\/conversions\/([^/]+?)-(thumb|medium|fullscreen|hero)[a-z-]*(\.[a-z]+)$/i, '/$1$3'),
     category: wallpaper,
   },
   fine: {

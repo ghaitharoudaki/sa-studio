@@ -5,7 +5,7 @@
 import { test, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
 import { parseRobots, robotsAllows, hostMatches, safeFetch } from './fetcher.js'
-import { extractProduct, specsFromLines, slugify, collectLinks, productPattern, pickSwatchImages } from './extract.js'
+import { extractProduct, specsFromLines, slugify, collectLinks, productPattern, pickSwatchImages, colourNameForCode } from './extract.js'
 import { parse } from 'node-html-parser'
 import { BRANDS } from './brands.js'
 import { ADAPTERS } from './adapters.js'
@@ -63,27 +63,48 @@ test('spec labels in several languages', () => {
   assert.equal(specs.Use, undefined)
 })
 
+const EDGE = 'https://edge.arte-international.com/media'
 const artePage = `<!doctype html><html><head><title>Joie | Arte</title>
-<meta property="og:image" content="https://edge.arte-international.com/media/1/30810_Roomshot_LR.jpg"></head>
+<meta property="og:image" content="${EDGE}/a1/conversions/Embleme_Joie_30810_Roomshot_Web_LR-fullscreen.jpg"></head>
 <body><header><a href="/en">Arte</a></header><main>
 <h1>Joie</h1>
+<img src="${EDGE}/a1/conversions/Embleme_Joie_30810_Roomshot_Web_LR-medium-two-thirds.jpg" alt="Embleme_Joie_30810_Roomshot_Web_LR">
+<img src="${EDGE}/a2/conversions/Embleme_Joie_30811_Roomshot_Web_LR-medium-two-thirds.jpg" alt="Embleme_Joie_30811_Roomshot_Web_LR">
+<img src="${EDGE}/a3/conversions/Embleme_Joie_30810_3_Mood_Web_LR-hero.jpg">
 <table><tr><th>Collection</th><td>Embleme</td></tr><tr><th>Width</th><td>90 cm</td></tr>
 <tr><th>Composition</th><td>Non-woven with textile</td></tr><tr><th>Repeat</th><td>64 cm</td></tr></table>
-<img src="https://edge.arte-international.com/media/2/30810_Packshot_Web_LR.jpg" alt="30810 White Gold">
-<img src="https://edge.arte-international.com/media/3/30811_Packshot_Web_LR.jpg" alt="30811 Black Gold">
+<section><h2>All available colours</h2>
+<div><img src="${EDGE}/p1/conversions/Embleme_Joie_30810_Packshot_Web_LR-thumb-two-thirds.jpg" alt="Vertical"><p>White Gold</p><p>30810</p></div>
+<ul>
+<li><img src="${EDGE}/p2/conversions/Embleme_Joie_30810_Packshot_Web_LR-thumb-square.jpg" alt="fallback image"><p>White Gold</p><p>30810</p></li>
+<li><img src="${EDGE}/p3/conversions/Embleme_Joie_30811_Packshot_Web_LR-thumb-square.jpg" alt="fallback image"><p>Black Gold</p><p>30811</p></li>
+</ul></section>
+<p>Joie – White Gold – 30810 – Black Gold – 30811</p>
 <img src="https://evil.example.com/tracker.jpg">
 <img src="/img/logo.svg">
 </main></body></html>`
 
-test('Arte-style page: specs, packshots first, colours from swatches', () => {
+test('Arte: one full-size main picture, each colour with its name and number', () => {
   const product = extractProduct(artePage, 'https://www.arte-international.com/en/collections/embleme/joie', BRANDS.arte)
   assert.equal(product.name, 'Joie')
   assert.equal(product.collection, 'Embleme')
+  assert.equal(product.reference, '30810')
   assert.deepEqual(product.specs, { Width: '90 cm', Material: 'Non-woven with textile', Repeat: '64 cm' })
-  assert.match(product.images[0], /Packshot/)
-  assert.ok(product.images.every((u) => u.startsWith('https://edge.arte-international.com/')))
-  assert.deepEqual(product.colors.map((c) => c.name), ['30810', '30811'])
+  // Main picture: the full-size packshot, not a room shot or a thumbnail.
+  assert.deepEqual(product.images, [`${EDGE}/p1/Embleme_Joie_30810_Packshot_Web_LR.jpg`])
+  assert.equal(product.imageFallbacks[product.images[0]], `${EDGE}/p1/conversions/Embleme_Joie_30810_Packshot_Web_LR-thumb-two-thirds.jpg`)
+  // One colour per code, named as on the page.
+  assert.deepEqual(product.colors.map((c) => c.name), ['White Gold 30810', 'Black Gold 30811'])
+  assert.equal(product.colors[1].image, `${EDGE}/p3/Embleme_Joie_30811_Packshot_Web_LR.jpg`)
+  assert.equal(product.swatchGuessed, false)
   assert.deepEqual(product.categories, ['Wallpaper'])
+})
+
+test('colour names next to their codes', () => {
+  assert.equal(colourNameForCode(['Onyx', '42560', 'Denim Blue 42561'], '42560'), 'Onyx')
+  assert.equal(colourNameForCode(['Onyx', '42560', 'Denim Blue 42561'], '42561'), 'Denim Blue')
+  assert.equal(colourNameForCode(['Joie – Toffee – 42562'], '42562'), 'Toffee')
+  assert.equal(colourNameForCode(['nothing here'], '42563'), '')
 })
 
 test('JSON-LD product data is used first', () => {
