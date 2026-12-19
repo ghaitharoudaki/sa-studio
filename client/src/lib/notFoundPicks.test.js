@@ -44,3 +44,9 @@ test('never uses borders, which are narrow trims', () => {
     for (const f of pickDigitFabrics(fabrics, seed)) assert.ok(!f.categories.includes('Borders'))
   }
 })
+
+test('prefers wallpaper designs when there are enough', () => {
+  for (const seed of [0, 0.4, 0.8]) {
+    for (const f of pickDigitFabrics(make(30), seed)) assert.ok(f.categories.includes('Wallpaper'))
+  }
+})
