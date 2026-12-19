@@ -331,7 +331,6 @@ const translations = {
     partnerHouses: 'Partner houses',
     housesTitle: "Curated from Europe's leading houses",
     housesBody: 'We bring Damascus fabrics and wallcoverings from houses including {names}, and many more.',
-    housesImageAlt: 'Fabrics and wallcoverings on display at SA Studio',
     // Home block 4: get in touch
     getInTouch: 'Get in touch',
     speakTeam: 'Speak directly with our team',
@@ -727,7 +726,6 @@ const translations = {
     partnerHouses: 'دور شريكة',
     housesTitle: 'مختارات من أعرق الدور الأوروبية',
     housesBody: 'نقدّم في دمشق أقمشة وأوراق جدران من دور منها {names}، والعديد غيرها.',
-    housesImageAlt: 'أقمشة وأوراق جدران معروضة في SA Studio',
     // Home block 4: get in touch
     getInTouch: 'تواصل معنا',
     speakTeam: 'تحدث مباشرة مع فريقنا',

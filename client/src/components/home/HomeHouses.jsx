@@ -5,7 +5,7 @@ import { useSite } from '../../context/SiteContext'
 import { ArrowIcon } from './Icons'
 import { BLOCK_BODY, BLOCK_H2, BLOCK_TEXT, BLOCK_Y, CONTAINER, EYEBROW, UNDERLINE_LINK } from './ui'
 
-// Block 3 (Arte's large image + "Projects" text).
+// Block 3 (Arte's "Projects" text, without a photo: the showroom photos aren't repeated).
 // PARTNER_BRANDS is a selection, so the copy always ends "and many more" and never counts them.
 export default function HomeHouses() {
   const { t, language } = useSite()
@@ -15,20 +15,7 @@ export default function HomeHouses() {
   return (
     <section aria-labelledby="home-houses-title" className={BLOCK_Y}>
       <div className={CONTAINER}>
-        <picture>
-          <source srcSet="/images/about/about-showroom-1.webp" type="image/webp" />
-          <img
-            src="/images/about/about-showroom-1.jpg"
-            alt={t('housesImageAlt')}
-            width="1280"
-            height="960"
-            loading="lazy"
-            decoding="async"
-            className="mx-auto aspect-[4/3] w-full max-w-[960px] object-cover"
-          />
-        </picture>
-
-        <div className={`${BLOCK_TEXT} mt-10`}>
+        <div className={BLOCK_TEXT}>
           <p className={EYEBROW}>{t('partnerHouses')}</p>
           <h2 id="home-houses-title" className={BLOCK_H2}>{t('housesTitle')}</h2>
           <p className={BLOCK_BODY}>
