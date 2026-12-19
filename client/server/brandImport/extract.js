@@ -144,9 +144,11 @@ export function collectImages(root, baseUrl, brand) {
     push(img.getAttribute('data-zoom-image') || img.getAttribute('data-large') || img.getAttribute('data-full') || '')
     push(img.getAttribute('data-src') || img.getAttribute('data-lazy-src') || img.getAttribute('src') || '')
   }
+  // A link to a picture counts only when it wraps one (a gallery zoom link),
+  // never a plain download link like a spec sheet or a room photo.
   for (const a of root.querySelectorAll('a[href]')) {
     const href = a.getAttribute('href') || ''
-    if (/\.(jpe?g|png|webp)(\?|$)/i.test(href)) push(href)
+    if (/\.(jpe?g|png|webp)(\?|$)/i.test(href) && a.querySelector('img') && !/\/(documents?|downloads?)\//i.test(href)) push(href)
   }
   // og:image goes last: page order follows the brand's own gallery, and
   // og:image is often a room shot picked for social sharing.
@@ -159,8 +161,23 @@ export function collectImages(root, baseUrl, brand) {
     .replace(/[-_](thumb|small|xs|84x84|medium|fullscreen|hero)[a-z0-9-]*$/, '')
     .replace(/_p$/, '')
   const fullBases = new Set(urls.filter((u) => !isThumb(u)).map(baseName))
-  return urls.filter((u) => !isThumb(u) || !fullBases.has(baseName(u)))
+  const kept = urls.filter((u) => !isThumb(u) || !fullBases.has(baseName(u)))
+  // The same picture served twice (Magento cache folders, a WebP copy).
+  const seen = new Set()
+  return kept.filter((u) => {
+    const key = imageKey(u)
+    if (seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
 }
+
+export const imageKey = (u = '') => u.split('?')[0].toLowerCase()
+  .replace(/^https?:\/\/[^/]+/, '')
+  .replace(/\/mf_webp\/[a-z]+/, '')
+  .replace(/\/cache\/[0-9a-f]{16,}\//, '/')
+  .replace(/\/(resized|thumbnail|thumbs?)\/[^/]*\//, '/')
+  .replace(/\.(jpe?g|png|webp|avif)$/, '')
 
 // Room sets, mood shots and drapes: not a clear view of the material.
 export const ROOM_SHOT = /room|mood|ambian|ambient|lifestyle|interior|insitu|in-situ|scene|setting|editorial|banner|hero|drape|curtain-shot|sofa|bedroom|living|(^|[/_-])PH_/i
@@ -272,8 +289,36 @@ export function colourNameForCode(lines, code) {
   return ''
 }
 
+// Headings of page sections about other products. Their pictures, names and
+// specs belong to those products, so the importer never reads them.
+export const OTHER_PRODUCTS = /^(other (patterns|designs|products|references|fabrics|wallpapers)\b|.*\bsame collection\b|you (may|might) also (like|love)|related (products?|items|designs)|similar (products|items|designs|fabrics)|recently viewed|complete the look|customers also|more (from|in) (this|the) collection|also in (this|the) collection|discover (also|more)\b)/i
+
+export function stripOtherProducts(root) {
+  for (const heading of root.querySelectorAll('h2,h3,h4,h5')) {
+    if (!heading.parentNode) continue
+    const text = clean(heading.text)
+    if (!text || text.length > 80 || !OTHER_PRODUCTS.test(text)) continue
+    const box = heading.parentNode
+    const tag = (box.tagName || '').toLowerCase()
+    if (!tag || tag === 'main' || tag === 'body' || tag === 'html') {
+      // No wrapper of its own: drop the heading and what follows it.
+      let next = heading.nextElementSibling
+      heading.remove()
+      const isProductTile = (el) => (el.tagName === 'A' || el.querySelector('a,img')) && !el.querySelector('table,dl') && el.tagName !== 'TABLE'
+      while (next && !/^H[1-5]$/.test(next.tagName || '') && isProductTile(next)) {
+        const after = next.nextElementSibling
+        next.remove()
+        next = after
+      }
+    } else {
+      box.remove()
+    }
+  }
+  return root
+}
+
 export function extractProduct(html, pageUrl, brand, { collectionHint = '' } = {}) {
-  const root = parse(html)
+  const root = stripOtherProducts(parse(html))
   const ld = jsonLdProduct(root)
   const lines = pageLines(root)
   const specs = specsFromLines(lines)

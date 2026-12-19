@@ -178,6 +178,42 @@ test('a product page that is gone says so plainly', async () => {
   await assert.rejects(ADAPTERS.html.product(BRANDS.casamance, 'https://www.casamance.com/en/catalog/product/view/id/5204/s/vogue-38320675/'), (error) => error.status === 404 && /no longer exists/.test(error.message))
 })
 
+test("Casamance: only the product's own main picture, never room shots or other designs", async () => {
+  const C = 'https://www.casamance.com'
+  const M = `${C}/media/mf_webp/jpg/media/catalog/product/cache/9b9d0ea42df03bf13ce948e5de1d3634/2/0`
+  pages[`${C}/en/catalog/product/view/id/52895/s/machino-92840210/`] = { body: `<html><head>
+  <meta property="og:image" content="${C}/media/catalog/product/cache/9b9d/2/0/205824.jpg"></head><body><main>
+  <h1>MACHINO</h1><p>Fabrics CASAMANCE</p>
+  <ul><li><p><span>Collection</span> <a href="#">MADÈRE</a></p></li><li><p><span>Reference</span> <span>92840210</span></p></li>
+  <li><p><span>Composition</span> <span>61 % pp ; 39 % pc - solution dyed</span></p></li><li><p><span>Useful width</span> <span>138 cm / 54 Inches</span></p></li></ul>
+  <p>Downloads</p><a href="${C}/media/archi_1_largeur/208556.jpg">One width thumbnail</a><a href="${C}/media/documents/rapport-92840178-jpg_T1.jpg">Report</a>
+  <div><h2>Discover in the same collection</h2>
+  <a href="${C}/en/catalog/product/view/id/1/s/other/"><img src="${C}/media/catalog/product/cache/9b9d/2/0/111111.jpg"></a>
+  <a href="${C}/en/catalog/product/view/id/2/s/stripe/"><img src="${C}/media/catalog/product/cache/9b9d/2/0/222222.jpg"></a></div>
+  </main></body></html>` }
+  pages[`${C}/en/swatches/ajax/media/?product_id=52895`] = { type: 'application/json', body: JSON.stringify({
+    large: `${M}/205825.webp`, isMain: true,
+    gallery: { a: { large: `${M}/205825.webp`, isMain: true }, b: { large: `${M}/205495.webp`, isMain: false } },
+  }) }
+  const product = await ADAPTERS.html.product(BRANDS.casamance, `${C}/en/catalog/product/view/id/52895/s/machino-92840210/`)
+  assert.deepEqual(product.images, [`${M}/205825.webp`])
+  assert.equal(product.swatchGuessed, false)
+  assert.equal(product.reference, '92840210')
+  assert.equal(product.specs.Width, '138 cm / 54 Inches')
+  assert.equal(product.specs.Material, '61 % pp ; 39 % pc - solution dyed')
+})
+
+test("every brand: other products' sections, download links and duplicate copies are left out", () => {
+  const html = `<html><body><main><h1>Velvet One</h1>
+  <a href="https://www.texamhome.com/big/vo-01.jpg"><img src="https://www.texamhome.com/media/vo-01.jpg"></a>
+  <img src="https://www.texamhome.com/media/cache/0123456789abcdef0123/vo-01.jpg">
+  <a href="https://www.texamhome.com/downloads/vo-room.jpg">Room photo</a>
+  <section><h3>You may also like</h3><img src="https://www.texamhome.com/media/other-02.jpg"></section></main></body></html>`
+  const product = extractProduct(html, 'https://www.texamhome.com/en/velvet-one', { ...BRANDS.texam, swatchPattern: /\/media\/|\/big\//i })
+  assert.ok(!product.images.some((u) => /other-02|vo-room/.test(u)), product.images.join(' '))
+  assert.equal(product.images.filter((u) => /vo-01/.test(u) && /\/media\//.test(u)).length, 1)
+})
+
 test('colour names next to their codes', () => {
   assert.equal(colourNameForCode(['Onyx', '42560', 'Denim Blue 42561'], '42560'), 'Onyx')
   assert.equal(colourNameForCode(['Onyx', '42560', 'Denim Blue 42561'], '42561'), 'Denim Blue')
