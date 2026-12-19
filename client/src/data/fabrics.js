@@ -75,7 +75,7 @@ export function validateFabricImage(file) {
   return ''
 }
 
-export function optimizeImageFile(file, { maxDimension = 2400, quality = 0.86 } = {}) {
+export function optimizeImageFile(file, { maxDimension = 2400, quality = 0.86, type = 'image/jpeg' } = {}) {
   if (!file || typeof document === 'undefined' || !file.type.startsWith('image/')) return Promise.resolve(file)
 
   return new Promise((resolve) => {
@@ -89,8 +89,15 @@ export function optimizeImageFile(file, { maxDimension = 2400, quality = 0.86 } 
       canvas.height = Math.max(1, Math.round(image.naturalHeight * scale))
       canvas.getContext('2d')?.drawImage(image, 0, 0, canvas.width, canvas.height)
       canvas.toBlob((blob) => {
-        resolve(blob ? new File([blob], file.name.replace(/\.[^.]+$/, '.jpg'), { type: 'image/jpeg' }) : file)
-      }, 'image/jpeg', quality)
+        if (!blob) return resolve(file)
+        // Some browsers can't encode WebP and quietly hand back PNG: use JPEG then.
+        if (blob.type !== type && type !== 'image/jpeg') {
+          canvas.toBlob((jpeg) => resolve(jpeg ? new File([jpeg], file.name.replace(/\.[^.]+$/, '.jpg'), { type: 'image/jpeg' }) : file), 'image/jpeg', quality)
+          return undefined
+        }
+        const extension = type === 'image/webp' ? '.webp' : '.jpg'
+        return resolve(new File([blob], file.name.replace(/\.[^.]+$/, '') + extension, { type }))
+      }, type, quality)
     }
     image.onerror = () => {
       URL.revokeObjectURL(objectUrl)
@@ -132,6 +139,10 @@ const normalizeFabric = (item) => {
   const specs = Object.fromEntries(
     Object.entries(item?.specs || {}).filter(([key]) => !['Martindale'].includes(key)),
   )
+  const published = item?.published !== false
+  const sourceBrand = String(item?.source_brand || '').trim() || null
+  const sourceUrl = String(item?.source_url || '').trim() || null
+  const externalRef = String(item?.external_ref || '').trim() || null
 
   return {
     id: String(item?.id || makeId(name)),
@@ -146,6 +157,10 @@ const normalizeFabric = (item) => {
     created_at: createdAt,
     featured,
     specs,
+    published,
+    source_brand: sourceBrand,
+    source_url: sourceUrl,
+    external_ref: externalRef,
   }
 }
 
@@ -229,19 +244,39 @@ const ensureAdminSession = async () => {
   return { session, error: null }
 }
 
-const FABRIC_COLUMNS = 'id,name,reference,collection,categories,category,description,image,images,texture,specs,featured,created_at'
+const BASE_FABRIC_COLUMNS = 'id,name,reference,collection,categories,category,description,image,images,texture,specs,featured,created_at'
+const FABRIC_COLUMNS = `${BASE_FABRIC_COLUMNS},published,source_brand,source_url,external_ref`
+const IMPORT_COLUMNS = ['published', 'source_brand', 'source_url', 'external_ref']
+
+// Until the 20261219_fabric_import_drafts migration is applied, the import
+// columns don't exist. Postgres then answers 42703 (undefined column), and the
+// site falls back to the old columns so the catalogue keeps working.
+const isMissingColumn = (error) => error?.code === '42703' || /column .* does not exist/i.test(error?.message || '')
+let importColumnsMissing = false
+
+async function selectFabrics(build) {
+  if (!importColumnsMissing) {
+    const result = await build(FABRIC_COLUMNS, true)
+    if (!isMissingColumn(result.error)) return result
+    importColumnsMissing = true
+  }
+  return build(BASE_FABRIC_COLUMNS, false)
+}
 
 // throwOnError lets the public site show an error state with "Try again"
 // instead of an empty catalogue; the admin keeps the old behaviour.
-export async function fetchFabrics({ throwOnError = false } = {}) {
+// includeDrafts is for the admin page; the public site only shows published
+// fabrics (the database enforces this for visitors too).
+export async function fetchFabrics({ throwOnError = false, includeDrafts = false } = {}) {
   if (!supabase) {
     return readFallback()
   }
 
-  const { data, error } = await supabase
-    .from('fabrics')
-    .select(FABRIC_COLUMNS)
-    .order('created_at', { ascending: false })
+  const { data, error } = await selectFabrics((columns, hasImportColumns) => {
+    let query = supabase.from('fabrics').select(columns)
+    if (hasImportColumns && !includeDrafts) query = query.eq('published', true)
+    return query.order('created_at', { ascending: false })
+  })
 
   if (error) {
     console.error('Supabase fabrics fetch error:', error)
@@ -257,11 +292,11 @@ export async function fetchFabrics({ throwOnError = false } = {}) {
 // whole catalogue has loaded.
 export async function fetchFabricById(fabricId) {
   if (!supabase || !fabricId) return null
-  const { data, error } = await supabase
+  const { data, error } = await selectFabrics((columns) => supabase
     .from('fabrics')
-    .select(FABRIC_COLUMNS)
+    .select(columns)
     .eq('id', fabricId)
-    .maybeSingle()
+    .maybeSingle())
 
   if (error || !data) {
     if (error) console.error('Supabase fabric fetch error:', error)
@@ -314,6 +349,11 @@ export async function saveFabricColors(fabricId, colors) {
 export async function createFabric(formData) {
   const payload = normalizeFabric({ ...formData, id: makeId(formData?.name) })
   const { created_at: _createdAt, ...insertPayload } = payload
+  // Import fields go to the database only when the importer sets them, so the
+  // normal Add form keeps working before the import migration is applied.
+  for (const key of IMPORT_COLUMNS) {
+    if (formData?.[key] === undefined) delete insertPayload[key]
+  }
 
   if (!supabase) {
     const current = readFallback()
@@ -485,6 +525,46 @@ export async function deleteFabric(id) {
   writeFallback(next)
 
   return { error: null }
+}
+
+// Publish or hide fabrics (imported fabrics arrive hidden).
+export async function setFabricsPublished(ids, published) {
+  const fabricIds = [...new Set(ids.map((id) => String(id).trim()).filter(Boolean))]
+  if (!fabricIds.length || !supabase) return { data: [], error: null }
+
+  const { error: sessionError } = await ensureAdminSession()
+  if (sessionError) return { data: null, error: sessionError }
+
+  const { data, error } = await supabase
+    .from('fabrics')
+    .update({ published: published === true })
+    .in('id', fabricIds)
+    .select()
+
+  if (error) {
+    console.error('Supabase publish update error:', error)
+    return { data: null, error: isMissingColumn(error) ? new Error('Run the fabric import migration in Supabase first.') : error }
+  }
+  return { data: (data || []).map(normalizeFabric), error: null }
+}
+
+// Which of these brand page links were already imported, as link -> fabric id.
+export async function findImportedFabrics(sourceUrls = []) {
+  const urls = [...new Set(sourceUrls.filter(Boolean))]
+  if (!urls.length || !supabase) return new Map()
+  const found = new Map()
+  for (let i = 0; i < urls.length; i += 100) {
+    const { data, error } = await supabase
+      .from('fabrics')
+      .select('id,source_url')
+      .in('source_url', urls.slice(i, i + 100))
+    if (error) {
+      if (isMissingColumn(error)) throw new Error('Run the fabric import migration in Supabase first.')
+      throw error
+    }
+    for (const row of data || []) found.set(row.source_url, row.id)
+  }
+  return found
 }
 
 export const categories = ['All']

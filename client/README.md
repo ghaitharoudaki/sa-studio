@@ -30,6 +30,23 @@ VITE_SUPABASE_ANON_KEY=<the publishable anon key from Supabase Project Settings 
 
 Vite embeds `VITE_*` variables during the build, so changing them in Vercel requires a new deployment. The app includes the public project configuration as a fallback for this project, but setting the variables explicitly is recommended when changing Supabase projects.
 
+## Brand importer
+
+Admin > **Import from brand site** reads a brand's collection from its official
+site and saves each product as a hidden draft, with its pictures copied into
+Supabase Storage as WebP. Check the drafts in the Fabrics list (**Drafts**
+filter), fix anything that's off, then **Publish**.
+
+- Brand settings live in `server/brandImport/brands.js`. A new brand is a new
+  entry there: its hosts, collection page addresses and link patterns.
+- The reading runs in the Vercel function `api/brand-import.js`, so it works
+  from any device. Only signed-in admins can call it, it only fetches the hosts
+  listed for each brand, and it obeys each site's robots.txt.
+- Before first use, run `supabase/migrations/20261219_fabric_import_drafts.sql`
+  in the Supabase SQL editor. It adds the draft flag and the source fields, and
+  limits visitors to published fabrics.
+- `npm test` checks the reading logic against sample pages.
+
 ## SEO
 
 - Page titles and descriptions live in `src/seo/siteMeta.js`. The `<SEO>` component and the build step both read from it.

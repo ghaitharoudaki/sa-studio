@@ -1,0 +1,222 @@
+// One entry per brand site. Adding a brand means adding an entry here, not new
+// code. Every host the importer may fetch from must be listed, because the
+// server refuses any other address.
+//
+// listing.urlTemplates   collection page addresses to try for a typed name.
+//                        {slug} is the name in lower case with dashes,
+//                        {query} is the name exactly as typed (URL-encoded).
+// listing.sitemaps       sitemap files whose product links are filtered by
+//                        the collection name, for sites whose collection
+//                        pages are built by JavaScript.
+// listing.pageParam      query parameter for "next page" on long listings.
+// productLinkPattern     which links on a collection page are products.
+//                        {slug} is replaced by the collection slug.
+// variantSuffix          strips the colour part from a product link so that
+//                        one fabric is made per design, not per colour.
+// swatchPattern          image file names that are a flat swatch or packshot.
+// colorsFromSwatches     each distinct swatch image becomes a colour, named
+//                        by colorCodePattern (first capture group).
+// category               default category, or a function of the page URL.
+
+const wallpaper = () => 'Wallpaper'
+const upholstery = () => 'Upholstery'
+
+const byPath = (rules, fallback) => (url = '') => {
+  const path = (() => { try { return new URL(url).pathname.toLowerCase() } catch { return '' } })()
+  for (const [pattern, category] of rules) if (pattern.test(path)) return category
+  return fallback
+}
+
+const JV_HOSTS = ['jannellievolpi.it', 'www.jannellievolpi.it']
+const JV_IMAGES = ['content.disignum.it']
+
+export const BRANDS = {
+  marburg: {
+    name: 'Marburg',
+    site: 'https://marburg.com',
+    hosts: ['marburg.com', 'www.marburg.com'],
+    imageHosts: ['marburg.com', '*.r2.dev'],
+    adapter: 'wcStore',
+    language: 'en',
+    swatchPattern: /_scan/i,
+    category: wallpaper,
+  },
+  lizzo: {
+    name: 'Lizzo',
+    site: 'https://www.lizzo.net',
+    hosts: ['www.lizzo.net', 'lizzo.net'],
+    imageHosts: ['b2b.lizzo.net', 'www.lizzo.net'],
+    adapter: 'html',
+    listing: { urlTemplates: ['/en/collections/{slug}/', '/colecciones/{slug}/'] },
+    productLinkPattern: /\/articulo\/[^/]+\/[^/]+\/SKU-\d+/i,
+    variantSuffix: /\/[^/]+\/SKU-\d+\/?$/i,
+    swatchPattern: /TELAS/i,
+    category: byPath([[/wallpaper|papel|papier/, 'Wallpaper']], 'Upholstery'),
+  },
+  texam: {
+    name: 'Texam Home',
+    site: 'https://texamhome.com',
+    hosts: ['texamhome.com', 'www.texamhome.com'],
+    imageHosts: ['texamhome.com', 'www.texamhome.com'],
+    adapter: 'html',
+    listing: { urlTemplates: ['/en/{slug}'] },
+    productLinkPattern: /^\/en\/[a-z]{1,4}\d{2,6}\/?$/i,
+    swatchPattern: /\.(jpe?g|png|webp)$/i,
+    category: wallpaper,
+  },
+  degrape: {
+    name: 'Degrape',
+    site: 'https://www.degrape.com',
+    hosts: ['www.degrape.com', 'degrape.com'],
+    imageHosts: ['cdn.kommerz.io', 'www.degrape.com', 'degrape.com'],
+    adapter: 'html',
+    listing: { sitemaps: ['/sitemaps/products-1.xml', '/sitemaps/products-2.xml', '/sitemaps/products-3.xml'] },
+    productLinkPattern: /^\/[a-z0-9-]+-\d{2}\/?$/i,
+    variantSuffix: /-\d{2}\/?$/,
+    category: byPath([[/tul|perde/, 'Curtains'], [/duvar/, 'Wallpaper']], 'Upholstery'),
+  },
+  agena: {
+    name: 'Agena',
+    site: 'https://www.agenagroup.it',
+    hosts: ['www.agenagroup.it', 'agenagroup.it'],
+    imageHosts: ['www.agenagroup.it', 'agenagroup.it'],
+    adapter: 'html',
+    listing: { urlTemplates: ['/catalogo/?search={query}'] },
+    productLinkPattern: /^\/(cartedaparati|tessutiarredamento|tappeti)\/[^/?#]+$/i,
+    swatchPattern: /\/images\/articoli\//i,
+    category: byPath([[/cartedaparati/, 'Wallpaper']], 'Upholstery'),
+  },
+  zoffany: {
+    name: 'Zoffany',
+    site: 'https://www.zoffany.design',
+    hosts: ['www.zoffany.design', 'zoffany.design'],
+    imageHosts: ['www.zoffany.design', 'trade.sandersondesigngroup.com'],
+    adapter: 'html',
+    listing: { urlTemplates: ['/fabric/collection/{slug}', '/wallpaper/collection/{slug}'], pageParam: 'p' },
+    productLinkPattern: /^\/(fabric|wallpaper|made-to-measure-roman-blinds)\/[a-z0-9-]+-zo[fw]\d{3,}(-\d+)?\/?$/i,
+    swatchPattern: /\/catalog\/product\//i,
+    category: byPath([[/^\/wallpaper/, 'Wallpaper']], 'Upholstery'),
+  },
+  harlequin: {
+    name: 'Harlequin',
+    site: 'https://www.harlequin.design',
+    hosts: ['www.harlequin.design', 'harlequin.design'],
+    imageHosts: ['www.harlequin.design', 'trade.sandersondesigngroup.com'],
+    adapter: 'html',
+    listing: { urlTemplates: ['/fabric/collection/{slug}', '/wallpaper/collection/{slug}'], pageParam: 'p' },
+    productLinkPattern: /^\/(fabric|wallpaper|made-to-measure-roman-blinds)\/[a-z0-9-]+-ha[fw]\d{3,}(-\d+)?\/?$/i,
+    swatchPattern: /\/catalog\/product\//i,
+    category: byPath([[/^\/wallpaper/, 'Wallpaper']], 'Upholstery'),
+  },
+  arte: {
+    name: 'Arte',
+    site: 'https://www.arte-international.com',
+    hosts: ['www.arte-international.com', 'arte-international.com'],
+    imageHosts: ['edge.arte-international.com', 'www.arte-international.com'],
+    adapter: 'html',
+    listing: { urlTemplates: ['/en/collections/{slug}'], pageParam: 'page' },
+    productLinkPattern: /^\/en\/collections\/{slug}\/[^/?#]+\/?$/i,
+    swatchPattern: /packshot/i,
+    colorsFromSwatches: true,
+    colorCodePattern: /\/(\d{4,6})[_-]/,
+    category: wallpaper,
+  },
+  fine: {
+    name: 'Fine (fine.at)',
+    site: 'https://www.fine.at',
+    hosts: ['www.fine.at', 'fine.at'],
+    imageHosts: ['www.fine.at', 'fine.at'],
+    adapter: 'html',
+    listing: { urlTemplates: ['/en/{slug}.html', '/de/{slug}.html'] },
+    productLinkPattern: /\/kollektion\/[^/]+\/[^/]+\.html$/i,
+    variantSuffix: /-\d+\.html$/i,
+    swatchPattern: /\/media\/produkte\//i,
+    category: upholstery,
+  },
+  jannellivolpi: {
+    name: 'Jannelli&Volpi',
+    site: 'https://jannellievolpi.it',
+    hosts: JV_HOSTS,
+    imageHosts: JV_IMAGES,
+    adapter: 'html',
+    listing: null,
+    note: 'Collection pages on this site are built by JavaScript. Paste product page links instead.',
+    productLinkPattern: /\/dettaglio-disegno\//i,
+    swatchPattern: /SCAN_/i,
+    colorsFromSwatches: true,
+    colorCodePattern: /SCAN_([A-Z0-9]+)\./i,
+    category: byPath([[/disegni_f|tessut|fabric/, 'Upholstery']], 'Wallpaper'),
+  },
+  code: {
+    name: 'CO.DE',
+    site: 'https://www.codewall.it',
+    hosts: ['www.codewall.it', 'codewall.it'],
+    imageHosts: [...JV_IMAGES, 'www.codewall.it'],
+    adapter: 'html',
+    listing: null,
+    note: 'Paste a design page link. Its sibling designs in the same collection are listed too.',
+    productLinkPattern: /\/dettaglio-(disegno|parato)\//i,
+    swatchPattern: /FILE_/i,
+    colorsFromSwatches: true,
+    colorCodePattern: /FILE_([A-Z0-9]+)\./i,
+    category: wallpaper,
+  },
+  armanicasawall: {
+    name: 'Armani Casa wallcoverings',
+    site: 'https://www.armanicasa-wallcoverings.com',
+    hosts: ['www.armanicasa-wallcoverings.com', 'armanicasa-wallcoverings.com', ...JV_HOSTS],
+    imageHosts: JV_IMAGES,
+    adapter: 'html',
+    listing: null,
+    note: 'Made by Jannelli&Volpi. Paste product page links.',
+    productLinkPattern: /\/dettaglio-disegno\//i,
+    swatchPattern: /SCAN_/i,
+    colorsFromSwatches: true,
+    colorCodePattern: /SCAN_([A-Z0-9]+)\./i,
+    category: wallpaper,
+  },
+  rubelli: {
+    name: 'Armani Casa textiles (Rubelli)',
+    site: 'https://www.rubelli.com',
+    hosts: ['www.rubelli.com', 'rubelli.com'],
+    imageHosts: ['cdn.rubelli.com'],
+    adapter: 'html',
+    listing: null,
+    note: 'Rubelli asks bots not to read its collection filters. Paste product page links.',
+    productLinkPattern: /^\/en\/[a-z0-9-]+-[a-z]{1,3}\d{3,}\/?$/i,
+    swatchPattern: /cdn\.rubelli\.com/i,
+    category: upholstery,
+  },
+  casamance: {
+    name: 'Casamance',
+    site: 'https://www.casamance.com',
+    hosts: ['www.casamance.com', 'casamance.com'],
+    imageHosts: ['www.casamance.com', 'casamance.com'],
+    adapter: 'html',
+    listing: {},
+    note: 'Paste a collection page link (casamance.com/en/collections/single/view/id/…) or product links.',
+    productLinkPattern: /\/catalog\/product\/view\/id\/\d+/i,
+    category: byPath([[/papier|wallpaper|wallcovering/, 'Wallpaper']], 'Upholstery'),
+  },
+  robertocavalli: {
+    name: 'Roberto Cavalli Home wallpaper',
+    site: 'https://robertocavalli.emilianaparati.com',
+    hosts: ['robertocavalli.emilianaparati.com'],
+    imageHosts: ['robertocavalli.emilianaparati.com'],
+    adapter: 'imageList',
+    listing: {},
+    note: 'Paste a collection page link (collezione.asp?ID=…). The site lists codes and pictures only, so specs stay empty.',
+    imageLinkPattern: /\/parati\/[^/]+\.jpe?g$/i,
+    category: wallpaper,
+  },
+}
+
+export const getBrand = (id) => (Object.hasOwn(BRANDS, id) ? BRANDS[id] : null)
+
+export const publicBrandList = () => Object.entries(BRANDS).map(([id, brand]) => ({
+  id,
+  name: brand.name,
+  site: brand.site,
+  canSearchByName: Boolean(brand.adapter === 'wcStore' || brand.listing?.urlTemplates?.length || brand.listing?.sitemaps?.length),
+  note: brand.note || '',
+}))
