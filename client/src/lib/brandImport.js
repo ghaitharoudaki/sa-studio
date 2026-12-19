@@ -55,9 +55,11 @@ async function fetchImageBlob(brand, url) {
 export async function previewProduct(brand, url, collection) {
   const product = await readProduct(brand, url, collection)
   let imageUrl = ''
-  if (product.swatch || product.images?.[0]) {
+  const first = product.swatch || product.images?.[0]
+  for (const url of [first, product.imageFallbacks?.[first]].filter(Boolean)) {
     try {
-      imageUrl = URL.createObjectURL(await fetchImageBlob(brand, product.swatch || product.images[0]))
+      imageUrl = URL.createObjectURL(await fetchImageBlob(brand, url))
+      break
     } catch {
       imageUrl = ''
     }
@@ -76,8 +78,15 @@ async function fetchImageFile(brand, url, maxDimension) {
   return webp
 }
 
-async function copyImage(brand, url, maxDimension) {
-  const file = await fetchImageFile(brand, url, maxDimension)
+// Tries the full-size picture first, then the brand's resized copy.
+async function copyImage(brand, url, maxDimension, fallbacks = {}) {
+  let file
+  try {
+    file = await fetchImageFile(brand, url, maxDimension)
+  } catch (error) {
+    if (!fallbacks[url]) throw error
+    file = await fetchImageFile(brand, fallbacks[url], maxDimension)
+  }
   const { data, error } = await uploadFabricImage(file)
   if (error) throw error
   return data
@@ -95,7 +104,7 @@ export async function importProduct(brand, link, { collection = '', category = '
   const images = []
   for (const url of (product.images || []).slice(0, MAX_MAIN_IMAGES)) {
     try {
-      images.push(await copyImage(brand, url, 2400))
+      images.push(await copyImage(brand, url, 2400, product.imageFallbacks))
     } catch (error) {
       warnings.push(`Picture skipped: ${error.message}`)
     }
@@ -104,7 +113,7 @@ export async function importProduct(brand, link, { collection = '', category = '
   const colors = []
   for (const color of (product.colors || []).slice(0, MAX_COLOURS)) {
     try {
-      colors.push({ color_name: color.name || `Colour ${colors.length + 1}`, image: await copyImage(brand, color.image, 1600) })
+      colors.push({ color_name: color.name || `Colour ${colors.length + 1}`, image: await copyImage(brand, color.image, 1600, product.imageFallbacks) })
     } catch (error) {
       warnings.push(`Colour ${color.name || ''} skipped: ${error.message}`)
     }
