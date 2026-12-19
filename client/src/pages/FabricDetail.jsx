@@ -280,10 +280,21 @@ export default function FabricDetail() {
     ? d('otherDesigns')
     : `${t('moreInCollection')} ${fabric.categories?.map(categoryLabel).join(' / ') || ''}`.trim()
 
-  // The swatches: the colourways when the catalogue has them, otherwise the
-  // fabric's own photos, so every design gets the same block.
-  const swatches = colors.length
-    ? colors.filter((color) => color.image).map((color) => ({
+  // The swatches: the fabric's own photos that aren't a colourway (its main
+  // colour), then the colourways, so every view can be picked again.
+  const colourImages = new Set(colors.map((color) => color.image).filter(Boolean))
+  const ownViews = imageUrls.filter((image) => !colourImages.has(image))
+  const swatches = [
+    ...ownViews.map((image, index) => ({
+      key: `view-${image}`,
+      image,
+      name: fabric.name,
+      code: fabric.reference || '',
+      active: !selectedColor && image === displayedImage,
+      colour: null,
+      label: ownViews.length > 1 ? df('showView', { name: fabric.name, n: index + 1 }) : df('showColour', { color: fabric.name }),
+    })),
+    ...colors.filter((color) => color.image).map((color) => ({
       key: `colour-${color.id}`,
       image: color.image,
       name: color.color_name,
@@ -291,16 +302,8 @@ export default function FabricDetail() {
       active: selectedColor?.id === color.id,
       colour: color,
       label: df('showColour', { color: color.color_name }),
-    }))
-    : imageUrls.map((image, index) => ({
-      key: `view-${image}`,
-      image,
-      name: fabric.name,
-      code: fabric.reference || '',
-      active: image === displayedImage,
-      colour: null,
-      label: imageUrls.length > 1 ? df('showView', { name: fabric.name, n: index + 1 }) : fabric.name,
-    }))
+    })),
+  ]
   const swatchHeading = colors.length ? d('allColours') : d('allViews')
   const viewName = selectedColor?.color_name || fabric.name
   const viewDetail = selectedColor ? fabric.name : (fabric.reference || '')
