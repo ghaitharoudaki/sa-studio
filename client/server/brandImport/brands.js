@@ -124,9 +124,11 @@ export const BRANDS = {
     adapter: 'html',
     listing: { urlTemplates: ['/en/collections/{slug}'], pageParam: 'page' },
     productLinkPattern: /^\/en\/collections\/{slug}\/[^/?#]+\/?$/i,
-    swatchPattern: /packshot/i,
+    // Colour pictures are called Packshot in some collections and Flatshot in
+    // others (Sculptura: Sculptura_Shards_42501_Flatshot_Print_HR.jpg).
+    swatchPattern: /_(packshot|flatshot)_/i,
     colorsFromSwatches: true,
-    colorCodePattern: /_(\d{4,6})_Packshot/i,
+    colorCodePattern: /_(\d{4,6})_(?:Packshot|Flatshot)_/i,
     colorNamesFromText: true,
     mainImageOnly: true,
     // .../media/<id>/conversions/<name>-thumb-square.jpg is a small copy of
