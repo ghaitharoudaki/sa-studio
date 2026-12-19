@@ -130,6 +130,7 @@ export const BRANDS = {
     colorsFromSwatches: true,
     colorCodePattern: /_(\d{4,6})_(?:Packshot|Flatshot)_/i,
     colorNamesFromText: true,
+    swatchesNameDesign: true,
     mainImageOnly: true,
     // .../media/<id>/conversions/<name>-thumb-square.jpg is a small copy of
     // .../media/<id>/<name>.jpg (the full packshot, about 680 x 1020 px).

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useSite } from '../context/SiteContext'
 import { fill, getCategoryTranslationKey } from '../lib/i18nHelpers'
-import { findProducts, importProduct, listBrands, previewProduct } from '../lib/brandImport'
+import { findProducts, importProduct, listBrands, mapLimit, previewProduct } from '../lib/brandImport'
 import { findImportedFabrics } from '../data/fabrics'
 
 const CATEGORY_OPTIONS = ['', 'Upholstery', 'Curtains', 'Wallpaper', 'Borders', 'Outdoor Upholstery']
@@ -10,6 +10,8 @@ const labelClass = 'block text-[11px] tracking-[0.15em] uppercase text-charcoal-
 
 const isUrl = (line) => /^https?:\/\//i.test(line)
 const PREVIEW_WORKERS = 3
+const FIND_WORKERS = 3
+const IMPORT_WORKERS = 2
 
 export default function BrandImporter({ onImported }) {
   const { t } = useSite()
@@ -89,24 +91,27 @@ export default function BrandImporter({ onImported }) {
       const found = []
       const errors = []
       const names = lines.filter((line) => !isUrl(line))
-      for (const line of lines) {
-        try {
-          const result = await findProducts(brandId, line)
-          for (const product of result.products || []) {
-            if (found.some((row) => row.url === product.url)) continue
-            found.push({
-              url: product.url,
-              name: product.name || '',
-              collection: product.collection || (isUrl(line) ? '' : line),
-              selected: !product.sibling,
-              state: 'ready',
-              message: '',
-            })
-          }
-        } catch (err) {
+      // Look up every line at once (a few at a time), then merge in order.
+      const results = await mapLimit(lines, FIND_WORKERS, (line) => findProducts(brandId, line)
+        .then((result) => ({ result }), (err) => ({ err })))
+      lines.forEach((line, index) => {
+        const { result, err } = results[index]
+        if (err) {
           errors.push(`${line}: ${err.message}`)
+          return
         }
-      }
+        for (const product of result.products || []) {
+          if (found.some((row) => row.url === product.url)) continue
+          found.push({
+            url: product.url,
+            name: product.name || '',
+            collection: product.collection || (isUrl(line) ? '' : line),
+            selected: !product.sibling,
+            state: 'ready',
+            message: '',
+          })
+        }
+      })
       const already = await findImportedFabrics(found.map((row) => row.url)).catch((err) => {
         errors.push(err.message)
         return new Map()
@@ -131,10 +136,12 @@ export default function BrandImporter({ onImported }) {
     setSummary(null)
     let saved = 0
     let failed = 0
+    let done = 0
     const queue = [...selectedRows]
-    for (let i = 0; i < queue.length; i += 1) {
-      if (stopRef.current) break
-      const row = queue[i]
+    // Two products at a time: each one already copies its pictures in
+    // parallel, and brand sites shouldn't get more than a few requests at once.
+    await mapLimit(queue, IMPORT_WORKERS, async (row) => {
+      if (stopRef.current) return
       try {
         const { warnings } = await importProduct(brandId, row.url, {
           collection: row.collection || collectionName,
@@ -151,8 +158,9 @@ export default function BrandImporter({ onImported }) {
         failed += 1
         updateRow(row.url, { state: 'error', message: `${t('importFailed')}: ${err.message}` })
       }
-      setSummary({ done: i + 1, total: queue.length, saved, failed, finished: false })
-    }
+      done += 1
+      setSummary({ done, total: queue.length, saved, failed, finished: false })
+    })
     setSummary((current) => ({ ...(current || { saved, failed }), saved, failed, finished: true }))
     setRunning(false)
     if (saved) onImported?.({ showDrafts: false })
