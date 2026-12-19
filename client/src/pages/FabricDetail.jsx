@@ -353,7 +353,7 @@ export default function FabricDetail() {
         {fabric.reference && (
           <p className="fd-ref">{t('refLabel')}: <span dir="ltr">{fabric.reference}</span></p>
         )}
-        {description && <p className="fd-desc" dir="auto">{description}</p>}
+        {description && <p className="fd-desc">{description}</p>}
 
         <div className="fd-actions">
           <a href={quoteHref} target="_blank" rel="noreferrer" className="fabric-quote-button fd-quote">

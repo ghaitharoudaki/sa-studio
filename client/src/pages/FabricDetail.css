@@ -307,7 +307,7 @@
   line-height: 1.4;
   overflow-wrap: anywhere;
 }
-:root[dir='rtl'] .fd-spec-row dd { font-weight: 400; }
+:root[dir='rtl'] .fd-spec-row dd { font-weight: 400; text-align: right; }
 .fd-usage { display: flex; flex-direction: column; gap: 8px; }
 .fd-usage li { display: inline-flex; align-items: center; gap: 10px; }
 .fd-usage svg { flex: none; width: 28px; height: 28px; }
