@@ -22,7 +22,7 @@ export default async function handler(req, res) {
     const hits = []
     const word = new RegExp(String(req.query.word || 'colou?rway|colou?rs?\\b|colori|variant'), 'gi')
     let m
-    while ((m = word.exec(html)) && hits.length < Number(req.query.hits || 15)) hits.push(html.slice(Math.max(0, m.index - 300), m.index + 500))
+    while ((m = word.exec(html)) && hits.length < Number(req.query.hits || 15)) hits.push(html.slice(Math.max(0, m.index - Number(req.query.before || 300)), m.index + Number(req.query.after || 500)))
     res.setHeader('Content-Type', 'application/json; charset=utf-8')
     res.status(200).send(JSON.stringify({ url: page.url, length: html.length, scripts: keep, hits }, null, 1))
   } catch (error) {
