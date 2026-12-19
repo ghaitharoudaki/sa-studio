@@ -372,7 +372,7 @@ function Pagination({ page, count, onGo }) {
         <button
           key={value}
           type="button"
-          className={`cat-page ${value === page ? 'is-current' : ''}`}
+          className={`cat-pager-num ${value === page ? 'is-current' : ''}`}
           onClick={() => onGo(value)}
           aria-label={cf('pageN', { n: value })}
           aria-current={value === page ? 'page' : undefined}

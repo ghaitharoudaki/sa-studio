@@ -340,7 +340,7 @@
   gap: 4px;
   margin-top: 72px;
 }
-.cat-page,
+.cat-pager-num,
 .cat-page-step {
   min-width: 44px;
   min-height: 44px;
@@ -349,8 +349,8 @@
   font-size: 1rem;
   font-weight: 300;
 }
-.cat-page.is-current { font-weight: 600; text-decoration: underline; text-underline-offset: 6px; }
-.cat-page:hover:not(.is-current) { text-decoration: underline; text-underline-offset: 6px; }
+.cat-pager-num.is-current { font-weight: 600; text-decoration: underline; text-underline-offset: 6px; }
+.cat-pager-num:hover:not(.is-current) { text-decoration: underline; text-underline-offset: 6px; }
 .cat-page-step:disabled { color: var(--border-strong); cursor: default; }
 :root[dir='rtl'] .cat-page-step span { display: inline-block; transform: scaleX(-1); }
 .cat-page-gap { min-width: 24px; color: var(--text-secondary); text-align: center; }
