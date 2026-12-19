@@ -5,12 +5,15 @@ import { pickFeatured, pickTileImages } from './homePicks.js'
 
 export const DIGIT_COUNT = 3
 
+// Borders are narrow trims photographed on white, so they don't fill a digit.
+const fillsADigit = (fabric) => (fabric.categories || []).some((category) => !/^borders?$/i.test(String(category).trim()))
+
 // seed is a number from 0 to 1 (Math.random() once per visit), so each visit
 // can show other designs while one visit stays stable.
 export function pickDigitFabrics(fabrics = [], seed = 0) {
   const onHome = new Set(pickFeatured(fabrics).map((fabric) => fabric.id))
   const homeTiles = new Set(pickTileImages(fabrics))
-  const pool = fabrics.filter((fabric) => fabric.image && !onHome.has(fabric.id) && !homeTiles.has(fabric.image))
+  const pool = fabrics.filter((fabric) => fabric.image && fillsADigit(fabric) && !onHome.has(fabric.id) && !homeTiles.has(fabric.image))
   if (pool.length < DIGIT_COUNT) return []
 
   const start = Math.min(pool.length - 1, Math.max(0, Math.floor(seed * pool.length)))

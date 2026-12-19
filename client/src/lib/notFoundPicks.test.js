@@ -37,3 +37,10 @@ test('catalogue links use the data spelling and a fixed order', () => {
   assert.deepEqual(pickCatalogueUsages(make(4)), ['Upholstery', 'Wallpaper'])
   assert.deepEqual(pickCatalogueUsages([]), ['Curtains', 'Upholstery', 'Outdoor Upholstery', 'Wallpaper', 'Borders'])
 })
+
+test('never uses borders, which are narrow trims', () => {
+  const fabrics = make(20).map((f, i) => (i < 15 ? { ...f, categories: ['Borders'] } : f))
+  for (const seed of [0, 0.5, 0.9]) {
+    for (const f of pickDigitFabrics(fabrics, seed)) assert.ok(!f.categories.includes('Borders'))
+  }
+})
