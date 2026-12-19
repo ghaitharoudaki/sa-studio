@@ -27,7 +27,7 @@ export default function HomeAtelier() {
   return (
     <section aria-labelledby="home-atelier-title" className={`${BLOCK_Y} bg-[var(--surface-muted)]`}>
       <div className={CONTAINER}>
-        <div className="mx-auto grid max-w-[960px] items-start gap-10 lg:grid-cols-2 lg:gap-12">
+        <div className="mx-auto grid max-w-[960px] items-start gap-8 md:gap-10 lg:grid-cols-2 lg:gap-12">
           <picture>
             <source srcSet="/images/about/about-showroom-2.webp" type="image/webp" />
             <img
@@ -37,7 +37,7 @@ export default function HomeAtelier() {
               height="1280"
               loading="lazy"
               decoding="async"
-              className="aspect-[3/4] w-full object-cover"
+              className="aspect-[4/5] w-full object-cover md:aspect-[3/4]"
             />
           </picture>
 
@@ -45,7 +45,7 @@ export default function HomeAtelier() {
             <p className={EYEBROW}>{t('atelier')}</p>
             <h2 id="home-atelier-title" className={BLOCK_H2}>{t('atelierHeading')}</h2>
             <p className={BLOCK_BODY}>{renderEmphasis(t('homeAtelierDescription'), EMPHASIS[language] || [])}</p>
-            <p className="mt-6 flex flex-wrap justify-center gap-y-1 text-sm tracking-wide text-[var(--text-primary)] rtl:tracking-normal">
+            <p className="mt-4 md:mt-6 flex flex-wrap justify-center gap-y-1 text-[13px] md:text-sm tracking-wide text-[var(--text-primary)] rtl:tracking-normal">
               <Fact value="20+" label={t('yearsExcellence')} />
               {separator}
               <Fact value="10,000+" label={t('fabricReferences')} />

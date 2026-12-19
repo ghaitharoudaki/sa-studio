@@ -142,7 +142,8 @@
     height: 100%;
     transform: translateX(-50%);
   }
-  .site-logo { display: block; width: auto; height: 104px; object-fit: contain; }
+  /* The logo files are cropped to the mark, so this is the height you see */
+  .site-logo { display: block; width: auto; height: 50px; max-width: none; object-fit: contain; }
   .site-nav-desktop-tools,
   .site-nav-mobile-tools {
     display: flex;
@@ -279,10 +280,11 @@
   .comparison-quote-link { display: inline-flex; min-height: 44px; align-items: center; padding: 8px 12px; background: var(--green); color: var(--text-on-accent); font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; }
   .comparison-mobile-products,
   .comparison-mobile-details { display: none; }
-  .mobile-bottom-nav { display: none; }
+  /* Phones: a 60px bar like Arte's (logo, quote, favourites, menu), flat with a hairline */
   @media (max-width: 767px) {
-    .site-nav-top { min-height: 92px; }
-    .site-logo { height: 88px; }
+    .site-nav { box-shadow: none; }
+    .site-nav-top { min-height: 60px; padding-block: 0; }
+    .site-logo { height: 26px; }
     .site-nav-logo-link {
       position: static;
       height: auto;
@@ -291,18 +293,34 @@
     .site-nav-desktop-tools,
     .site-nav-row,
     .site-nav-chevron { display: none; }
-    .site-nav-mobile-tools { display: flex; flex: 0 0 auto; align-items: center; gap: 12px; margin-inline-start: auto; }
-    .site-nav-mobile-tools .site-nav-quotation {
+    .site-nav-mobile-tools { display: flex; flex: 0 1 auto; align-items: center; gap: 0; min-width: 0; margin-inline-start: auto; }
+    /* 44px tall tap target; the visible pill inside is 30px, like Arte's slim controls */
+    .site-nav-quotation--compact {
       min-width: 0;
       min-height: 44px;
-      max-width: 142px;
-      flex: 0 1 auto;
-      overflow: hidden;
-      padding: 0 10px;
-      font-size: 12px;
-      letter-spacing: 0.08em;
-      text-overflow: ellipsis;
+      padding: 0 6px;
+      border: 0;
+      border-radius: 0;
+      background: transparent !important;
     }
+    .site-nav-quotation--compact span {
+      display: inline-flex;
+      align-items: center;
+      max-width: 112px;
+      min-height: 30px;
+      overflow: hidden;
+      padding: 0 12px;
+      border: 1px solid var(--nav-accent);
+      border-radius: 999px;
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-overflow: ellipsis;
+      transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease;
+    }
+    .site-nav-quotation--compact:hover span { border-color: var(--green); background: var(--green); color: var(--text-on-accent); }
+    .site-nav-quotation--compact:focus-visible { outline-offset: -4px; }
+    .site-nav-mobile-tools .site-nav-favorites svg { width: 20px; height: 20px; }
+    .site-nav-mobile-tools .site-nav-favorites b { top: 6px; inset-inline-end: 4px; }
     .site-nav-hamburger {
       display: flex;
       flex-direction: column;
@@ -311,6 +329,7 @@
       width: 44px;
       height: 44px;
       gap: 5px;
+      margin-inline-end: -10px;
       border: 0;
       background: transparent;
       color: var(--nav-text);
@@ -319,17 +338,17 @@
     }
     .site-nav-hamburger span {
       display: block;
-      width: 22px;
-      height: 2px;
+      width: 20px;
+      height: 1.5px;
       background: currentColor;
       transition: transform 220ms ease, opacity 220ms ease;
     }
-    .site-nav-hamburger.is-open span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
+    .site-nav-hamburger.is-open span:nth-child(1) { transform: translateY(6.5px) rotate(45deg); }
     .site-nav-hamburger.is-open span:nth-child(2) { opacity: 0; }
-    .site-nav-hamburger.is-open span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+    .site-nav-hamburger.is-open span:nth-child(3) { transform: translateY(-6.5px) rotate(-45deg); }
     .site-nav-backdrop {
       position: fixed;
-      inset: 92px 0 0;
+      inset: var(--nav-h) 0 0;
       z-index: 55;
       display: block;
       background: rgba(0, 0, 0, 0.38);
@@ -340,7 +359,7 @@
     .site-nav-backdrop.is-open { opacity: 1; pointer-events: auto; }
     .site-nav-mobile-panel {
       position: fixed;
-      top: 92px;
+      top: var(--nav-h);
       right: 0;
       bottom: 0;
       z-index: 60;
@@ -358,10 +377,10 @@
     .site-nav-mobile-links a {
       display: flex;
       align-items: center;
-      min-height: 56px;
+      min-height: 52px;
       border-bottom: 1px solid var(--line);
       color: var(--nav-text);
-      font-size: 16px;
+      font-size: 14px;
       font-weight: 600;
       letter-spacing: 0.12em;
       text-transform: uppercase;
@@ -385,28 +404,7 @@
       font-weight: 600;
     }
     .site-nav-mobile-settings .theme-toggle { width: 44px; }
-    body { padding-bottom: 72px; }
-    .mobile-bottom-nav {
-      position: fixed;
-      right: 0;
-      bottom: 0;
-      left: 0;
-      z-index: 70;
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      min-height: 64px;
-      padding-bottom: env(safe-area-inset-bottom);
-      border-top: 1px solid var(--border);
-      background: color-mix(in srgb, var(--bg-elevated) 94%, transparent);
-      box-shadow: 0 -8px 24px rgba(28, 24, 21, 0.1);
-      backdrop-filter: blur(14px);
-    }
-    .mobile-bottom-nav a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 64px; color: var(--text-secondary); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
-    .mobile-bottom-nav a.is-active { color: var(--green-text); }
-    .mobile-bottom-nav-icon { position: relative; display: inline-flex; }
-    .mobile-bottom-nav svg { width: 20px; height: 20px; }
-    .mobile-bottom-nav b { position: absolute; top: -6px; inset-inline-end: -9px; display: inline-flex; align-items: center; justify-content: center; min-width: 15px; height: 15px; border-radius: 999px; background: var(--burgundy); color: white; font-size: 12px; }
-    .compare-bar { right: 8px; bottom: 76px; left: 8px; width: auto; margin-inline: 0; border-radius: 16px; transform: none; }
+    .compare-bar { right: 8px; bottom: calc(16px + env(safe-area-inset-bottom)); left: 8px; width: auto; margin-inline: 0; border-radius: 16px; transform: none; }
     .comparison-backdrop { align-items: end; padding: 8px; }
     .comparison-dialog { width: 100%; max-height: calc(100dvh - 16px); border-radius: 18px 18px 0 0; }
     .comparison-dialog-header { align-items: flex-start; padding: 18px 16px; }
@@ -431,21 +429,13 @@
     [dir='rtl'] .comparison-dialog-header { text-align: right; }
   }
 
-  @media (max-width: 639px) {
-    .site-nav-mobile-tools .site-nav-quotation { max-width: 126px; }
-  }
-
   @media (orientation: landscape) and (max-width: 900px) {
-    .site-nav-top { min-height: 72px; }
-    .site-logo { height: 66px; }
-    .site-nav-backdrop { inset: 72px 0 0; }
-    .site-nav-mobile-panel { top: 72px; }
-    .mobile-bottom-nav a { min-height: 56px; }
-    .mobile-bottom-nav { min-height: 56px; }
+    .site-nav-top { min-height: 52px; }
+    .site-logo { height: 24px; }
   }
 
-  @media (max-width: 390px) {
-    .site-nav-mobile-tools .site-nav-quotation { max-width: 96px; padding-inline: 12px; }
+  @media (max-width: 360px) {
+    .site-nav-quotation--compact span { max-width: 92px; padding-inline: 10px; }
   }
 
   @media (max-width: 767px) {
@@ -456,7 +446,6 @@
 
   @media (max-width: 420px) {
     .site-nav > div { padding-inline: 16px; }
-    .site-logo { max-width: 150px; }
     .site-footer { padding-inline: 16px; }
   }
 
@@ -843,11 +832,10 @@
   .hero-dot.is-active span { width: 28px; background: #fff; }
   .hero-dot:focus-visible { outline: 2px solid #fff; outline-offset: -6px; }
   @media (prefers-reduced-motion: reduce) { .hero-dot span { transition: none; } }
-  /* Phones: keep the dots above the fixed bottom bar */
-  @media (max-width: 767px) { .hero-dots { bottom: calc(64px + env(safe-area-inset-bottom) + 4px); } }
-  @media (orientation: landscape) and (max-width: 900px) { .hero-dots { bottom: calc(56px + env(safe-area-inset-bottom) + 4px); } }
+  /* Phones: a shorter hero, so the first screen also shows the start of the page (like Arte) */
   @media (max-width: 767px) {
-    .hero-carousel { height: calc(100svh - 92px); min-height: 480px; }
+    .hero-dots { bottom: 4px; inset-inline-start: 8px; }
+    .hero-carousel { height: min(calc(100svh - var(--nav-h)), 620px); min-height: 440px; }
   }
   /* 16px stops iOS from zooming in when the field is focused */
 
@@ -929,10 +917,12 @@
 }
 
 @media (max-width: 767px) {
-  :root { --nav-h: 92px; }
+  :root { --nav-h: 60px; }
+  .language-suggestion { padding-top: 8px; }
+  .language-suggestion button { padding: 0 16px; font-size: 14px; }
 }
 @media (orientation: landscape) and (max-width: 900px) {
-  :root { --nav-h: 72px; }
+  :root { --nav-h: 52px; }
 }
 
 /* -------- Fabric page: actions near the name, phone action bar -------- */
@@ -969,34 +959,32 @@
   .fabric-action-bar { display: none; }
 
   @media (max-width: 767px) {
-    .fabric-detail-page { padding-bottom: 88px; }
+    .fabric-detail-page { padding-bottom: 72px; }
     .fabric-action-bar {
       position: fixed;
       inset-inline: 0;
-      bottom: calc(64px + env(safe-area-inset-bottom));
+      bottom: 0;
       z-index: 65;
       display: flex;
       gap: 8px;
-      padding: 10px 16px;
+      padding: 8px 16px calc(8px + env(safe-area-inset-bottom));
       border-top: 1px solid var(--border);
       background: color-mix(in srgb, var(--bg-elevated) 95%, transparent);
       backdrop-filter: blur(12px);
     }
     .fabric-action-bar-heart {
       display: inline-flex;
-      flex: 0 0 48px;
+      flex: 0 0 44px;
       align-items: center;
       justify-content: center;
-      height: 48px;
+      height: 44px;
       border: 1px solid var(--border-strong);
       color: var(--text-primary);
     }
     .fabric-action-bar-heart svg { width: 22px; height: 22px; }
     .fabric-action-bar-heart.is-favorite { color: var(--burgundy-text); }
-    .fabric-action-bar-quote { display: inline-flex; flex: 1 1 auto; }
-  }
-  @media (orientation: landscape) and (max-width: 900px) {
-    .fabric-action-bar { bottom: calc(56px + env(safe-area-inset-bottom)); }
+    .fabric-action-bar-quote { display: inline-flex; flex: 1 1 auto; min-height: 44px; font-size: 14px; }
+    .fabric-action-bar-heart svg { width: 20px; height: 20px; }
   }
 }
 

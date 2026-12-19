@@ -3,7 +3,6 @@ import { Routes, Route } from 'react-router-dom'
 import Navbar from './components/Navbar'
 import Footer from './components/Footer'
 import ScrollToTop from './util/ScrollToTop'
-import MobileBottomNav from './components/MobileBottomNav'
 import { useSite } from './context/SiteContext'
 
 const Home = lazy(() => import('./pages/Home'))
@@ -49,7 +48,6 @@ export default function App() {
         </Suspense>
       </main>
       <Footer />
-      <MobileBottomNav />
     </div>
   )
 }

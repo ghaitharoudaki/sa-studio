@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import logo from '../assets/logo.png'
-import darkLogo from '../assets/logo-dark.png'
+// Cropped to the visible mark, so CSS sets the size you see (no transparent padding)
+import logo from '../assets/logo-nav.png'
+import darkLogo from '../assets/logo-nav-dark.png'
 import { useSite } from '../context/SiteContext'
 import { fabricQuoteMessage, genericQuoteMessage, whatsappLink } from '../lib/quote'
 import { useFavorites } from '../hooks/useFavorites'
@@ -78,7 +79,9 @@ export default function Navbar() {
               <img
                 src={theme === 'dark' ? darkLogo : logo}
                 alt="SA Studio"
-                className="site-logo h-20 sm:h-24 md:h-28 w-auto object-contain max-w-[170px] xs:max-w-[200px] sm:max-w-none"
+                width="482"
+                height="205"
+                className="site-logo"
               />
             </Link>
 
@@ -109,10 +112,15 @@ export default function Navbar() {
                 target="_blank"
                 rel="noreferrer"
                 aria-label={t('requestQuotation')}
-                className="site-nav-quotation whitespace-nowrap overflow-hidden text-ellipsis min-w-0 max-w-[110px] sm:max-w-[130px] text-xs px-3 flex items-center justify-center shrink"
+                className="site-nav-quotation site-nav-quotation--compact min-w-0 shrink"
               >
-                {t('requestQuotationShort') || t('requestQuotation')}
+                {/* The 44px link is the tap target; the smaller pill inside is what you see */}
+                <span>{t('requestQuotationShort') || t('requestQuotation')}</span>
               </a>
+              <Link to="/favorites" className="site-nav-favorites" aria-label={favoritesLabel} title={t('favorites')}>
+                <HeartIcon />
+                {favoriteIds.length > 0 && <b aria-hidden="true">{favoriteIds.length}</b>}
+              </Link>
               <button
                 type="button"
                 className={`site-nav-hamburger flex-shrink-0 ${mobileOpen ? 'is-open' : ''}`}
