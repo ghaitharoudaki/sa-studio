@@ -5,6 +5,9 @@
       "destination": "/index.html"
     }
   ],
+  "regions": [
+    "fra1"
+  ],
   "functions": {
     "api/brand-import.js": {
       "maxDuration": 60

@@ -8,6 +8,24 @@ import { createFabric, saveFabricColors, uploadFabricImage, optimizeImageFile, v
 const ENDPOINT = '/api/brand-import'
 const MAX_MAIN_IMAGES = 8
 const MAX_COLOURS = 24
+// Pictures copied at the same time for one product. Brand pictures come from
+// their image servers (CDNs), so a few at once is fine.
+const IMAGE_WORKERS = 4
+
+// Runs fn over items with at most `limit` running at once, keeping order.
+export async function mapLimit(items, limit, fn) {
+  const results = new Array(items.length)
+  let next = 0
+  const worker = async () => {
+    while (next < items.length) {
+      const index = next
+      next += 1
+      results[index] = await fn(items[index], index)
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker))
+  return results
+}
 
 async function authHeader() {
   const { data } = await supabase.auth.getSession()
@@ -56,7 +74,8 @@ export async function previewProduct(brand, url, collection) {
   const product = await readProduct(brand, url, collection)
   let imageUrl = ''
   const first = product.swatch || product.images?.[0]
-  for (const url of [first, product.imageFallbacks?.[first]].filter(Boolean)) {
+  // The list only needs a small picture: try the brand's resized copy first.
+  for (const url of [product.imageFallbacks?.[first], first].filter(Boolean)) {
     try {
       imageUrl = URL.createObjectURL(await fetchImageBlob(brand, url))
       break
@@ -101,23 +120,33 @@ export async function importProduct(brand, link, { collection = '', category = '
   if (product.swatchGuessed) warnings.push('No flat swatch was recognised, so check the main picture.')
 
   onStep('images')
-  const images = []
-  for (const url of (product.images || []).slice(0, MAX_MAIN_IMAGES)) {
-    try {
-      images.push(await copyImage(brand, url, 2400, product.imageFallbacks))
-    } catch (error) {
-      warnings.push(`Picture skipped: ${error.message}`)
-    }
+  // Copy every picture once, several at a time. A colour that uses the same
+  // picture as the main image reuses the upload.
+  const copies = new Map()
+  const copyOnce = (url, maxDimension) => {
+    if (!copies.has(url)) copies.set(url, copyImage(brand, url, maxDimension, product.imageFallbacks))
+    return copies.get(url)
   }
+  const mainUrls = (product.images || []).slice(0, MAX_MAIN_IMAGES)
+  const colourList = (product.colors || []).slice(0, MAX_COLOURS)
+  const jobs = [
+    ...mainUrls.map((url) => ({ url, maxDimension: 2400 })),
+    ...colourList.map((color) => ({ url: color.image, maxDimension: 1600 })),
+  ]
+  const settled = await mapLimit(jobs, IMAGE_WORKERS, (job) => copyOnce(job.url, job.maxDimension)
+    .then((value) => ({ value }), (error) => ({ error })))
 
+  const images = []
+  settled.slice(0, mainUrls.length).forEach((result) => {
+    if (result.error) warnings.push(`Picture skipped: ${result.error.message}`)
+    else images.push(result.value)
+  })
   const colors = []
-  for (const color of (product.colors || []).slice(0, MAX_COLOURS)) {
-    try {
-      colors.push({ color_name: color.name || `Colour ${colors.length + 1}`, image: await copyImage(brand, color.image, 1600, product.imageFallbacks) })
-    } catch (error) {
-      warnings.push(`Colour ${color.name || ''} skipped: ${error.message}`)
-    }
-  }
+  settled.slice(mainUrls.length).forEach((result, index) => {
+    const color = colourList[index]
+    if (result.error) warnings.push(`Colour ${color.name || ''} skipped: ${result.error.message}`)
+    else colors.push({ color_name: color.name || `Colour ${colors.length + 1}`, image: result.value })
+  })
 
   if (!images.length && colors.length) images.push(colors[0].image)
   if (!images.length) warnings.push('No pictures were found.')
