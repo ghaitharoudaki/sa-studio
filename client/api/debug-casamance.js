@@ -10,6 +10,24 @@ export default async function handler(req, res) {
   if (!brand) return res.status(400).json({ error: 'brand' })
   const target = req.query.url ? String(req.query.url) : `https://www.casamance.com/en/catalog/product/view/id/${String(req.query.id || '').replace(/\D/g, '')}/`
   try {
+    if (req.query.post) {
+      const listUrl = String(req.query.url)
+      const g = await fetch(listUrl, { headers: { 'User-Agent': 'SAStudioCatalogImporter/1.0' } })
+      const html = await g.text()
+      const setCookie = g.headers.getSetCookie ? g.headers.getSetCookie() : [g.headers.get('set-cookie') || '']
+      const csrfCookie = (setCookie.join(';').match(/csrftoken=([^;]+)/) || [])[1] || ''
+      const mwToken = (html.match(/name="csrfmiddlewaretoken" value="([^"]+)"/) || [])[1] || ''
+      const tokens = [...html.matchAll(/collezioni=([A-Za-z0-9_-]+)/g)].map((m) => m[1]).slice(0, 5)
+      const token = String(req.query.token || tokens[0] || '')
+      const body = new URLSearchParams()
+      body.append(String(req.query.key || 'collezioni[]'), token)
+      const headers = { 'User-Agent': 'SAStudioCatalogImporter/1.0', 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8', 'X-Requested-With': 'XMLHttpRequest', Referer: listUrl }
+      if (req.query.csrf) { headers['X-CSRFToken'] = csrfCookie || mwToken; headers.Cookie = `csrftoken=${csrfCookie}` }
+      const p = await fetch(new URL(String(req.query.endpoint || '/en/ajax/ricerca_collezioni/'), listUrl), { method: 'POST', headers, body })
+      const t = await p.text()
+      res.setHeader('Content-Type', 'text/plain; charset=utf-8')
+      return res.status(200).send(JSON.stringify({ status: p.status, csrfCookie: !!csrfCookie, mwToken: !!mwToken, tokens, token, setCookie }) + '\n' + t.slice(Number(req.query.from || 0), Number(req.query.from || 0) + 40000))
+    }
     if (req.query.extract) {
       const product = await ADAPTERS[brand.adapter].product(brand, target)
       return res.status(200).json({ name: product.name, reference: product.reference, images: product.images, colors: product.colors, specs: product.specs })
