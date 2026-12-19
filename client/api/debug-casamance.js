@@ -26,7 +26,7 @@ export default async function handler(req, res) {
       const p = await fetch(new URL(String(req.query.endpoint || '/en/ajax/ricerca_collezioni/'), listUrl), { method: 'POST', headers, body })
       const t = await p.text()
       res.setHeader('Content-Type', 'text/plain; charset=utf-8')
-      return res.status(200).send(JSON.stringify({ status: p.status, csrfCookie: !!csrfCookie, mwToken: !!mwToken, tokens, token, setCookie }) + '\n' + t.slice(Number(req.query.from || 0), Number(req.query.from || 0) + 40000))
+      return res.status(200).send(JSON.stringify({ status: p.status, csrfCookie: !!csrfCookie, mwToken: !!mwToken, tokens, token, setCookie }) + '\n' + (req.query.summary ? JSON.stringify({ len: t.length, links: (t.match(/link-collezione/g) || []).length, hrefs: [...new Set([...t.matchAll(/href=\\"(\/en\/[a-z_-]+\/)/g)].map((m) => m[1]))], colls: [...new Set([...t.matchAll(/fw-normal\\">\s*([^<]+)</g)].map((m) => m[1].trim()))] }) : t.slice(Number(req.query.from || 0), Number(req.query.from || 0) + 40000)))
     }
     if (req.query.extract) {
       const product = await ADAPTERS[brand.adapter].product(brand, target)
