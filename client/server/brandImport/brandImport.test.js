@@ -633,3 +633,17 @@ test('CO.DE: a design name finds its page in the card list', async () => {
   const result = await ADAPTERS.html.collection(BRANDS.code, 'Ribot')
   assert.deepEqual(result.products.map((p) => p.name), ['RIBOT'])
 })
+
+test('CO.DE: design page gives its name, collection and full-size colours', () => {
+  const thumb = (n) => `<a href="/en/dettaglio-parato/c1/d1/10278${n}/"><img src="https://content.disignum.it/jvtradenet/images/THUMB_RR_0000${n}.jpg" alt="0000${n}"><div class="nome-collezione">0000${n}</div></a>`
+  const html = `<html><head><title>CODE</title></head><body>
+  <div><a href="/en/collezioni/">Wallcoverings</a> <a href="/en/collezioni/?c=c1"><span>FLORA</span></a> <span>RIBOT</span></div>
+  <div class="ambientazione"><img data-src="https://content.disignum.it/jvtradenet/images/PH_RR_00001.jpg"></div>
+  <h2><span>RIBOT</span></h2><div class="lista-parati">${thumb(1)}${thumb(2)}${thumb(3)}</div></body></html>`
+  const product = extractProduct(html, 'https://www.codewall.it/en/dettaglio-disegno/c1/d1/', BRANDS.code)
+  assert.equal(product.name, 'RIBOT')
+  assert.equal(product.collection, 'FLORA')
+  assert.deepEqual(product.colors.map((c) => c.name), ['00001', '00002', '00003'])
+  assert.equal(product.colors[0].image, 'https://content.disignum.it/jvtradenet/images/FILE_RR_00001.jpg')
+  assert.deepEqual(product.images, ['https://content.disignum.it/jvtradenet/images/FILE_RR_00001.jpg'])
+})

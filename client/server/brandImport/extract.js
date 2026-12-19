@@ -478,10 +478,13 @@ export function extractProduct(html, pageUrl, brand, { collectionHint = '' } = {
 
   // Some sites (Jannelli&Volpi) put an empty hero h1 before the product's own.
   const h1 = root.querySelectorAll('h1').map((el) => clean(el.text)).find(Boolean) || ''
-  const name = clean(firstText(ld?.name) || h1 || stripSiteName(meta(root, 'og:title') || clean(root.querySelector('title')?.text || ''), brand) || nameFromUrl(pageUrl))
+  // Some sites (CO.DE) have no h1: the design name is in a brand-set element.
+  const named = brand.nameSelector ? root.querySelectorAll(brand.nameSelector).map((el) => clean(el.text)).find(Boolean) || '' : ''
+  const name = clean(firstText(ld?.name) || h1 || named || stripSiteName(meta(root, 'og:title') || clean(root.querySelector('title')?.text || ''), brand) || nameFromUrl(pageUrl))
 
   let reference = clean(firstText(ld?.sku) || firstText(ld?.mpn) || specs.Reference || '')
-  const collection = clean(specs.Collection || collectionHint || '')
+  const collectionLink = brand.collectionSelector ? root.querySelectorAll(brand.collectionSelector).map((el) => clean(el.text)).find(Boolean) || '' : ''
+  const collection = clean(specs.Collection || collectionLink || collectionHint || '')
 
   let description = decode(firstText(ld?.description) || '')
   if (!description) {
