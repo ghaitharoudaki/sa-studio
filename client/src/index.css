@@ -444,8 +444,12 @@
     [dir='rtl'] .site-nav-mobile-panel.is-open { transform: translateX(0); }
   }
 
-  @media (max-width: 420px) {
+  /* Phones: 16px side margins in the bar, like Arte's product pages */
+  @media (max-width: 767px) {
     .site-nav > div { padding-inline: 16px; }
+  }
+
+  @media (max-width: 420px) {
     .site-footer { padding-inline: 16px; }
   }
 
