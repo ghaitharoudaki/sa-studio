@@ -586,6 +586,12 @@ export function extractProduct(html, pageUrl, brand, { collectionHint = '' } = {
   // "LOGGIA 01" is colour 01 of the design LOGGIA: with its colours listed,
   // the design keeps its own name.
   let designName = brand.singleColour ? name.replace(/_/g, ' ') : name
+  // Agena: "ACHROME / Art. unito-120" is the design ACHROME, article unito-120.
+  const article = designName.match(/^(.+?)\s*\/\s*Art\.?\s*(.+)$/i)
+  if (article) {
+    designName = clean(article[1])
+    if (!reference) reference = clean(article[2])
+  }
   if (brand.variantSuffix && colors.length > 1) {
     const own = variantCode(brand, pageUrl)
     if (own) designName = designName.replace(new RegExp(`[\\s_-]+${own.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i'), '') || designName

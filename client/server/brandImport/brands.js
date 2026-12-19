@@ -101,6 +101,10 @@ export const BRANDS = {
     listing: { urlTemplates: ['/catalogo/?search={query}'] },
     productLinkPattern: /^\/(cartedaparati|tessutiarredamento|tappeti)\/[^/?#]+$/i,
     swatchPattern: /\/images\/articoli\//i,
+    // "262-unito-120.jpg": each swatch is one colour, named by its article.
+    colorsFromSwatches: true,
+    colorCodePattern: /\/\d+-([^/]+?)(?:_t)?\.(?:jpe?g|png|webp)$/i,
+    mainImageOnly: true,
     category: byPath([[/cartedaparati/, 'Wallpaper']], 'Upholstery'),
   },
   zoffany: {

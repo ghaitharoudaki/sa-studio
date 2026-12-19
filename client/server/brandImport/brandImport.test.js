@@ -584,3 +584,16 @@ test('Degrape: colours named by number, the page colour listed once', () => {
   assert.deepEqual(product.colors.map((c) => c.name), ['01', '02'])
   assert.equal(product.name, 'NAPOLİ 1500')
 })
+
+test('Agena: one design with its article swatches as colours', () => {
+  const html = `<html><body><h1>ACHROME / Art. unito-120</h1>
+  <img src="https://www.agenagroup.it/images/articoli/262-unito-120.jpg">
+  <img src="https://www.agenagroup.it/images/articoli/262-unito-10.jpg">
+  <img src="https://www.agenagroup.it/images/articoli/262-unito-15.jpg">
+  </body></html>`
+  const product = extractProduct(html, 'https://www.agenagroup.it/tessutiarredamento/tessuto-agena-achromeunito-120-piccoli-disegni-grigi', BRANDS.agena)
+  assert.equal(product.name, 'ACHROME')
+  assert.equal(product.reference, 'unito-120')
+  assert.deepEqual(product.colors.map((c) => c.name), ['unito-120', 'unito-10', 'unito-15'])
+  assert.equal(product.images.length, 1)
+})
