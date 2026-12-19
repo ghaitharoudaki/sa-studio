@@ -63,6 +63,7 @@ export const BRANDS = {
     productLinkPattern: /\/articulo\/[^/]+\/[^/]+\/SKU-\d+/i,
     variantSuffix: /\/[^/]+\/SKU-\d+\/?$/i,
     swatchPattern: /TELAS/i,
+    mainImageOnly: true,
     category: byPath([[/wallpaper|papel|papier/, 'Wallpaper']], 'Upholstery'),
   },
   texam: {

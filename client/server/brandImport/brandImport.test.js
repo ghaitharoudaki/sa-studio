@@ -539,3 +539,15 @@ test('Marburg: one design per name, each article a colour, sample cards left out
   assert.deepEqual(product.colors, [{ name: '36598', image: `${R}/36598_001_scan.jpg` }, { name: '36599', image: `${R}/36599_001_scan.jpg` }])
   assert.deepEqual(product.images, [`${R}/36599_001_scan.jpg`])
 })
+
+test('Lizzo: one design named without its colour number, colours named by number', () => {
+  const html = `<html><body><h1>LOGGIA 01</h1>
+  <img src="https://b2b.lizzo.net/img/Collections/LIZZO/TELAS%20JPG/LOGGIA/LOGGIA-01.jpg">
+  <a href="/articulo/loggia/02/SKU-206720"><img src="https://b2b.lizzo.net/img/Collections/LIZZO/TELAS%20JPG/LOGGIA/LOGGIA-02.jpg"></a>
+  <a href="/articulo/loggia/03/SKU-206721"><img src="https://b2b.lizzo.net/img/Collections/LIZZO/TELAS%20JPG/LOGGIA/LOGGIA-03.jpg"></a>
+  </body></html>`
+  const product = extractProduct(html, 'https://www.lizzo.net/articulo/loggia/01/SKU-206719', BRANDS.lizzo)
+  assert.equal(product.name, 'LOGGIA')
+  assert.deepEqual(product.colors.map((c) => c.name), ['01', '02', '03'])
+  assert.equal(product.images.length, 1)
+})
