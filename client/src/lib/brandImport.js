@@ -49,7 +49,11 @@ export async function callImporter(body) {
     headers: { 'Content-Type': 'application/json', ...(await authHeader()) },
     body: JSON.stringify(body),
   })
-  if (!res.ok) throw new Error(await readError(res))
+  if (!res.ok) {
+    const error = new Error(await readError(res))
+    error.status = res.status
+    throw error
+  }
   return res.json()
 }
 

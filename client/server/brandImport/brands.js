@@ -209,8 +209,11 @@ export const BRANDS = {
     hosts: ['www.casamance.com', 'casamance.com'],
     imageHosts: ['www.casamance.com', 'casamance.com'],
     adapter: 'html',
-    listing: {},
-    note: 'Paste a collection page link (casamance.com/en/collections/single/view/id/…) or product links.',
+    listing: {
+      // casamance.com/en/collections lists the current collections, 36 a page.
+      collectionIndex: { path: '/en/collections', pageParam: 'p', maxPages: 10, linkPattern: /\/collections\/single\/view\/id\/\d+/i },
+    },
+    note: 'Type a current collection name (like Racines) or paste a collection or product link.',
     productLinkPattern: /\/catalog\/product\/view\/id\/\d+/i,
     // Product pictures live under /media/catalog/product/ (the rest of
     // /media/ is menu and banner art).

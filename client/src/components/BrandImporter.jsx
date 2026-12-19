@@ -71,7 +71,10 @@ export default function BrandImporter({ onImported }) {
           if (imageUrl) blobUrls.current.push(imageUrl)
           updateRow(row.url, { preview: 'ready', product, imageUrl, name: product.name || row.name })
         } catch (err) {
-          if (previewRun.current === run) updateRow(row.url, { preview: 'error', previewError: err.message })
+          if (previewRun.current !== run) return
+          // The brand's own link leads nowhere (discontinued design): untick it.
+          if (err.status === 404) updateRow(row.url, { preview: 'error', previewError: err.message, selected: false, message: t('importGone') })
+          else updateRow(row.url, { preview: 'error', previewError: err.message })
         }
       }
     }

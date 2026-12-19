@@ -164,6 +164,20 @@ test('Casamance product page: specs in label and value spans, wallpaper from the
   assert.deepEqual(product.categories, ['Wallpaper'])
 })
 
+test('Casamance: a collection name is found on its collection list', async () => {
+  const C = 'https://www.casamance.com'
+  pages[`${C}/en/collections`] = { body: `<a href="${C}/en/collections/single/view/id/5613/benang">BENANG</a><a href="${C}/en/collections/single/view/id/5604/racines">RACINES</a>` }
+  pages[`${C}/en/collections?p=2`] = { body: `<a href="${C}/en/collections/single/view/id/5613/benang">BENANG</a>` }
+  pages[`${C}/en/collections/single/view/id/5604/racines`] = { body: `<a href="${C}/en/catalog/product/view/id/54551/s/casamance-papier-peint-dattara/">Dattara</a><a href="${C}/en/catalog/category/view/s/beige/id/364/">Beige</a>` }
+  const result = await ADAPTERS.html.collection(BRANDS.casamance, 'Racines')
+  assert.deepEqual(result.products.map((p) => p.url), [`${C}/en/catalog/product/view/id/54551/s/casamance-papier-peint-dattara/`])
+  await assert.rejects(ADAPTERS.html.collection(BRANDS.casamance, 'Cap Ferrat'), /current collection list/)
+})
+
+test('a product page that is gone says so plainly', async () => {
+  await assert.rejects(ADAPTERS.html.product(BRANDS.casamance, 'https://www.casamance.com/en/catalog/product/view/id/5204/s/vogue-38320675/'), (error) => error.status === 404 && /no longer exists/.test(error.message))
+})
+
 test('colour names next to their codes', () => {
   assert.equal(colourNameForCode(['Onyx', '42560', 'Denim Blue 42561'], '42560'), 'Onyx')
   assert.equal(colourNameForCode(['Onyx', '42560', 'Denim Blue 42561'], '42561'), 'Denim Blue')
