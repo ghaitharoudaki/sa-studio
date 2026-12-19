@@ -1690,21 +1690,8 @@
   }
 }
 
-/* -------- Home: "Visit us" band. Solid text only on the band colour (no translucent white) -------- */
+/* -------- Site footer -------- */
 @layer components {
-  .home-visit { background: var(--green); color: var(--text-on-accent); }
-  /* Dark theme: the band is the brand burgundy #6B2A2A; cream text is 9.5:1 */
-  :root[data-theme='dark'] .home-visit { background: var(--burgundy); }
-  .home-visit-directions { background: var(--text-on-accent); color: var(--green); }
-  .home-visit-directions:hover { background: #E8EFEA; }
-  :root[data-theme='dark'] .home-visit-directions { color: var(--burgundy); }
-  :root[data-theme='dark'] .home-visit-directions:hover { background: #F3E9E7; }
-  .home-visit-outline:hover { background: rgba(255, 255, 255, 0.12); }
-  /* The global green focus ring would vanish on the band */
-  .home-visit :focus-visible,
-  :root[data-theme='dark'] .home-visit :focus-visible { outline-color: currentColor; }
-  .home-visit .home-visit-directions:focus-visible { outline-color: var(--text-on-accent); }
-
   /* Site footer over the burgundy-tinted showroom photo, same in both themes */
   .footer-message { background: #fff; color: var(--burgundy); }
   .footer-message:hover { background: #F3E9E7; }

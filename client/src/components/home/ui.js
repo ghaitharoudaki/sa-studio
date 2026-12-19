@@ -25,3 +25,12 @@ export const TEXT_LINK = 'group inline-flex min-h-[44px] items-center gap-2 text
 
 // For phone numbers, email addresses, house names and fabric codes inside Arabic text.
 export const ISOLATE = { unicodeBidi: 'isolate' }
+
+// Arte-style home blocks (task.md Part 1): calm sections, centred text columns.
+export const BLOCK_Y = 'py-16 lg:py-28'
+export const BLOCK_TEXT = 'mx-auto max-w-[680px] text-center'
+export const BLOCK_H2 = 'mt-3 font-serif text-2xl font-light leading-tight text-balance text-[var(--text-primary)] lg:text-[34px]'
+export const BLOCK_BODY = 'mt-5 text-base leading-8 text-[var(--text-secondary)] lg:text-[17px]'
+export const UNDERLINE_LINK = 'mt-6 inline-flex min-h-[44px] items-center gap-2 text-[15px] text-[var(--text-primary)] underline decoration-1 underline-offset-4 transition-[text-decoration-thickness] hover:decoration-2'
+// A card inside SwipeRail: most of the phone width, so the next card peeks in.
+export const RAIL_CARD = 'w-[78%] shrink-0 snap-start sm:w-[44%] lg:w-auto'
