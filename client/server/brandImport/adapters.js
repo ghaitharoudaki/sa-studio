@@ -298,10 +298,22 @@ async function namesFromListing(brand, fetched) {
     }
   }
   if (!title) return null
-  return (product) => ({
-    name: title,
-    colors: product.colors.map((colour) => ({ ...colour, name: cards.get(imageKey(colour.image)) || colour.name })),
-  })
+  return (product) => {
+    // Colours that this collection doesn't show by name keep their code. The
+    // swatches run in code order (ZOF0029-01, -02...), which the page's own
+    // colour confirms by its place in the row.
+    const ref = String(product.reference || '').match(/^(.*?)-(\d+)$/)
+    const order = product.colors.map((colour) => imageKey(colour.image)).sort()
+    const own = order.indexOf(imageKey(product.images[0]))
+    const inOrder = ref && own >= 0 && Number(ref[2]) === own + 1
+    return {
+      name: title,
+      colors: product.colors.map((colour) => ({
+        ...colour,
+        name: cards.get(imageKey(colour.image)) || (inOrder ? `${ref[1]}-${String(order.indexOf(imageKey(colour.image)) + 1).padStart(ref[2].length, '0')}` : colour.name),
+      })),
+    }
+  }
 }
 
 // Magento shops (Casamance) draw the product picture with JavaScript, so the
