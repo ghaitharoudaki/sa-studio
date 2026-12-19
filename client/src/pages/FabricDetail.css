@@ -98,7 +98,7 @@
   font-weight: 300;
   line-height: 1.4;
 }
-:root[dir='rtl'] .fd-desc { font-weight: 400; }
+:root[dir='rtl'] .fd-desc { font-weight: 400; text-align: right; }
 
 .fd-actions {
   display: flex;
@@ -372,7 +372,8 @@
   .fd-head { text-align: center; }
   .fd-title-row { flex-direction: column; gap: 4px; }
   .fd-title-row h1 { font-size: 1.25rem; }
-  .fd-desc { margin-inline: auto; font-size: 1rem; }
+  .fd-desc,
+  :root[dir='rtl'] .fd-desc { margin-inline: auto; font-size: 1rem; text-align: center; }
   .fd-actions { justify-content: center; margin-top: 24px; }
   /* The quote and favourite sit in the bar at the bottom on phones */
   .fd-actions .fabric-quote-button,
