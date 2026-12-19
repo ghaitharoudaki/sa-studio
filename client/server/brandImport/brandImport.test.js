@@ -625,3 +625,11 @@ test('Fine: one design with its colour numbers as colours', () => {
   assert.deepEqual(product.colors.map((c) => c.name), ['010', '011', '012'])
   assert.deepEqual(product.images, ['https://www.fine.at/media/produkte/zoom/bruno010.jpg'])
 })
+
+test('CO.DE: a design name finds its page in the card list', async () => {
+  pages['https://www.codewall.it/robots.txt'] = { body: '' }
+  const card = (id, name) => `<a href="/en/dettaglio-disegno/coll1/${id}/" class="hover-link"><img data-src="https://content.disignum.it/jvtradenet/images/PH_${id}.jpg"><div class="nome-disegno">${name}</div><div class="nome-collezione"></div></a>`
+  pages['https://www.codewall.it/en/ajax/ricerca_collezioni/'] = { type: 'application/json', body: JSON.stringify({ html: card('A1', 'RIBOT') + card('A2', 'NOTTI D&#x27;ORIENTE') }) }
+  const result = await ADAPTERS.html.collection(BRANDS.code, 'Ribot')
+  assert.deepEqual(result.products.map((p) => p.name), ['RIBOT'])
+})
