@@ -212,8 +212,16 @@ export const BRANDS = {
     listing: {},
     note: 'Paste a collection page link (casamance.com/en/collections/single/view/id/…) or product links.',
     productLinkPattern: /\/catalog\/product\/view\/id\/\d+/i,
-    swatchPattern: /zoom/i,
-    category: byPath([[/papier|wallpaper|wallcovering/, 'Wallpaper']], 'Upholstery'),
+    // Product pictures live under /media/catalog/product/ (the rest of
+    // /media/ is menu and banner art).
+    swatchPattern: /\/media\/catalog\/product\/|zoom/i,
+    // Product links redirect to a colour page whose address no longer says
+    // "papier-peint", so the "Wallpaper CASAMANCE" line under the name decides.
+    category: (url, lines = []) => (
+      /papier|wallpaper|wallcovering|panoramique/i.test(url)
+      || lines.slice(0, 80).some((line) => /^(wallpaper|wallpanel|wallcovering)s?\b.{0,20}casamance$/i.test(line))
+        ? 'Wallpaper'
+        : 'Upholstery'),
   },
   robertocavalli: {
     name: 'Roberto Cavalli Home wallpaper',

@@ -21,9 +21,9 @@ const LABELS = {
   Reference: ['reference', 'ref', 'ref.', 'code', 'design code', 'article', 'article no', 'article number', 'art. nr', 'artikelnummer', 'artikel', 'sku', 'codice', 'código', 'codigo', 'référence', 'kod', 'ürün kodu'],
   Collection: ['collection', 'collezione', 'colección', 'coleccion', 'kollektion', 'koleksiyon'],
   Colour: ['colour', 'color', 'colore', 'farbe', 'couleur', 'renk', 'colourway', 'colorway'],
-  Width: ['width', 'usable width', 'useful width', 'useable width', 'fabric width', 'roll width', 'larghezza', 'altezza tessuto', 'ancho', 'anchura', 'breite', 'largeur', 'laize', 'genişlik', 'en', 'h'],
+  Width: ['width', 'usable width', 'useful width', 'useable width', 'fabric width', 'roll width', 'width of one roll', 'width of roll', 'larghezza', 'altezza tessuto', 'ancho', 'anchura', 'breite', 'largeur', 'laize', 'genişlik', 'en', 'h'],
   Height: ['roll length', 'length', 'lunghezza', 'lunghezza rotolo', 'longitud', 'länge', 'rollenlänge', 'longueur', 'uzunluk', 'roll size', 'size', 'misura', 'formato', 'dimensions', 'standard size'],
-  Weight: ['weight', 'peso', 'gewicht', 'poids', 'ağırlık', 'gramaj', 'grammatura'],
+  Weight: ['weight', 'weight in g/m²', 'weight in g/m2', 'weight (g/m²)', 'peso', 'gewicht', 'poids', 'ağırlık', 'gramaj', 'grammatura'],
   Material: ['composition', 'material', 'materials', 'composizione', 'composición', 'composicion', 'zusammensetzung', 'materiale', 'matériau', 'içerik', 'kompozisyon', 'material composition'],
   Repeat: ['repeat', 'pattern repeat', 'vertical repeat', 'v. repeat', 'rapport', 'raport', 'rapporto', 'rapporto verticale', 'repetición', 'repeticion', 'rapport vertical', 'raportv'],
   Match: ['match', 'pattern match', 'raccordo', 'ansatz', 'raccord', 'casado'],
@@ -79,6 +79,16 @@ export const pageLines = (root) => {
   copy.querySelectorAll('tr').forEach((tr) => {
     const cells = tr.querySelectorAll('th,td').map((c) => clean(c.text)).filter(Boolean)
     if (cells.length === 2) tr.set_content(`<p>${cells[0]}: ${cells[1]}</p>`)
+  })
+  // "<p><span>Reference</span> <span>78180100</span></p>": a known spec label
+  // and its value in two sibling elements (Casamance). Keep them as one line.
+  copy.querySelectorAll('p,li').forEach((el) => {
+    const parts = el.childNodes.filter((n) => n.nodeType === 1)
+    if (parts.length !== 2) return
+    const label = clean(parts[0].text)
+    const value = clean(parts[1].text)
+    if (!label || !value || label.length > 40) return
+    if (LABEL_INDEX.some(([known]) => known === label.toLowerCase())) el.set_content(`${label}: ${value}`)
   })
   copy.querySelectorAll('dt').forEach((dt) => {
     const dd = dt.nextElementSibling
@@ -346,7 +356,7 @@ export function extractProduct(html, pageUrl, brand, { collectionHint = '' } = {
   // With no reference on the page, the main colour's code is the reference.
   if (!reference && colors[0]?.code) reference = colors[0].code
 
-  const category = typeof brand.category === 'function' ? brand.category(pageUrl) : (brand.category || 'Upholstery')
+  const category = typeof brand.category === 'function' ? brand.category(pageUrl, lines) : (brand.category || 'Upholstery')
 
   return {
     name: name || 'Untitled fabric',

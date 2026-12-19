@@ -145,6 +145,25 @@ test('roll sizes split into width and length', () => {
   assert.deepEqual(splitRollSize({ Width: '140 cm' }), { Width: '140 cm' })
 })
 
+test('Casamance product page: specs in label and value spans, wallpaper from the page', () => {
+  const html = `<html><body><header><img src="https://www.casamance.com/media/Image_menu_tissu_1.png"></header><main>
+  <h1>DATTARA</h1><p>Wallpaper CASAMANCE</p>
+  <img src="https://www.casamance.com/media/catalog/product/cache/9b9d/2/1/218726.jpg">
+  <ul><li><p><span>Collection</span> <a href="#">RACINES</a></p></li><li><p><span>Reference</span> <span>78180100</span></p></li>
+  <li><p><span>Width of one roll</span> <span>70 cm / 28 inches</span></p></li><li><p><span>Length</span> <span>Sold by roll of 10.05 m / 11 yards</span></p></li>
+  <li><p><span>Match</span> <span>Straight match</span></p></li><li><p><span>Weight in g/m²</span> <span>400</span></p></li></ul>
+  <img src="https://www.casamance.com/media/archi_1_largeur/218895.jpg"></main></body></html>`
+  const product = extractProduct(html, 'https://www.casamance.com/en/catalog/product/view/id/54455/s/dattara-78180100/', BRANDS.casamance)
+  assert.equal(product.reference, '78180100')
+  assert.equal(product.collection, 'RACINES')
+  assert.equal(product.specs.Width, '70 cm / 28 inches')
+  assert.equal(product.specs.Match, 'Straight match')
+  assert.equal(product.specs.Weight, '400')
+  assert.deepEqual(product.images, ['https://www.casamance.com/media/catalog/product/cache/9b9d/2/1/218726.jpg'])
+  assert.equal(product.swatchGuessed, false)
+  assert.deepEqual(product.categories, ['Wallpaper'])
+})
+
 test('colour names next to their codes', () => {
   assert.equal(colourNameForCode(['Onyx', '42560', 'Denim Blue 42561'], '42560'), 'Onyx')
   assert.equal(colourNameForCode(['Onyx', '42560', 'Denim Blue 42561'], '42561'), 'Denim Blue')
