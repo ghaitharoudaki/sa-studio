@@ -573,3 +573,14 @@ test('Texam: a collection page lists its patterns', async () => {
   const rows = (await ADAPTERS.html.collection(BRANDS.texam, 'Stone')).products
   assert.deepEqual(rows.map((r) => r.url), ['https://texamhome.com/en/stone/aren-pattern', 'https://texamhome.com/en/stone/nox-pattern'])
 })
+
+test('Degrape: colours named by number, the page colour listed once', () => {
+  const html = `<html><body><h1>NAPOLİ 1500</h1>
+  <img src="https://cdn.kommerz.io/x/Catalogue/Products/2548/images/original/a/napoli-1500-01.webp">
+  <a href="/napoli-1500-01"><img src="https://cdn.kommerz.io/x/Catalogue/Products/2548/images/thumbnail/b/napoli-1500-01.webp"></a>
+  <a href="/napoli-1500-02" title="NAPOLİ 1500-02"><img src="https://cdn.kommerz.io/x/Catalogue/Products/2549/images/thumbnail/c/napoli-1500-02.webp"></a>
+  </body></html>`
+  const product = extractProduct(html, 'https://degrape.com/napoli-1500-01', BRANDS.degrape)
+  assert.deepEqual(product.colors.map((c) => c.name), ['01', '02'])
+  assert.equal(product.name, 'NAPOLİ 1500')
+})

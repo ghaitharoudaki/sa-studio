@@ -255,8 +255,11 @@ export const variantCode = (brand, url) => {
 // A sibling colour's label: the link's own words when they say more than a
 // code (SKU-206720), otherwise the colour part of its link.
 const variantLabel = (brand, url, linkName, designName) => {
-  const words = clean(linkName || '')
-  if (words && !/^SKU-?\d+$/i.test(words) && words.toLowerCase() !== String(designName || '').toLowerCase()) return words
+  let words = clean(linkName || '')
+  // "NAPOLİ 1500-02" on the page "NAPOLİ 1500": the colour is "02".
+  const design = clean(designName || '')
+  if (design && words.toLocaleLowerCase('tr').startsWith(design.toLocaleLowerCase('tr'))) words = words.slice(design.length).replace(/^[\s_/-]+/, '')
+  if (words && !/^SKU-?\d+$/i.test(words)) return words
   return variantCode(brand, url) || clean(url.split('/').filter(Boolean).pop())
 }
 
@@ -547,8 +550,11 @@ export function extractProduct(html, pageUrl, brand, { collectionHint = '' } = {
     colors = magento
   } else if (brand.productLinkPattern && brand.variantSuffix) {
     const base = variantKey(brand, pageUrl)
+    const ownCode = variantCode(brand, pageUrl)
     const siblings = collectLinks(root, pageUrl, brand, productPattern(brand, ''))
       .filter((link) => variantKey(brand, link.url) === base && link.image)
+      // The page's own colour comes from its main picture below.
+      .filter((link) => !ownCode || variantCode(brand, link.url) !== ownCode)
     colors = siblings.map((link) => ({
       name: variantLabel(brand, link.url, link.name, name),
       image: link.image,
