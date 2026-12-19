@@ -22,6 +22,7 @@ export default async function handler(req, res) {
     const result = await handleImport(input)
     if (result.bytes) {
       res.setHeader('Content-Type', result.type)
+      res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox")
       return res.status(200).send(Buffer.from(result.bytes))
     }
     return res.status(200).json(result.json)

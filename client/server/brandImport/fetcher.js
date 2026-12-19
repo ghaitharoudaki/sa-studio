@@ -88,7 +88,8 @@ const getRobots = async (origin) => {
   try {
     const res = await fetch(`${origin}/robots.txt`, {
       headers: { 'User-Agent': USER_AGENT },
-      redirect: 'follow',
+      // Never follow a robots.txt redirect: it could point anywhere.
+      redirect: 'manual',
       signal: AbortSignal.timeout(8000),
     })
     if (res.ok && /text\/plain/i.test(res.headers.get('content-type') || 'text/plain')) {
@@ -167,7 +168,8 @@ export async function safeFetch(rawUrl, { allowedHosts, kind = 'page', checkRobo
     const type = res.headers.get('content-type') || ''
     const bytes = await readCapped(res, kind === 'image' ? IMAGE_LIMIT : PAGE_LIMIT)
     if (kind === 'image') {
-      if (!/^image\//i.test(type)) throw new ImportError('That link is not an image.', 415)
+      // Raster images only: an SVG served from our own origin could carry script.
+      if (!/^image\/(jpeg|png|webp|avif|gif)\b/i.test(type)) throw new ImportError('That link is not an image.', 415)
       return { url: url.href, type, bytes }
     }
     const text = new TextDecoder('utf-8').decode(bytes)

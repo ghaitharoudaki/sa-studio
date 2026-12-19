@@ -15,7 +15,7 @@ import { handleImport, requireAdmin } from './handler.js'
 let pages = {}
 const realFetch = globalThis.fetch
 beforeEach(() => { pages = {} })
-globalThis.fetch = async (input, init = {}) => {
+globalThis.fetch = async (input) => {
   const url = String(input instanceof URL ? input.href : input)
   const page = pages[url]
   if (!page) return new Response('not found', { status: 404, headers: { 'content-type': 'text/html' } })
@@ -115,6 +115,14 @@ test('collection links follow the brand pattern and stay on the brand site', () 
   assert.deepEqual(links.map((l) => l.url), ['https://www.arte-international.com/en/collections/embleme/joie'])
 })
 
+test('a robots.txt redirect is not followed', async () => {
+  pages['https://www.texamhome.com/robots.txt'] = { redirect: 'https://elsewhere.example.com/robots.txt' }
+  pages['https://elsewhere.example.com/robots.txt'] = { body: 'User-agent: *\nDisallow: /', type: 'text/plain' }
+  pages['https://www.texamhome.com/en/lo100'] = { body: '<h1>LO100</h1>' }
+  const page = await safeFetch('https://www.texamhome.com/en/lo100', { allowedHosts: BRANDS.texam.hosts })
+  assert.match(page.text, /LO100/)
+})
+
 test('safeFetch refuses redirects to another site and pages robots.txt blocks', async () => {
   pages['https://www.lizzo.net/robots.txt'] = { body: 'User-agent: *\nDisallow: /wp-json/\n', type: 'text/plain' }
   pages['https://www.lizzo.net/go'] = { redirect: 'https://evil.example.com/' }
@@ -182,9 +190,11 @@ test('only admins get in', async () => {
 test('image proxy only serves images from the brand\'s hosts', async () => {
   pages['https://pub-x.r2.dev/a.jpg'] = { body: 'jpegbytes', type: 'image/jpeg' }
   pages['https://pub-x.r2.dev/page'] = { body: '<html>', type: 'text/html' }
+  pages['https://pub-x.r2.dev/x.svg'] = { body: '<svg onload="alert(1)"/>', type: 'image/svg+xml' }
   const ok = await handleImport({ action: 'image', brand: 'marburg', url: 'https://pub-x.r2.dev/a.jpg' })
   assert.equal(ok.type, 'image/jpeg')
   await assert.rejects(handleImport({ action: 'image', brand: 'marburg', url: 'https://pub-x.r2.dev/page' }), /not an image/)
+  await assert.rejects(handleImport({ action: 'image', brand: 'marburg', url: 'https://pub-x.r2.dev/x.svg' }), /not an image/)
   await assert.rejects(handleImport({ action: 'image', brand: 'marburg', url: 'https://cdn.kommerz.io/a.jpg' }), /isn't one of this brand's sites/)
   await assert.rejects(handleImport({ action: 'product', brand: 'nope', url: 'x' }), /Unknown brand/)
 })
