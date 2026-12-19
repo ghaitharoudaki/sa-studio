@@ -149,7 +149,25 @@ async function htmlProduct(brand, url, collectionHint) {
   const target = toUrl(url)
   if (!target || !hostMatches(target.hostname, brand.hosts)) throw new ImportError(`That link isn't on ${brand.name}'s site.`)
   const fetched = await safeFetch(target.href, pageOptions(brand))
-  return extractProduct(fetched.text, fetched.url, brand, { collectionHint })
+  const product = extractProduct(fetched.text, fetched.url, brand, { collectionHint })
+  if (brand.mainImageFromMedia) {
+    const main = await mainImageFromMedia(brand, fetched.url).catch(() => '')
+    if (main) Object.assign(product, { images: [main], swatch: main, swatchGuessed: false })
+  }
+  return product
+}
+
+// Magento shops (Casamance) draw the product picture with JavaScript, so the
+// page itself holds placeholders and other products' tiles. The shop's own
+// media endpoint names this product's main picture.
+async function mainImageFromMedia(brand, pageUrl) {
+  const id = new URL(pageUrl).pathname.match(/\/id\/(\d+)/)?.[1]
+  if (!id) return ''
+  const data = await fetchJson(brand.mainImageFromMedia(id), pageOptions(brand))
+  const entries = Object.values(data?.gallery || {})
+  const main = entries.find((entry) => entry?.isMain) || data
+  const url = toUrl(main?.large || main?.medium || '')
+  return url && url.protocol === 'https:' && hostMatches(url.hostname, brand.imageHosts || brand.hosts) ? url.href : ''
 }
 
 // --- WooCommerce Store API (Marburg) --------------------------------------

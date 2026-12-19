@@ -218,6 +218,11 @@ export const BRANDS = {
     // Product pictures live under /media/catalog/product/ (the rest of
     // /media/ is menu and banner art).
     swatchPattern: /\/media\/catalog\/product\/|zoom/i,
+    // The product's own main picture, from the shop's media endpoint
+    // (/swatches/ajax/media/?product_id=…). Other pictures on the page are
+    // room shots or other designs.
+    mainImageFromMedia: (id) => `https://www.casamance.com/en/swatches/ajax/media/?product_id=${encodeURIComponent(id)}`,
+    mainImageOnly: true,
     // Product links redirect to a colour page whose address no longer says
     // "papier-peint", so the "Wallpaper CASAMANCE" line under the name decides.
     category: (url, lines = []) => (
