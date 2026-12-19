@@ -116,6 +116,10 @@ const shardsPage = `<!doctype html><html><head><title>Shards — Arte</title>
 <h2>All available colours</h2><ul>
 ${shardsSwatches.map(([id, code, colour]) => `<li><button><img src="${EDGE}/${id}/conversions/Sculptura_Shards_${code}_Flatshot_Print_HR-thumb-square.jpg" alt="fallback image"><span>${colour}</span><span>${code}</span></button></li>`).join('\n')}
 </ul>
+<h2>Other patterns in this collection</h2>
+<a href="/en/collections/sculptura/piante"><img src="${EDGE}/o1/conversions/Sculptura_Piante_42520_Roomshot_Web_LR-thumb.jpg"><img src="${EDGE}/o2/conversions/Sculptura_Piante_42520_Flatshot_Web_LR-thumb.jpg">Piante</a>
+<a href="/en/collections/sculptura/oblong"><img src="${EDGE}/o3/conversions/Sculptura_Oblong_42543_Flatshot_Print_HR-thumb.jpg">Oblong</a>
+<a href="/en/collections/sculptura/rovine"><img src="${EDGE}/o4/conversions/Sculptura_Rovine_42562_Flatshot_Web_LR-thumb.jpg">Rovine</a>
 <table><tr><td>Composition</td><td>Vinyl wallpaper on paper backing</td></tr>
 <tr><td>Dimensions</td><td>Rolls of 10.05 m x 0.70 m = 7 m² (11 yds x 27.56" = 75 sq. ft.)</td></tr>
 <tr><td>Pattern repeat</td><td>Drop match 90/45 cm (35.43"/17.72")</td></tr></table>

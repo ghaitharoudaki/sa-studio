@@ -10,6 +10,7 @@ export const slugify = (value = '') => String(value)
   .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
   .toLowerCase().replace(/&/g, ' ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
 
+const compact = (value = '') => String(value).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '')
 const clean = (value = '') => String(value).replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim()
 
 const decode = (value = '') => clean(parse(`<p>${value}</p>`).text)
@@ -295,7 +296,15 @@ export function extractProduct(html, pageUrl, brand, { collectionHint = '' } = {
     if (full && full !== url) fallbacks[full] = url
     return full || url
   }
-  const swatches = [...new Set(picked.swatches.map(upgrade))]
+  let swatches = [...new Set(picked.swatches.map(upgrade))]
+  // Arte pages also show swatches of the collection's other designs ("Other
+  // patterns in this collection"). Their file names carry the design name
+  // (Sculptura_Piante_42520_...), so keep only this design's pictures.
+  if (brand.swatchesNameDesign && name) {
+    const design = compact(name)
+    const own = swatches.filter((url) => compact(url.split('/').pop()).includes(design))
+    if (own.length) swatches = own
+  }
   let images = swatches.slice(0, 10)
 
   // Colours: links to sibling colour pages that carry a picture, or one colour
