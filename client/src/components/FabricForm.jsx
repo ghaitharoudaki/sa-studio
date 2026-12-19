@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { createFabric, uploadFabricImage, updateFabric, validateFabricImage, saveFabricColors, fetchFabricColors, optimizeImageFile } from '../data/fabrics'
+import { createFabric, uploadFabricImage, updateFabric, validateFabricImage, saveFabricColors, fetchFabricColors, optimizeImageFile, uploadSwatchImage } from '../data/fabrics'
 import CategoryPicker from './CategoryPicker'
+import SwatchCropper from './SwatchCropper'
 import { useSite } from '../context/SiteContext'
+import { defaultRepeatCm } from '../lib/swatch'
+import { encodeSwatch, loadCroppableImage, MIN_SWATCH_PX } from '../lib/swatchImage'
 
 const initialForm = {
   name: '',
@@ -13,6 +16,10 @@ const initialForm = {
   image: '',
   images: [],
   specs: { Width: '', Height: '', Weight: '', Material: '' },
+  swatch_image: '',
+  pattern_repeat_cm: '',
+  swatch_source: '',
+  swatch_crop: null,
 }
 
 const getForm = (fabric) => fabric ? {
@@ -31,33 +38,71 @@ const getForm = (fabric) => fabric ? {
     Material: '',
     ...(fabric.specs || {}),
   },
+  swatch_image: fabric.swatch_image || '',
+  pattern_repeat_cm: fabric.pattern_repeat_cm ?? '',
+  swatch_source: fabric.swatch_source || '',
+  swatch_crop: fabric.swatch_crop || null,
 } : initialForm
 
+// Stable keys for colour rows, so typing a colour name doesn't remount its row.
+let colorRowCount = 0
+const makeColorRow = (values = {}) => {
+  colorRowCount += 1
+  return { key: `color-${colorRowCount}`, color_name: '', image: '', file: null, swatch_image: '', swatchFile: null, swatchPreview: '', ...values }
+}
+
 export default function FabricForm({ fabric = null, onSubmit, onCancel, isLoading = false }) {
-  const { t } = useSite()
+  const { t, tf } = useSite()
   const [form, setForm] = useState(() => getForm(fabric))
   const [imageFiles, setImageFiles] = useState([])
   const [previewUrls, setPreviewUrls] = useState(() => getForm(fabric).images)
-  const previewUrlsRef = useRef(previewUrls)
   const [colorVariants, setColorVariants] = useState([])
   const [message, setMessage] = useState('')
+  const [messageIsError, setMessageIsError] = useState(false)
   const [saving, setSaving] = useState(false)
+  // 3D swatch waiting to be uploaded on save, and its blob: preview.
+  const [swatchFile, setSwatchFile] = useState(null)
+  const [swatchPreview, setSwatchPreview] = useState('')
+  const [swatchNote, setSwatchNote] = useState('')
+  // { target: 'main' | colour index, src, mode: 'crop' | 'upload', ownsSrc }
+  const [cropper, setCropper] = useState(null)
+  const swatchInputRef = useRef(null)
+  const uploadTargetRef = useRef('main')
+  // Every blob: preview made by this form (photos, colours, swatches), revoked on unmount.
+  const blobUrlsRef = useRef(new Set())
 
   useEffect(() => {
-    previewUrlsRef.current = previewUrls
-  }, [previewUrls])
-
-  useEffect(() => () => {
-    previewUrlsRef.current.filter((url) => url.startsWith('blob:')).forEach((url) => URL.revokeObjectURL(url))
+    const urls = blobUrlsRef.current
+    return () => {
+      urls.forEach((url) => URL.revokeObjectURL(url))
+      urls.clear()
+    }
   }, [])
 
   useEffect(() => {
     if (fabric?.id) {
       fetchFabricColors(fabric.id).then((rows) => {
-        setColorVariants(rows.map((r) => ({ color_name: r.color_name, image: r.image, file: null })))
+        setColorVariants(rows.map((r) => makeColorRow({ color_name: r.color_name, image: r.image, swatch_image: r.swatch_image || '' })))
       })
     }
   }, [fabric?.id])
+
+  const makeBlobUrl = (blob) => {
+    const url = URL.createObjectURL(blob)
+    blobUrlsRef.current.add(url)
+    return url
+  }
+
+  const releaseBlobUrl = (url) => {
+    if (!url?.startsWith('blob:')) return
+    URL.revokeObjectURL(url)
+    blobUrlsRef.current.delete(url)
+  }
+
+  const showMessage = (text, isError = false) => {
+    setMessage(text)
+    setMessageIsError(isError)
+  }
 
   const handleField = (key, value) => setForm((current) => ({ ...current, [key]: value }))
 
@@ -73,12 +118,12 @@ export default function FabricForm({ fabric = null, onSubmit, onCancel, isLoadin
     if (!files.length) return
     const validationError = files.map(validateFabricImage).find(Boolean)
     if (validationError) {
-      setMessage(validationError)
+      showMessage(validationError, true)
       event.target.value = ''
       return
     }
-    const newPreviewUrls = files.map((file) => URL.createObjectURL(file))
-    setMessage('')
+    const newPreviewUrls = files.map(makeBlobUrl)
+    showMessage('')
     setImageFiles((current) => [...current, ...files])
     setPreviewUrls((current) => [...current, ...newPreviewUrls])
     event.target.value = ''
@@ -87,8 +132,7 @@ export default function FabricForm({ fabric = null, onSubmit, onCancel, isLoadin
   const removeImage = (index) => {
     const existingCount = previewUrls.length - imageFiles.length
     const fileIndex = index - existingCount
-    const removed = previewUrls[index]
-    if (removed?.startsWith('blob:')) URL.revokeObjectURL(removed)
+    releaseBlobUrl(previewUrls[index])
     setPreviewUrls((current) => current.filter((_, imageIndex) => imageIndex !== index))
     if (fileIndex >= 0) {
       setImageFiles((current) => current.filter((_, imageIndex) => imageIndex !== fileIndex))
@@ -96,7 +140,7 @@ export default function FabricForm({ fabric = null, onSubmit, onCancel, isLoadin
   }
 
   const addColorVariant = () => {
-    setColorVariants((current) => [...current, { color_name: '', image: '', file: null }])
+    setColorVariants((current) => [...current, makeColorRow()])
   }
 
   const updateColorName = (index, name) => {
@@ -106,45 +150,151 @@ export default function FabricForm({ fabric = null, onSubmit, onCancel, isLoadin
   const updateColorImage = (index, file) => {
     const validationError = validateFabricImage(file)
     if (validationError) {
-      setMessage(validationError)
+      showMessage(validationError, true)
       return
     }
-    const previewUrl = URL.createObjectURL(file)
+    releaseBlobUrl(colorVariants[index]?.image)
+    const previewUrl = makeBlobUrl(file)
     setColorVariants((current) => current.map((c, i) => (i === index ? { ...c, image: previewUrl, file } : c)))
   }
 
   const removeColorVariant = (index) => {
-    setColorVariants((current) => {
-      const removed = current[index]
-      if (removed?.image?.startsWith('blob:')) URL.revokeObjectURL(removed.image)
-      return current.filter((_, i) => i !== index)
-    })
+    const removed = colorVariants[index]
+    releaseBlobUrl(removed?.image)
+    releaseBlobUrl(removed?.swatchPreview)
+    setColorVariants((current) => current.filter((_, i) => i !== index))
+  }
+
+  // ---- 3D swatch ----
+
+  // Photos the cropper can start from: the fabric's photos and colour photos.
+  const cropperPhotos = [
+    ...previewUrls.map((url, index) => ({ src: url, label: tf('showPhoto', { n: index + 1 }) })),
+    ...colorVariants
+      .filter((variant) => variant.image)
+      .map((variant, index) => ({ src: variant.image, label: tf('viewColorway', { color: variant.color_name || index + 1 }) })),
+  ].filter((photo, index, all) => all.findIndex((other) => other.src === photo.src) === index)
+
+  const applySwatch = (target, { blob, fallback, crop }, source) => {
+    const preview = makeBlobUrl(blob)
+    if (target === 'main') {
+      releaseBlobUrl(swatchPreview)
+      setSwatchFile(blob)
+      setSwatchPreview(preview)
+      setForm((current) => ({ ...current, swatch_source: source, swatch_crop: source === 'crop' ? crop : null }))
+    } else {
+      releaseBlobUrl(colorVariants[target]?.swatchPreview)
+      setColorVariants((current) => current.map((c, i) => (i === target ? { ...c, swatchFile: blob, swatchPreview: preview } : c)))
+    }
+    setSwatchNote(fallback ? t('swatch3dWebpFallback') : '')
+    showMessage('')
+  }
+
+  const closeCropper = () => {
+    if (cropper?.ownsSrc) releaseBlobUrl(cropper.src)
+    setCropper(null)
+  }
+
+  const handleCropSave = (result) => {
+    applySwatch(cropper.target, result, cropper.mode === 'upload' ? 'upload' : 'crop')
+    closeCropper()
+  }
+
+  const openSwatchUpload = (target) => {
+    uploadTargetRef.current = target
+    swatchInputRef.current?.click()
+  }
+
+  // A square file is re-encoded straight away; any other shape opens the
+  // cropper on that file, without the photo step.
+  const handleSwatchUpload = async (event) => {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+    const target = uploadTargetRef.current
+    const validationError = validateFabricImage(file)
+    if (validationError) {
+      showMessage(validationError, true)
+      return
+    }
+    const url = makeBlobUrl(file)
+    try {
+      const image = await loadCroppableImage(url)
+      const { naturalWidth: width, naturalHeight: height } = image
+      if (Math.abs(width - height) > 1) {
+        setCropper({ target, src: url, mode: 'upload', ownsSrc: true })
+        return
+      }
+      const side = Math.min(width, height)
+      releaseBlobUrl(url)
+      if (side < MIN_SWATCH_PX) {
+        showMessage(tf('swatch3dTooSmall', { px: side }), true)
+        return
+      }
+      applySwatch(target, await encodeSwatch(image, { sx: 0, sy: 0, side }), 'upload')
+    } catch (error) {
+      releaseBlobUrl(url)
+      showMessage(tf('swatch3dUploadFailed', { message: error.message }), true)
+    }
+  }
+
+  const removeSwatch = () => {
+    releaseBlobUrl(swatchPreview)
+    setSwatchFile(null)
+    setSwatchPreview('')
+    setSwatchNote('')
+    setForm((current) => ({ ...current, swatch_image: '', swatch_source: '', swatch_crop: null }))
+  }
+
+  const removeColorSwatch = (index) => {
+    releaseBlobUrl(colorVariants[index]?.swatchPreview)
+    setColorVariants((current) => current.map((c, i) => (i === index ? { ...c, swatch_image: '', swatchFile: null, swatchPreview: '' } : c)))
   }
 
   const handleSubmit = async (event) => {
     event.preventDefault()
     if (!form.categories.length) {
-      setMessage(t('chooseCategory'))
+      showMessage(t('chooseCategory'), true)
       return
     }
     if (!fabric && !previewUrls.length) {
-      setMessage('Please choose at least one image.')
+      showMessage('Please choose at least one image.', true)
       return
     }
 
     setSaving(true)
-    setMessage('')
+    showMessage('')
     const optimizedImages = await Promise.all(imageFiles.map((imageFile) => optimizeImageFile(imageFile)))
     const imageUploads = await Promise.all(optimizedImages.map((imageFile) => uploadFabricImage(imageFile)))
     const failedUpload = imageUploads.find(({ error }) => error)
     if (failedUpload) {
       setSaving(false)
       console.error('Fabric image upload error:', failedUpload.error)
-      setMessage(`Image upload failed: ${failedUpload.error.message}`)
+      showMessage(`Image upload failed: ${failedUpload.error.message}`, true)
       return
     }
     const uploadedUrls = imageUploads.map(({ data }) => data)
     const imageUrls = [...previewUrls.filter((url) => !url.startsWith('blob:')), ...uploadedUrls]
+
+    // The 3D swatch uploads after the photos, before the fabric is saved.
+    let swatchImage = form.swatch_image
+    if (swatchFile) {
+      const swatchUpload = await uploadSwatchImage(swatchFile, { fabricId: fabric?.id || form.name })
+      if (swatchUpload.error) {
+        setSaving(false)
+        console.error('Swatch upload error:', swatchUpload.error)
+        showMessage(tf('swatch3dUploadFailed', { message: swatchUpload.error.message }), true)
+        return
+      }
+      swatchImage = swatchUpload.data
+    }
+    // A crop taken from a photo picked in this session points at its blob:
+    // preview; record the uploaded photo's address instead.
+    const newPhotoPreviews = previewUrls.filter((url) => url.startsWith('blob:'))
+    const cropSource = form.swatch_crop?.source || ''
+    const savedCropSource = cropSource.startsWith('blob:') ? (uploadedUrls[newPhotoPreviews.indexOf(cropSource)] || '') : cropSource
+    const swatchCrop = swatchImage && form.swatch_source === 'crop' && form.swatch_crop ? { ...form.swatch_crop, source: savedCropSource } : null
+    const repeatValue = String(form.pattern_repeat_cm ?? '').trim()
 
     const payload = {
       ...form,
@@ -156,6 +306,10 @@ export default function FabricForm({ fabric = null, onSubmit, onCancel, isLoadin
           .filter(([, value]) => String(value ?? '').trim())
           .map(([key, value]) => [key, String(value).trim()]),
       ),
+      swatch_image: swatchImage,
+      swatch_source: swatchImage ? form.swatch_source : '',
+      swatch_crop: swatchCrop,
+      pattern_repeat_cm: repeatValue === '' ? null : Number(repeatValue),
     }
 
     let result
@@ -169,7 +323,7 @@ export default function FabricForm({ fabric = null, onSubmit, onCancel, isLoadin
 
     if (result.error) {
       console.error('Fabric save error:', result.error)
-      setMessage(`Save failed: ${result.error.message}`)
+      showMessage(`Save failed: ${result.error.message}`, true)
       return
     }
 
@@ -180,17 +334,30 @@ export default function FabricForm({ fabric = null, onSubmit, onCancel, isLoadin
       )))
       const failedColorUpload = colorUploads.find(({ error }) => error)
       if (failedColorUpload) {
-        setMessage(`Color image upload failed: ${failedColorUpload.error.message}`)
+        showMessage(`Color image upload failed: ${failedColorUpload.error.message}`, true)
+        return
+      }
+      // Colour swatches upload next to the colour images.
+      const colorSwatchUploads = await Promise.all(colorVariants.map((variant, index) => (
+        variant.swatchFile
+          ? uploadSwatchImage(variant.swatchFile, { fabricId: savedId, colorIndex: index })
+          : Promise.resolve({ data: variant.swatch_image || '', error: null })
+      )))
+      const failedSwatchUpload = colorSwatchUploads.find(({ error }) => error)
+      if (failedSwatchUpload) {
+        console.error('Colour swatch upload error:', failedSwatchUpload.error)
+        showMessage(tf('swatch3dUploadFailed', { message: failedSwatchUpload.error.message }), true)
         return
       }
       const uploadedColors = colorVariants.map((variant, index) => ({
         color_name: variant.color_name?.trim() || `Color ${index + 1}`,
         image: colorUploads[index].data,
+        swatch_image: colorSwatchUploads[index].data,
       }))
       const { error: colorError } = await saveFabricColors(savedId, uploadedColors)
       if (colorError) {
         console.error('Color save error:', colorError)
-        setMessage(`Fabric saved, but colors failed to save: ${colorError.message}`)
+        showMessage(`Fabric saved, but colors failed to save: ${colorError.message}`, true)
         return
       }
     }
@@ -199,7 +366,10 @@ export default function FabricForm({ fabric = null, onSubmit, onCancel, isLoadin
     setImageFiles([])
     setPreviewUrls([])
     setColorVariants([])
-    setMessage(fabric ? 'Fabric updated successfully.' : 'Fabric added successfully.')
+    setSwatchFile(null)
+    setSwatchPreview('')
+    setSwatchNote('')
+    showMessage(fabric ? 'Fabric updated successfully.' : 'Fabric added successfully.')
 
     if (onSubmit) {
       setTimeout(() => onSubmit(result.data), 1000)
@@ -208,6 +378,9 @@ export default function FabricForm({ fabric = null, onSubmit, onCancel, isLoadin
 
   const inputClass = 'w-full min-h-[44px] border border-cream-dark bg-white px-4 py-3 text-sm text-charcoal focus:outline-none focus:border-forest'
   const labelClass = 'block text-[10px] tracking-[0.2em] uppercase text-charcoal-light mb-2'
+  const outlineButton = 'min-h-[44px] border border-forest text-forest px-4 py-2 text-xs uppercase tracking-[0.15em] hover:bg-forest hover:text-white transition-colors disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-forest'
+  const swatchDisplay = swatchPreview || form.swatch_image
+  const repeatDefault = defaultRepeatCm(form.categories[0])
 
   return (
     <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-6 bg-cream border border-cream-dark p-6 md:p-8">
@@ -243,6 +416,51 @@ export default function FabricForm({ fabric = null, onSubmit, onCancel, isLoadin
         )}
       </div>
 
+      {/* 3D preview: one flat square swatch, plus the width it covers. */}
+      <fieldset className="md:col-span-2 border border-cream-dark p-4">
+        <legend className="px-2 text-[10px] tracking-[0.2em] uppercase text-charcoal-light">{t('swatch3dTitle')}</legend>
+        <p className="mb-4 text-sm text-charcoal-light">{t('swatch3dHelp')}</p>
+        <div className="flex flex-wrap items-start gap-5">
+          <div className="swatch3d-thumb">
+            {swatchDisplay
+              ? <img src={swatchDisplay} alt={t('swatch3dTitle')} />
+              : <span>{t('swatch3dEmpty')}</span>}
+          </div>
+          <div className="flex flex-col gap-2">
+            <button type="button" onClick={() => setCropper({ target: 'main', src: '', mode: 'crop' })} disabled={!cropperPhotos.length} className={outlineButton}>
+              {t('swatch3dCreate')}
+            </button>
+            <button type="button" onClick={() => openSwatchUpload('main')} className={outlineButton}>
+              {t('swatch3dUpload')}
+            </button>
+            {swatchDisplay && (
+              <button type="button" onClick={removeSwatch} className="min-h-[44px] px-4 py-2 text-xs uppercase tracking-[0.15em] text-charcoal underline underline-offset-4 hover:text-forest">
+                {t('swatch3dRemove')}
+              </button>
+            )}
+          </div>
+          <div className="min-w-[220px] flex-1">
+            <label htmlFor="fabric-pattern-repeat" className={labelClass}>{t('patternRepeat')}</label>
+            <input
+              id="fabric-pattern-repeat"
+              type="number"
+              inputMode="decimal"
+              min="1"
+              max="500"
+              step="0.5"
+              placeholder={String(repeatDefault)}
+              value={form.pattern_repeat_cm}
+              onChange={(event) => handleField('pattern_repeat_cm', event.target.value)}
+              aria-describedby="fabric-pattern-repeat-help"
+              className={inputClass}
+            />
+            <p id="fabric-pattern-repeat-help" className="mt-2 text-xs text-charcoal-light">{tf('patternRepeatHelp', { default: repeatDefault })}</p>
+          </div>
+        </div>
+        {swatchNote && <p className="mt-3 text-sm text-charcoal-light" role="status">{swatchNote}</p>}
+        <input ref={swatchInputRef} type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={handleSwatchUpload} hidden />
+      </fieldset>
+
       {['Width', 'Height', 'Weight', 'Material'].map((key) => (
         <div key={key}>
           <label className={labelClass}>{key}</label>
@@ -263,24 +481,56 @@ export default function FabricForm({ fabric = null, onSubmit, onCancel, isLoadin
       <div className="md:col-span-2">
         <label className={labelClass}>Color Variants (optional)</label>
         <div className="space-y-3">
-          {colorVariants.map((variant, index) => (
-            <div key={`${variant.color_name}-${index}`} className="flex items-center gap-3 border border-cream-dark p-3">
-              {variant.image && <img src={variant.image} alt={variant.color_name || 'color variant'} className="h-14 w-14 object-cover shrink-0" />}
-              <input
-                placeholder="Color name (optional, e.g. Sage Green)"
-                value={variant.color_name}
-                onChange={(event) => updateColorName(index, event.target.value)}
-                className={inputClass}
-              />
-              <input
-                type="file"
-                accept="image/jpeg,image/png,image/webp,image/avif"
-                onChange={(event) => event.target.files[0] && updateColorImage(index, event.target.files[0])}
-                className="text-xs"
-              />
-              <button type="button" onClick={() => removeColorVariant(index)} aria-label={`Remove ${variant.color_name || 'color variant'}`} className="shrink-0 bg-charcoal/80 px-3 py-2 text-xs text-white">Remove</button>
-            </div>
-          ))}
+          {colorVariants.map((variant, index) => {
+            const colourSwatch = variant.swatchPreview || variant.swatch_image
+            const colourLabel = variant.color_name || String(index + 1)
+            return (
+              <div key={variant.key} className="border border-cream-dark p-3">
+                <div className="flex items-center gap-3">
+                  {variant.image && <img src={variant.image} alt={variant.color_name || 'color variant'} className="h-14 w-14 object-cover shrink-0" />}
+                  <input
+                    placeholder="Color name (optional, e.g. Sage Green)"
+                    value={variant.color_name}
+                    onChange={(event) => updateColorName(index, event.target.value)}
+                    className={inputClass}
+                  />
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,image/avif"
+                    onChange={(event) => event.target.files[0] && updateColorImage(index, event.target.files[0])}
+                    className="text-xs"
+                  />
+                  <button type="button" onClick={() => removeColorVariant(index)} aria-label={`Remove ${variant.color_name || 'color variant'}`} className="shrink-0 bg-charcoal/80 px-3 py-2 text-xs text-white">Remove</button>
+                </div>
+                <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-charcoal-light">
+                  <button
+                    type="button"
+                    onClick={() => setCropper({ target: index, src: variant.image || '', mode: 'crop' })}
+                    disabled={!variant.image && !cropperPhotos.length}
+                    className={outlineButton}
+                  >
+                    {t('swatch3dColourButton')}
+                  </button>
+                  {colourSwatch ? (
+                    <span className="inline-flex items-center gap-1">
+                      <img src={colourSwatch} alt={t('swatch3dColourButton')} className="h-12 w-12 object-cover" />
+                      <button
+                        type="button"
+                        onClick={() => removeColorSwatch(index)}
+                        aria-label={tf('swatch3dRemoveColour', { color: colourLabel })}
+                        title={tf('swatch3dRemoveColour', { color: colourLabel })}
+                        className="inline-flex h-11 w-11 items-center justify-center text-lg text-charcoal hover:text-forest"
+                      >
+                        <span aria-hidden="true">×</span>
+                      </button>
+                    </span>
+                  ) : (
+                    <span>{t('swatch3dUsesMain')}</span>
+                  )}
+                </div>
+              </div>
+            )
+          })}
         </div>
         <button type="button" onClick={addColorVariant} className="mt-3 border border-forest text-forest px-4 py-2 text-xs uppercase tracking-[0.15em] hover:bg-forest hover:text-white transition-colors">
           + Add Color
@@ -302,8 +552,22 @@ export default function FabricForm({ fabric = null, onSubmit, onCancel, isLoadin
             </button>
           )}
         </div>
-        {message && <p className={`text-sm ${message.includes('failed') ? 'text-red-600' : 'text-green-600'}`}>{message}</p>}
+        {message && <p className={`text-sm ${messageIsError || message.includes('failed') ? 'text-red-600' : 'text-green-600'}`} role={messageIsError ? 'alert' : 'status'}>{message}</p>}
       </div>
+
+      {cropper && (
+        <SwatchCropper
+          photos={cropper.mode === 'upload' ? [] : cropperPhotos}
+          initialSrc={cropper.src}
+          onSave={handleCropSave}
+          onCancel={closeCropper}
+          onRequestUpload={() => {
+            const target = cropper.target
+            closeCropper()
+            openSwatchUpload(target)
+          }}
+        />
+      )}
     </form>
   )
 }

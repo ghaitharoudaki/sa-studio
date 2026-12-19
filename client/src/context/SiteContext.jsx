@@ -389,6 +389,7 @@ const translations = {
     swatch3dRemoveColour: 'Remove the 3D swatch for {color}',
     patternRepeat: 'Pattern repeat (cm)',
     patternRepeatHelp: 'The real width the swatch covers, in cm. For a pattern, crop exactly one repeat and enter its width. Leave empty to use {default} cm.',
+    swatch3dLoadingPhoto: 'Loading photo…',
   },
   ar: {
     home: 'الرئيسية',
@@ -757,6 +758,7 @@ const translations = {
     swatch3dRemoveColour: 'إزالة العيّنة ثلاثية الأبعاد للون {color}',
     patternRepeat: 'تكرار النقشة (سم)',
     patternRepeatHelp: 'العرض الحقيقي الذي تغطيه العيّنة بالسنتيمتر. للنقشات، اقتطع تكراراً واحداً بالضبط وأدخل عرضه. اتركه فارغاً لاستخدام {default} سم.',
+    swatch3dLoadingPhoto: 'جارٍ تحميل الصورة…',
   },
 }
 

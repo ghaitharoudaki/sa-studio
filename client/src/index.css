@@ -1794,3 +1794,33 @@
   .favorites-ask-button:hover { background: var(--primary-hover); }
   [dir='rtl'] .home-arrow { display: inline-block; transform: scaleX(-1); }
 }
+
+/* -------- 3D preview: admin swatch block and cropper -------- */
+@layer components {
+  .swatch3d-thumb { display: flex; flex: 0 0 128px; width: 128px; height: 128px; align-items: center; justify-content: center; padding: 10px; border: 1px dashed var(--border-strong); background: var(--surface-muted); color: var(--text-secondary); font-size: 12px; text-align: center; }
+  .swatch3d-thumb:has(img) { padding: 0; border-style: solid; }
+  .swatch3d-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .swatch-cropper-backdrop { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; padding: 12px; background: rgba(13, 12, 10, 0.72); }
+  .swatch-cropper-panel { width: 100%; max-width: 980px; max-height: calc(100dvh - 24px); overflow: auto; padding: 20px; border: 1px solid var(--border); background: var(--surface); color: var(--text-primary); }
+  .swatch-cropper-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+  .swatch-cropper-close { display: inline-flex; flex: 0 0 44px; width: 44px; height: 44px; align-items: center; justify-content: center; color: var(--text-primary); }
+  .swatch-cropper-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+  .swatch-cropper-photos button { display: block; aspect-ratio: 1; border: 2px solid transparent; }
+  .swatch-cropper-photos button:hover,
+  .swatch-cropper-photos button:focus-visible { border-color: var(--green); }
+  .swatch-cropper-photos img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .swatch-cropper-body { display: flex; flex-direction: column; gap: 20px; }
+  .swatch-cropper-stage-wrap { display: flex; flex: 1 1 auto; min-width: 0; justify-content: center; background: var(--surface-muted); }
+  .swatch-cropper-stage { position: relative; display: inline-block; max-width: 100%; overflow: hidden; line-height: 0; touch-action: none; user-select: none; -webkit-user-select: none; }
+  .swatch-cropper-stage img { display: block; width: auto; max-width: 100%; height: auto; max-height: min(60vh, 560px); pointer-events: none; }
+  .swatch-cropper-selection { position: absolute; display: block; padding: 0; border: 2px solid #fff; box-shadow: 0 0 0 9999px rgba(13, 12, 10, 0.5); cursor: move; touch-action: none; }
+  .swatch-cropper-selection:focus-visible { outline: 3px solid #7FBF9C; outline-offset: 0; }
+  .swatch-cropper-handle { position: absolute; right: -2px; bottom: -2px; width: 22px; height: 22px; border: 2px solid var(--green); background: #fff; cursor: nwse-resize; touch-action: none; }
+  .swatch-cropper-handle::before { content: ''; position: absolute; inset: -11px; }
+  .swatch-cropper-side { flex: 0 0 auto; }
+  .swatch-cropper-tiles { display: grid; grid-template-columns: repeat(3, 64px); grid-template-rows: repeat(3, 64px); width: 194px; border: 1px solid var(--border); }
+  .swatch-cropper-tiles span { display: block; background-repeat: no-repeat; }
+  .swatch-cropper-warning { color: var(--burgundy-text); }
+  .swatch-cropper-footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+  @media (min-width: 768px) { .swatch-cropper-body { flex-direction: row; align-items: flex-start; } }
+}
