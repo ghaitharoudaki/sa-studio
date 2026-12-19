@@ -2,6 +2,7 @@
 // that look like colour data. Not for production.
 import { safeFetch } from '../server/brandImport/fetcher.js'
 import { BRANDS } from '../server/brandImport/brands.js'
+import { ADAPTERS } from '../server/brandImport/adapters.js'
 
 export default async function handler(req, res) {
   if (process.env.VERCEL_ENV === 'production') return res.status(404).end()
@@ -9,6 +10,10 @@ export default async function handler(req, res) {
   if (!brand) return res.status(400).json({ error: 'brand' })
   const target = req.query.url ? String(req.query.url) : `https://www.casamance.com/en/catalog/product/view/id/${String(req.query.id || '').replace(/\D/g, '')}/`
   try {
+    if (req.query.extract) {
+      const product = await ADAPTERS[brand.adapter].product(brand, target)
+      return res.status(200).json({ name: product.name, reference: product.reference, images: product.images, colors: product.colors, specs: product.specs })
+    }
     const page = await safeFetch(target, { allowedHosts: brand.hosts })
     const html = page.text || ''
     if (req.query.raw) {
