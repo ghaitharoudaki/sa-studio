@@ -1,6 +1,6 @@
 import { parse } from 'node-html-parser'
 import { ImportError, fetchJson, safeFetch, toUrl, hostMatches } from './fetcher.js'
-import { collectLinks, extractProduct, productPattern, slugify, specsFromLines, variantKey } from './extract.js'
+import { collectLinks, extractProduct, pickSwatchImages, productPattern, slugify, specsFromLines, variantKey } from './extract.js'
 
 const MAX_PAGES = 15
 const MAX_PRODUCTS = 300
@@ -136,9 +136,8 @@ const wcToProduct = (brand, item, collectionHint) => {
   const attrLines = Object.entries(attrs).map(([k, v]) => `${k}: ${v}`)
   const description = stripHtml(item.description || item.short_description || '')
   const specs = specsFromLines([...attrLines, ...description.split('\n')])
-  const images = (item.images || []).map((img) => img.src).filter(Boolean)
-  const swatches = brand.swatchPattern ? images.filter((u) => brand.swatchPattern.test(u)) : []
-  const ordered = [...swatches, ...images.filter((u) => !swatches.includes(u))].slice(0, 10)
+  const allImages = (item.images || []).map((img) => img.src).filter(Boolean)
+  const { swatches, guessed } = pickSwatchImages(allImages, brand)
   const outSpecs = {}
   for (const key of ['Width', 'Height', 'Weight', 'Material', 'Repeat', 'Match', 'Use']) if (specs[key]) outSpecs[key] = specs[key]
   const category = typeof brand.category === 'function' ? brand.category(item.permalink) : brand.category
@@ -149,8 +148,9 @@ const wcToProduct = (brand, item, collectionHint) => {
     categories: [category],
     description: description.slice(0, 1200),
     specs: outSpecs,
-    images: ordered,
+    images: swatches.slice(0, 10),
     swatch: swatches[0] || '',
+    swatchGuessed: guessed,
     colors: [],
     sourceUrl: item.permalink || '',
     externalRef: String(item.sku || item.id || ''),
@@ -236,7 +236,7 @@ async function imageListProduct(brand, url, collectionHint) {
   const category = typeof brand.category === 'function' ? brand.category(link.href) : brand.category
   return {
     name: code, reference: code, collection: collectionHint || '', categories: [category], description: '',
-    specs: {}, images: [link.href], swatch: link.href, colors: [], sourceUrl: link.href, externalRef: code, found: [],
+    specs: {}, images: [link.href], swatch: link.href, swatchGuessed: false, colors: [], sourceUrl: link.href, externalRef: code, found: [],
   }
 }
 

@@ -423,6 +423,9 @@ const translations = {
     publishSuccess: 'Published.',
     unpublishSuccess: 'Hidden from the site.',
     viewSource: 'Brand page',
+    importPreviewLoading: 'Loading…',
+    importPreviewFailed: 'No preview',
+    importCheckPicture: 'No flat swatch found, so check the picture.',
   },
   ar: {
     home: 'الرئيسية',
@@ -825,6 +828,9 @@ const translations = {
     publishSuccess: 'تم النشر.',
     unpublishSuccess: 'أُخفي من الموقع.',
     viewSource: 'صفحة العلامة',
+    importPreviewLoading: 'جارٍ التحميل…',
+    importPreviewFailed: 'لا معاينة',
+    importCheckPicture: 'لم يُعثر على صورة مسطحة للقماش، فراجع الصورة.',
   },
 }
 

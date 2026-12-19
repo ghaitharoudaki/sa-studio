@@ -14,6 +14,9 @@
 // variantSuffix          strips the colour part from a product link so that
 //                        one fabric is made per design, not per colour.
 // swatchPattern          image file names that are a flat swatch or packshot.
+//                        Only these are imported; room shots are left out.
+// swatchFirstOnly        only the first matching picture is the swatch (the
+//                        site's other product pictures are drapes or rooms).
 // colorsFromSwatches     each distinct swatch image becomes a colour, named
 //                        by colorCodePattern (first capture group).
 // category               default category, or a function of the page URL.
@@ -61,7 +64,7 @@ export const BRANDS = {
     adapter: 'html',
     listing: { urlTemplates: ['/en/{slug}'] },
     productLinkPattern: /^\/en\/[a-z]{1,4}\d{2,6}\/?$/i,
-    swatchPattern: /\.(jpe?g|png|webp)$/i,
+    swatchPattern: /\/[A-Z]{1,4}\d{2,6}\.(jpe?g|png|webp)$/i,
     category: wallpaper,
   },
   degrape: {
@@ -95,6 +98,7 @@ export const BRANDS = {
     listing: { urlTemplates: ['/fabric/collection/{slug}', '/wallpaper/collection/{slug}'], pageParam: 'p' },
     productLinkPattern: /^\/(fabric|wallpaper|made-to-measure-roman-blinds)\/[a-z0-9-]+-zo[fw]\d{3,}(-\d+)?\/?$/i,
     swatchPattern: /\/catalog\/product\//i,
+    swatchFirstOnly: true,
     category: byPath([[/^\/wallpaper/, 'Wallpaper']], 'Upholstery'),
   },
   harlequin: {
@@ -106,6 +110,7 @@ export const BRANDS = {
     listing: { urlTemplates: ['/fabric/collection/{slug}', '/wallpaper/collection/{slug}'], pageParam: 'p' },
     productLinkPattern: /^\/(fabric|wallpaper|made-to-measure-roman-blinds)\/[a-z0-9-]+-ha[fw]\d{3,}(-\d+)?\/?$/i,
     swatchPattern: /\/catalog\/product\//i,
+    swatchFirstOnly: true,
     category: byPath([[/^\/wallpaper/, 'Wallpaper']], 'Upholstery'),
   },
   arte: {
@@ -196,6 +201,7 @@ export const BRANDS = {
     listing: {},
     note: 'Paste a collection page link (casamance.com/en/collections/single/view/id/…) or product links.',
     productLinkPattern: /\/catalog\/product\/view\/id\/\d+/i,
+    swatchPattern: /zoom/i,
     category: byPath([[/papier|wallpaper|wallcovering/, 'Wallpaper']], 'Upholstery'),
   },
   robertocavalli: {

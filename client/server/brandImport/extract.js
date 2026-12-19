@@ -128,7 +128,6 @@ export function collectImages(root, baseUrl, brand) {
     if (/logo|icon|sprite|placeholder|flag|favicon|social|payment|loader|blank\./i.test(url.pathname)) return
     if (!urls.includes(url.href)) urls.push(url.href)
   }
-  push(meta(root, 'og:image'))
   for (const img of root.querySelectorAll('img, source')) {
     push(pickFromSrcset(img.getAttribute('srcset') || img.getAttribute('data-srcset') || ''))
     push(img.getAttribute('data-zoom-image') || img.getAttribute('data-large') || img.getAttribute('data-full') || '')
@@ -138,8 +137,31 @@ export function collectImages(root, baseUrl, brand) {
     const href = a.getAttribute('href') || ''
     if (/\.(jpe?g|png|webp)(\?|$)/i.test(href)) push(href)
   }
-  // Prefer the largest variant of an image when a site lists several sizes.
-  return urls.filter((u) => !/\/thumbs?\/|_p\.jpe?g$|[-_](thumb|small|xs|84x84)/i.test(u) || urls.length < 3)
+  // og:image goes last: page order follows the brand's own gallery, and
+  // og:image is often a room shot picked for social sharing.
+  push(meta(root, 'og:image'))
+  // Drop thumbnails only when full-size pictures exist (Texam only has 450 px ones).
+  const isThumb = (u) => /\/thumbs?\/|_p\.jpe?g$|[-_](thumb|small|xs|84x84)/i.test(u)
+  const full = urls.filter((u) => !isThumb(u))
+  return full.length ? full : urls
+}
+
+// Room sets, mood shots and drapes: not a clear view of the material.
+export const ROOM_SHOT = /room|mood|ambian|ambient|lifestyle|interior|insitu|in-situ|scene|setting|editorial|banner|hero|drape|curtain-shot|sofa|bedroom|living|(^|[/_-])PH_/i
+
+// Picks the pictures a fabric is shown with: flat swatches or packshots only,
+// like the rest of the catalogue. Returns the swatches, and whether the main
+// picture is only a best guess (no swatch could be recognised).
+export function pickSwatchImages(images, brand) {
+  const name = (u) => decodeURIComponent(u.split('?')[0])
+  let swatches = brand.swatchPattern
+    ? images.filter((u) => brand.swatchPattern.test(u) && (brand.swatchIgnoresRoomWords || !ROOM_SHOT.test(name(u).split('/').pop())))
+    : []
+  if (brand.swatchFirstOnly) swatches = swatches.slice(0, 1)
+  if (swatches.length) return { swatches, guessed: false }
+  const notRoom = images.filter((u) => !ROOM_SHOT.test(name(u).split('/').pop()))
+  if (notRoom.length) return { swatches: [notRoom[0]], guessed: true }
+  return { swatches: images.slice(0, 1), guessed: true }
 }
 
 export function collectLinks(root, baseUrl, brand, pattern) {
@@ -206,12 +228,12 @@ export function extractProduct(html, pageUrl, brand, { collectionHint = '' } = {
   }
 
   const ldImages = [].concat(ld?.image || []).map((img) => (typeof img === 'string' ? img : img?.url)).filter(Boolean)
-  let images = [...new Set([...ldImages.map((u) => toUrl(u, pageUrl)?.href).filter(Boolean), ...collectImages(root, pageUrl, brand)])]
+  const allImages = [...new Set([...ldImages.map((u) => toUrl(u, pageUrl)?.href).filter(Boolean), ...collectImages(root, pageUrl, brand)])]
     .filter((u) => hostMatches(new URL(u).hostname, brand.imageHosts || brand.hosts))
 
-  const swatches = brand.swatchPattern ? images.filter((u) => brand.swatchPattern.test(u)) : []
-  if (swatches.length) images = [...swatches, ...images.filter((u) => !swatches.includes(u))]
-  images = images.slice(0, 10)
+  // Only clear swatch or packshot pictures are kept; room shots are left out.
+  const { swatches, guessed } = pickSwatchImages(allImages, brand)
+  const images = swatches.slice(0, 10)
 
   // Colours: links to sibling colour pages that carry a picture, or one colour
   // per distinct swatch image for brands that name swatches by colour code.
@@ -248,6 +270,7 @@ export function extractProduct(html, pageUrl, brand, { collectionHint = '' } = {
     specs: outSpecs,
     images,
     swatch: swatches[0] || '',
+    swatchGuessed: guessed,
     colors,
     sourceUrl: pageUrl,
     externalRef: reference || variantKey(brand, pageUrl),

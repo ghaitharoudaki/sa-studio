@@ -140,6 +140,12 @@ function AdminLogin({ notice }) {
 export default function AdminRoute() {
   const navigate = useNavigate()
   const { t } = useSite()
+
+  // The admin area hides the public site footer (see index.css).
+  useEffect(() => {
+    document.body.dataset.adminPage = 'true'
+    return () => { delete document.body.dataset.adminPage }
+  }, [])
   const [session, setSession] = useState(null)
   const [loading, setLoading] = useState(Boolean(supabase))
   // Result of the server-side admin check, tied to the user it was made for.

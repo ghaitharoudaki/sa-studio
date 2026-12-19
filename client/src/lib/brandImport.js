@@ -42,11 +42,31 @@ export const findProducts = (brand, query) => callImporter({ action: 'collection
 export const readProduct = (brand, url, collection) => callImporter({ action: 'product', brand, url, collection })
   .then((r) => r.product)
 
-async function fetchImageFile(brand, url, maxDimension) {
+async function fetchImageBlob(brand, url) {
   const params = new URLSearchParams({ action: 'image', brand, url })
   const res = await fetch(`${ENDPOINT}?${params}`, { headers: await authHeader() })
   if (!res.ok) throw new Error(await readError(res))
-  const blob = await res.blob()
+  return res.blob()
+}
+
+// Reads a product and its main picture for the "pick what to import" list.
+// The picture comes back as a blob: URL, because the site's security policy
+// doesn't allow pictures from brand sites. Revoke it when done.
+export async function previewProduct(brand, url, collection) {
+  const product = await readProduct(brand, url, collection)
+  let imageUrl = ''
+  if (product.swatch || product.images?.[0]) {
+    try {
+      imageUrl = URL.createObjectURL(await fetchImageBlob(brand, product.swatch || product.images[0]))
+    } catch {
+      imageUrl = ''
+    }
+  }
+  return { product, imageUrl }
+}
+
+async function fetchImageFile(brand, url, maxDimension) {
+  const blob = await fetchImageBlob(brand, url)
   const type = (blob.type || '').split(';')[0]
   const name = (url.split('/').pop() || 'image').split('?')[0] || 'image'
   const original = new File([blob], name, { type: type || 'image/jpeg' })
@@ -65,10 +85,11 @@ async function copyImage(brand, url, maxDimension) {
 
 // Saves one brand product as a hidden draft. Returns the new fabric and any
 // warnings (pictures that failed, missing fields).
-export async function importProduct(brand, link, { collection = '', category = '', onStep = () => {} } = {}) {
+export async function importProduct(brand, link, { collection = '', category = '', product: preread = null, onStep = () => {} } = {}) {
   onStep('reading')
-  const product = await readProduct(brand, link, collection)
+  const product = preread || await readProduct(brand, link, collection)
   const warnings = []
+  if (product.swatchGuessed) warnings.push('No flat swatch was recognised, so check the main picture.')
 
   onStep('images')
   const images = []
