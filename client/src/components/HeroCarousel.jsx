@@ -156,15 +156,15 @@ export default function HeroCarousel() {
       </AnimatePresence>
 
       {/* Hero Content */}
-      <div className="relative z-10 h-full flex flex-col items-start justify-center text-start px-6 sm:px-16 md:px-24 max-w-4xl">
+      <div className="relative z-10 h-full flex flex-col items-start justify-center text-start px-5 sm:px-16 md:px-24 max-w-4xl">
         {/* The page's one H1 names the business; the rotating slogans below are not headings. */}
-        <h1 className="hero-readable-soft mb-3 text-xs sm:text-xs font-medium uppercase tracking-[0.28em] text-white/90">
+        <h1 className="hero-readable-soft mb-2 text-[11px] sm:mb-3 sm:text-xs font-medium uppercase tracking-[0.28em] text-white/90">
           {t('heroBrandHeading')}
         </h1>
-        <p className="mb-4 text-xs font-medium uppercase tracking-[0.28em] text-white/75" aria-hidden="true" dir="ltr">
+        <p className="mb-3 text-[11px] sm:mb-4 sm:text-xs font-medium uppercase tracking-[0.28em] text-white/75" aria-hidden="true" dir="ltr">
           {String(index + 1).padStart(2, '0')} / {String(SLIDES.length).padStart(2, '0')}
         </p>
-        <div aria-live={isPlaying ? 'off' : 'polite'} className="flex min-h-[3.3em] items-end text-3xl sm:text-4xl md:text-5xl lg:text-6xl">
+        <div aria-live={isPlaying ? 'off' : 'polite'} className="flex min-h-[3.3em] items-end text-[1.625rem] sm:text-4xl md:text-5xl lg:text-6xl">
           <AnimatePresence mode="wait" initial={false}>
             <Motion.p
               key={slide.id + '-headline'}
@@ -179,16 +179,16 @@ export default function HeroCarousel() {
           </AnimatePresence>
         </div>
 
-        <div className="mt-8 sm:mt-10 flex flex-wrap gap-3 sm:gap-4 justify-start">
+        <div className="mt-6 sm:mt-10 flex flex-wrap gap-3 sm:gap-4 justify-start">
           <Link
             to="/collections"
-            className="inline-flex min-h-[46px] items-center px-7 rounded-full bg-[var(--green)] text-white text-xs sm:text-[13px] font-medium tracking-[0.14em] uppercase transition-colors hover:bg-[var(--primary-hover)]"
+            className="inline-flex min-h-[44px] items-center px-5 sm:min-h-[46px] sm:px-7 rounded-full bg-[var(--green)] text-white text-xs sm:text-[13px] font-medium tracking-[0.14em] uppercase transition-colors hover:bg-[var(--primary-hover)]"
           >
             {t('exploreCollections')}
           </Link>
           <Link
             to="/about"
-            className="inline-flex min-h-[46px] items-center px-7 rounded-full border border-white/60 text-white text-xs sm:text-[13px] font-medium tracking-[0.14em] uppercase transition-colors hover:bg-white hover:text-[#1C1815]"
+            className="inline-flex min-h-[44px] items-center px-5 sm:min-h-[46px] sm:px-7 rounded-full border border-white/60 text-white text-xs sm:text-[13px] font-medium tracking-[0.14em] uppercase transition-colors hover:bg-white hover:text-[#1C1815]"
           >
             {t('viewOurStory')}
           </Link>

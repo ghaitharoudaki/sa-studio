@@ -553,7 +553,7 @@ test('Lizzo: one design named without its colour number, colours named by number
 })
 
 test('Texam: a pattern page gives one design with its colour codes as colours', () => {
-  const html = `<html><body><h1>Aren</h1>
+  const html = `<html><body><h1>Aren</h1><p>Width</p><p>: 300 cm / 118.11” (±3%)</p>
   <img src="https://texamhome.com/media/collections/Stone/AMB_ST_33.png">
   <a href="/en/stone/aris-pattern"><img src="https://texamhome.com/media/collections/Stone/Caricamento%20Veloce/AMB_ST603.jpg" alt="Aris"></a>
   <ul><li><a href="/en/stone/st105"><div class="pattern-image"><div style="background-image: url(/media/collections/Stone/Product/ST105.jpeg);"></div></div><div><span>Aren</span><b>ST105</b></div></a></li>
@@ -562,6 +562,8 @@ test('Texam: a pattern page gives one design with its colour codes as colours', 
   const product = extractProduct(html, 'https://texamhome.com/en/stone/aren-pattern', BRANDS.texam)
   assert.equal(product.name, 'Aren')
   assert.deepEqual(product.colors.map((c) => c.name), ['ST105', 'ST104'])
+  assert.equal(product.specs.Width.startsWith(':'), false)
+  assert.equal(product.swatchGuessed, false)
   assert.deepEqual(product.images, ['https://texamhome.com/media/collections/Stone/Product/ST105.jpeg'])
 })
 
@@ -570,4 +572,15 @@ test('Texam: a collection page lists its patterns', async () => {
   pages['https://texamhome.com/en/stone'] = { body: '<a href="/en/stone/aren-pattern">Aren</a><a href="/en/stone/nox-pattern">Nox</a><a href="/en/loom">Loom</a>' }
   const rows = (await ADAPTERS.html.collection(BRANDS.texam, 'Stone')).products
   assert.deepEqual(rows.map((r) => r.url), ['https://texamhome.com/en/stone/aren-pattern', 'https://texamhome.com/en/stone/nox-pattern'])
+})
+
+test('Degrape: colours named by number, the page colour listed once', () => {
+  const html = `<html><body><h1>NAPOLİ 1500</h1>
+  <img src="https://cdn.kommerz.io/x/Catalogue/Products/2548/images/original/a/napoli-1500-01.webp">
+  <a href="/napoli-1500-01"><img src="https://cdn.kommerz.io/x/Catalogue/Products/2548/images/thumbnail/b/napoli-1500-01.webp"></a>
+  <a href="/napoli-1500-02" title="NAPOLİ 1500-02"><img src="https://cdn.kommerz.io/x/Catalogue/Products/2549/images/thumbnail/c/napoli-1500-02.webp"></a>
+  </body></html>`
+  const product = extractProduct(html, 'https://degrape.com/napoli-1500-01', BRANDS.degrape)
+  assert.deepEqual(product.colors.map((c) => c.name), ['01', '02'])
+  assert.equal(product.name, 'NAPOLİ 1500')
 })

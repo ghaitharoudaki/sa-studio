@@ -29,12 +29,12 @@ export default function Footer() {
         style={{ background: 'radial-gradient(circle at center, rgba(0,0,0,0.15) 0%, rgba(0,0,0,0.5) 100%)' }}
       />
 
-      <div className="relative z-10 flex min-h-[560px] items-center justify-center px-6 py-16 text-center sm:px-10 lg:min-h-[640px] lg:px-14">
+      <div className="relative z-10 flex min-h-[440px] items-center justify-center px-5 py-12 text-center sm:px-10 md:min-h-[560px] md:py-16 lg:min-h-[640px] lg:px-14">
         <div className="mx-auto flex max-w-xl flex-col items-center">
-          <p className="text-xs font-semibold uppercase tracking-[0.28em]">{t('visitOurShowroom')}</p>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.28em] md:text-xs">{t('visitOurShowroom')}</p>
 
           <h2
-            className="mt-6 text-4xl sm:text-5xl md:text-6xl"
+            className="mt-4 text-[1.75rem] sm:text-5xl md:mt-6 md:text-6xl"
             style={{
               fontFamily: 'var(--font-display)',
               fontWeight: 700,
@@ -46,10 +46,10 @@ export default function Footer() {
             {t('damascusShowroomHeading')}
           </h2>
 
-          <div className="mt-10 flex w-full flex-col items-center gap-8 text-base font-medium text-white/95">
+          <div className="mt-8 flex w-full flex-col items-center gap-6 text-[15px] font-medium text-white/95 md:mt-10 md:gap-8 md:text-base">
             {SHOWROOMS.map((showroom) => (
               <div key={showroom.id} className="flex flex-col items-center">
-                <h3 className="text-lg font-bold text-white">{t(showroom.nameKey)}</h3>
+                <h3 className="text-base font-bold text-white md:text-lg">{t(showroom.nameKey)}</h3>
                 <address className="mt-2 not-italic">{t(showroom.addressKey)}</address>
                 {showroom.openingSoon
                   ? <p className="mt-2 text-sm font-semibold text-white">{t('openingSoon')}</p>
@@ -70,17 +70,17 @@ export default function Footer() {
             href={WHATSAPP_BASE}
             target="_blank"
             rel="noreferrer"
-            className="footer-message mt-10 inline-flex min-h-[48px] w-full max-w-xs items-center justify-center rounded-full px-6 text-xs font-bold uppercase tracking-[0.18em] transition-transform duration-200 motion-safe:hover:-translate-y-0.5 sm:w-auto"
+            className="footer-message mt-8 inline-flex min-h-[44px] md:mt-10 md:min-h-[48px] w-full max-w-xs items-center justify-center rounded-full px-6 text-xs font-bold uppercase tracking-[0.18em] transition-transform duration-200 motion-safe:hover:-translate-y-0.5 sm:w-auto"
           >
             {t('messageUs')}
           </a>
         </div>
       </div>
 
-      <div className="relative z-10 border-t border-white/20 px-8 py-12 lg:px-20">
-        <div className="flex flex-col items-center justify-between gap-10 text-center md:flex-row md:text-start">
+      <div className="relative z-10 border-t border-white/20 px-5 py-10 md:px-8 md:py-12 lg:px-20">
+        <div className="flex flex-col items-center justify-between gap-8 text-center md:flex-row md:gap-10 md:text-start">
           <div className="flex flex-col items-center gap-4 md:items-start">
-            <img src={darkLogo} alt="SA Studio" className="h-12 w-auto object-contain" />
+            <img src={darkLogo} alt="SA Studio" className="h-10 w-auto object-contain md:h-12" />
             <div className="flex flex-col items-center gap-1 md:items-start">
               <p className="text-sm tracking-[0.12em] text-white/90">
                 © {new Date().getFullYear()} SA Studio. {t('footerRights')}

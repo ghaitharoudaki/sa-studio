@@ -36,10 +36,10 @@ function FeaturedCard({ fabric }) {
             </div>
           )}
         </div>
-        <div className="mt-4 text-center">
+        <div className="mt-3 text-center md:mt-4">
           {fabric.collection && <p className={EYEBROW}>{fabric.collection}</p>}
-          <h3 className="mt-1 font-serif text-lg text-[var(--text-primary)]">{fabric.name}</h3>
-          <span className="mt-1 inline-block text-sm text-[var(--text-secondary)] underline decoration-1 underline-offset-4 group-hover:text-[var(--text-primary)]">
+          <h3 className="mt-1 font-serif text-[15px] font-semibold text-[var(--text-primary)] md:text-lg md:font-normal">{fabric.name}</h3>
+          <span className="mt-1 inline-block text-[13px] md:text-sm text-[var(--text-secondary)] underline decoration-1 underline-offset-4 group-hover:text-[var(--text-primary)]">
             {t('exploreFabric')}
           </span>
         </div>
@@ -64,7 +64,7 @@ export default function HomeMaterialLab() {
         </div>
 
         {showRow && (
-          <SwipeRail className="mt-12 lg:mt-14" busy={isLoadingFabrics}>
+          <SwipeRail className="mt-8 md:mt-12 lg:mt-14" busy={isLoadingFabrics}>
             {isLoadingFabrics
               ? Array.from({ length: SHOWN }, (_, index) => (
                 <li key={index} className={RAIL_CARD} aria-hidden="true">

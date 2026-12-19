@@ -9,12 +9,12 @@ import { BODY, CONTAINER, EYEBROW, H2, ISOLATE, PRIMARY_PILL, SECONDARY_PILL } f
 import { whatsappLink } from '../lib/whatsapp'
 import { CONTACT_RATE_LIMIT_KEY, CONTACT_RATE_LIMIT_MS } from '../lib/contactValidation'
 
-const SECTION = `${CONTAINER} py-12 md:py-16`
+const SECTION = `${CONTAINER} py-10 md:py-16`
 const TOPICS = ['topicQuote', 'topicVisit', 'topicFabric', 'topicTrade', 'topicOther']
 const MESSAGE_MAX = 1000
 const MESSAGE_WARN = 900
 
-const QUICK_CARD = 'flex min-h-[88px] items-center gap-4 rounded-2xl border border-[var(--border-strong)] bg-[var(--surface)] p-5 transition-colors duration-200 hover:border-[var(--green)]'
+const QUICK_CARD = 'flex min-h-[64px] items-center gap-3 rounded-2xl border border-[var(--border-strong)] bg-[var(--surface)] px-4 py-3 md:min-h-[88px] md:gap-4 md:p-5 transition-colors duration-200 hover:border-[var(--green)]'
 const FIELD = 'mt-2 block w-full rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-4 py-3 text-base text-[var(--text-primary)] transition-colors focus:border-[var(--green)]'
 
 // Phone numbers and email addresses keep their left-to-right order inside Arabic text.
@@ -31,16 +31,16 @@ function QuickContact() {
   ]
 
   return (
-    <ul role="list" className="mt-10 grid gap-3 sm:grid-cols-3">
+    <ul role="list" className="mt-8 grid gap-3 sm:grid-cols-3 md:mt-10">
       {cards.map((card) => {
         const Icon = card.icon
         return (
           <li key={card.key}>
             <a href={card.href} className={QUICK_CARD} {...(card.external ? { target: '_blank', rel: 'noreferrer' } : {})}>
-              <Icon className="h-6 w-6 text-[var(--green-text)]" />
+              <Icon className="h-5 w-5 shrink-0 text-[var(--green-text)] md:h-6 md:w-6" />
               <span className="min-w-0">
-                <span className="block text-base font-medium text-[var(--text-primary)]">{card.label}</span>
-                <span className="block text-sm text-[var(--text-secondary)] [overflow-wrap:anywhere]"><Ltr>{card.detail}</Ltr></span>
+                <span className="block text-[15px] font-medium text-[var(--text-primary)] md:text-base">{card.label}</span>
+                <span className="block text-[13px] text-[var(--text-secondary)] [overflow-wrap:anywhere] md:text-sm"><Ltr>{card.detail}</Ltr></span>
               </span>
             </a>
           </li>
@@ -108,12 +108,12 @@ function MessageBuilder() {
 
   return (
     <section aria-labelledby="builder-title" className="border-t border-[var(--border)]">
-      <div className={`${SECTION} grid gap-10 lg:grid-cols-2 lg:gap-14`}>
+      <div className={`${SECTION} grid gap-8 md:gap-10 lg:grid-cols-2 lg:gap-14`}>
         <div>
           <h2 id="builder-title" className={`${H2} max-w-md`}>{t('builderTitle')}</h2>
           <p className={`${BODY} mt-4 max-w-md`}>{t('builderIntro')}</p>
 
-          <form onSubmit={handleSubmit} noValidate className="mt-8 max-w-2xl">
+          <form onSubmit={handleSubmit} noValidate className="mt-6 max-w-2xl md:mt-8">
             <p id="topic-label" className="text-sm font-medium text-[var(--text-primary)]">{t('builderTopic')}</p>
             <div role="radiogroup" aria-labelledby="topic-label" className="mt-3 flex flex-wrap gap-2">
               {TOPICS.map((key, index) => {
@@ -221,12 +221,12 @@ function ShowroomCard({ showroom }) {
 
   return (
     <article
-      className={`rounded-2xl border border-[var(--border)] p-6 lg:p-8 ${soon
+      className={`rounded-2xl border border-[var(--border)] p-5 md:p-6 lg:p-8 ${soon
         ? 'bg-[var(--surface-muted)]'
         : 'border-s-4 border-s-[var(--green)] bg-[var(--surface)]'}`}
     >
       <p className={EYEBROW}>{t(showroom.areaKey)}</p>
-      <h3 className="mt-3 font-serif text-3xl leading-tight text-[var(--text-primary)]">{t(showroom.nameKey)}</h3>
+      <h3 className="mt-2 font-serif text-xl leading-tight text-[var(--text-primary)] md:mt-3 md:text-3xl">{t(showroom.nameKey)}</h3>
       {soon && (
         <p className="mt-4 inline-flex rounded-full border border-[var(--border-strong)] px-3 py-1 text-xs font-medium text-[var(--text-primary)]">
           {t('openingSoon')}
@@ -260,10 +260,10 @@ function Faq() {
     <section aria-labelledby="faq-title" className="border-t border-[var(--border)]">
       <div className={SECTION}>
         <h2 id="faq-title" className={H2}>{t('faqTitle')}</h2>
-        <div className="mt-8 max-w-3xl border-t border-[var(--border-strong)]">
+        <div className="mt-6 max-w-3xl border-t border-[var(--border-strong)] md:mt-8">
           {CONTACT_FAQ.map((item) => (
             <details key={item.questionKey} className="group border-b border-[var(--border-strong)]">
-              <summary className="flex min-h-[48px] cursor-pointer list-none items-center justify-between gap-4 py-3 text-base font-medium text-[var(--text-primary)] [&::-webkit-details-marker]:hidden">
+              <summary className="flex min-h-[48px] cursor-pointer list-none items-center justify-between gap-4 py-3 text-[15px] font-medium text-[var(--text-primary)] md:text-base [&::-webkit-details-marker]:hidden">
                 {t(item.questionKey)}
                 <ChevronIcon className="h-5 w-5 transition-transform duration-200 group-open:rotate-180" />
               </summary>
@@ -287,10 +287,10 @@ export default function Contact() {
 
       <section className={SECTION}>
         <p className={EYEBROW}>{t('contactEyebrow')}</p>
-        <h1 className="mt-4 font-serif text-5xl font-normal leading-tight text-[var(--text-primary)] md:text-6xl">
+        <h1 className="mt-3 font-serif text-[1.75rem] font-normal leading-tight text-[var(--text-primary)] md:mt-4 md:text-6xl">
           {t('contactUs')}
         </h1>
-        <p className={`${BODY} mt-5 max-w-xl`}>{t('contactIntro')}</p>
+        <p className={`${BODY} mt-4 max-w-xl md:mt-5`}>{t('contactIntro')}</p>
         <QuickContact />
       </section>
 
@@ -299,7 +299,7 @@ export default function Contact() {
       <section aria-labelledby="showrooms-title" className="border-t border-[var(--border)]">
         <div className={SECTION}>
           <h2 id="showrooms-title" className={H2}>{t('visitDamascus')}</h2>
-          <div className="mt-8 grid gap-6 md:grid-cols-2">
+          <div className="mt-6 grid gap-4 md:mt-8 md:grid-cols-2 md:gap-6">
             {showrooms.map((showroom) => <ShowroomCard key={showroom.id} showroom={showroom} />)}
           </div>
         </div>

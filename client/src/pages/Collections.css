@@ -475,13 +475,26 @@
   .cat-filter-fab.is-raised { bottom: calc(100px + env(safe-area-inset-bottom)); }
 }
 
-/* Phones with the bottom tab bar */
+/* Phones: Arte's phone sizes (22px title, 15px text and card names, 16px margins) */
 @media (max-width: 767px) {
-  .cat-page { padding: 0 16px 120px; }
-  .cat-filter-fab { bottom: calc(88px + env(safe-area-inset-bottom)); }
-  .cat-filter-fab.is-raised { bottom: calc(160px + env(safe-area-inset-bottom)); }
+  .cat-page { padding: 0 16px 96px; }
+  .cat-intro { padding: 32px 0 24px; }
+  .cat-intro h1 { font-size: 1.375rem; }
+  .cat-intro p { margin-top: 12px; font-size: 0.9375rem; line-height: 1.5; }
+  .cat-mobile-top { margin-bottom: 24px; }
+  .cat-mobile-count { margin-top: 24px; font-size: 0.9375rem; }
+  .cat-mobile-top .cat-views { margin-top: 12px; }
+  .cat-card-copy { padding-top: 10px; }
+  .cat-card-copy h2,
+  .cat-card-copy strong { font-size: 0.9375rem; }
+  .cat-card-copy small { font-size: 0.8125rem; }
   .cat-grid,
-  .cat-grid.is-2 { gap: 28px 12px; }
+  .cat-grid.is-2 { gap: 24px 12px; }
+  .cat-pagination { margin-top: 40px; }
+  .cat-filter-fab { gap: 8px; min-height: 44px; padding: 0 18px; font-size: 0.9375rem; }
+  .cat-filter-fab svg { width: 18px; height: 18px; }
+  /* No bottom bar any more, so the button sits near the bottom edge (raised above the compare bar) */
+  .cat-filter-fab.is-raised { bottom: calc(92px + env(safe-area-inset-bottom)); }
 }
 @media (max-width: 380px) {
   .cat-mobile-top .cat-views { gap: 20px; letter-spacing: 0.04em; }

@@ -34,7 +34,7 @@ function Tile({ image, label, loading }) {
         </picture>
       )}
       <span className="absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-black/65 to-transparent" aria-hidden="true" />
-      <span className="absolute bottom-4 end-4 start-4 text-lg font-medium leading-snug text-white">{label}</span>
+      <span className="absolute bottom-3 end-3 start-3 text-[15px] font-medium leading-snug text-white md:bottom-4 md:end-4 md:start-4 md:text-lg">{label}</span>
     </>
   )
 }
@@ -61,7 +61,7 @@ export default function HomeContactTiles() {
           <h2 id="home-contact-title" className={BLOCK_H2}>{t('speakTeam')}</h2>
         </div>
 
-        <SwipeRail className="mt-12">
+        <SwipeRail className="mt-8 md:mt-12">
           {tiles.map((tile, index) => {
             const content = <Tile image={images[index]} label={tile.label} loading={isLoadingFabrics} />
             return (

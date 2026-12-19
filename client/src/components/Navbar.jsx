@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import logo from '../assets/logo.png'
-import darkLogo from '../assets/logo-dark.png'
+// Cropped to the visible mark, so CSS sets the size you see (no transparent padding)
+import logo from '../assets/logo-nav.png'
+import darkLogo from '../assets/logo-nav-dark.png'
 import { useSite } from '../context/SiteContext'
 import { fabricQuoteMessage, genericQuoteMessage, whatsappLink } from '../lib/quote'
 import { useFavorites } from '../hooks/useFavorites'
@@ -28,6 +29,20 @@ function HeartIcon() {
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
       <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 0 0 0-7.78Z" />
     </svg>
+  )
+}
+
+// EN / AR in the header, like Arte's language picker: both codes show, the current one
+// is marked, and one press switches to the other. Its name is the language it opens.
+function LanguageSwitch({ language, onSwitch, label }) {
+  // The name starts with the code it opens (AR or EN), so voice control can say what it sees
+  const target = language === 'ar' ? 'EN' : 'AR'
+  return (
+    <button type="button" onClick={onSwitch} className="site-nav-lang-switch" aria-label={`${target} ${label}`}>
+      <span lang="en" className={language === 'en' ? 'is-current' : ''} aria-hidden="true">EN</span>
+      <span className="site-nav-lang-divider" aria-hidden="true" />
+      <span lang="en" className={language === 'ar' ? 'is-current' : ''} aria-hidden="true">AR</span>
+    </button>
   )
 }
 
@@ -78,14 +93,14 @@ export default function Navbar() {
               <img
                 src={theme === 'dark' ? darkLogo : logo}
                 alt="SA Studio"
-                className="site-logo h-20 sm:h-24 md:h-28 w-auto object-contain max-w-[170px] xs:max-w-[200px] sm:max-w-none"
+                width="482"
+                height="205"
+                className="site-logo"
               />
             </Link>
 
             <div className="site-nav-desktop-tools hidden md:flex items-center gap-3">
-              <button type="button" onClick={toggleLanguage} className="site-nav-language" lang={language === 'ar' ? 'en' : 'ar'}>
-                {t('language')}
-              </button>
+              <LanguageSwitch language={language} onSwitch={toggleLanguage} label={t('language')} />
               <button type="button" onClick={toggleTheme} className="theme-toggle" aria-label={themeLabel}>
                 <ThemeIcon theme={theme} />
               </button>
@@ -104,15 +119,21 @@ export default function Navbar() {
             </div>
 
             <div className="site-nav-mobile-tools flex md:hidden items-center gap-1 flex-shrink min-w-0">
+              <LanguageSwitch language={language} onSwitch={toggleLanguage} label={t('language')} />
               <a
                 href={quotationLink}
                 target="_blank"
                 rel="noreferrer"
                 aria-label={t('requestQuotation')}
-                className="site-nav-quotation whitespace-nowrap overflow-hidden text-ellipsis min-w-0 max-w-[110px] sm:max-w-[130px] text-xs px-3 flex items-center justify-center shrink"
+                className="site-nav-quotation site-nav-quotation--compact min-w-0 shrink"
               >
-                {t('requestQuotationShort') || t('requestQuotation')}
+                {/* The 44px link is the tap target; the smaller pill inside is what you see */}
+                <span>{t('requestQuotationShort') || t('requestQuotation')}</span>
               </a>
+              <Link to="/favorites" className="site-nav-favorites" aria-label={favoritesLabel} title={t('favorites')}>
+                <HeartIcon />
+                {favoriteIds.length > 0 && <b aria-hidden="true">{favoriteIds.length}</b>}
+              </Link>
               <button
                 type="button"
                 className={`site-nav-hamburger flex-shrink-0 ${mobileOpen ? 'is-open' : ''}`}
