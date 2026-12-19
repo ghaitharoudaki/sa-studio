@@ -575,7 +575,8 @@ export function extractProduct(html, pageUrl, brand, { collectionHint = '' } = {
   for (const key of ['Width', 'Height', 'Weight', 'Material', 'Repeat', 'Match', 'Use']) {
     // "Width : 300 cm" can leave the colon on the value.
     const value = clean(String(specs[key] || '').replace(/^[\s:：-]+/, ''))
-    if (value) outSpecs[key] = value
+    // "Use: Properties:" is a heading caught as a value, not a spec.
+    if (value && !/:$/.test(value)) outSpecs[key] = value
   }
 
   // With no reference on the page, the main colour's code is the reference.

@@ -175,9 +175,11 @@ export const BRANDS = {
     imageHosts: ['www.fine.at', 'fine.at'],
     adapter: 'html',
     listing: { urlTemplates: ['/en/{slug}.html', '/de/{slug}.html'] },
-    productLinkPattern: /\/kollektion\/[^/]+\/[^/]+\.html$/i,
+    productLinkPattern: /\/(kollektion|collection)\/[^/]+\/[^/]+\.html$/i,
     variantSuffix: /-\d+\.html$/i,
-    swatchPattern: /\/media\/produkte\//i,
+    // The large picture of this colour; the others' thumbnails are its colours.
+    swatchPattern: /\/media\/produkte\/zoom\//i,
+    mainImageOnly: true,
     category: upholstery,
   },
   jannellivolpi: {
