@@ -1727,3 +1727,6 @@
   .favorites-ask-button:hover { background: var(--primary-hover); }
   [dir='rtl'] .home-arrow { display: inline-block; transform: scaleX(-1); }
 }
+
+/* The admin area has no public footer. */
+body[data-admin-page] .site-footer { display: none; }

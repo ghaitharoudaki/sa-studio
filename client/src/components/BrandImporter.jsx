@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useSite } from '../context/SiteContext'
 import { fill, getCategoryTranslationKey } from '../lib/i18nHelpers'
-import { findProducts, importProduct, listBrands } from '../lib/brandImport'
+import { findProducts, importProduct, listBrands, previewProduct } from '../lib/brandImport'
 import { findImportedFabrics } from '../data/fabrics'
 
 const CATEGORY_OPTIONS = ['', 'Upholstery', 'Curtains', 'Wallpaper', 'Borders', 'Outdoor Upholstery']
@@ -9,6 +9,7 @@ const inputClass = 'w-full min-h-[44px] border border-cream-dark bg-white px-4 p
 const labelClass = 'block text-[11px] tracking-[0.15em] uppercase text-charcoal-light mb-2'
 
 const isUrl = (line) => /^https?:\/\//i.test(line)
+const PREVIEW_WORKERS = 3
 
 export default function BrandImporter({ onImported }) {
   const { t } = useSite()
@@ -24,6 +25,16 @@ export default function BrandImporter({ onImported }) {
   const [running, setRunning] = useState(false)
   const [summary, setSummary] = useState(null)
   const stopRef = useRef(false)
+  const previewRun = useRef(0)
+  const blobUrls = useRef([])
+
+  const releasePreviews = () => {
+    previewRun.current += 1
+    blobUrls.current.forEach((url) => URL.revokeObjectURL(url))
+    blobUrls.current = []
+  }
+
+  useEffect(() => releasePreviews, [])
 
   useEffect(() => {
     let ignore = false
@@ -40,10 +51,36 @@ export default function BrandImporter({ onImported }) {
   const brand = brands.find((item) => item.id === brandId)
   const updateRow = (url, patch) => setRows((current) => current.map((row) => (row.url === url ? { ...row, ...patch } : row)))
 
+  // Reads each found product's name and main picture, a few at a time, so the
+  // list shows what each item looks like before anything is imported.
+  const loadPreviews = (brandKey, items) => {
+    const run = previewRun.current
+    const queue = items.filter((row) => row.state !== 'exists')
+    const worker = async () => {
+      while (queue.length && previewRun.current === run) {
+        const row = queue.shift()
+        updateRow(row.url, { preview: 'loading' })
+        try {
+          const { product, imageUrl } = await previewProduct(brandKey, row.url, row.collection)
+          if (previewRun.current !== run) {
+            if (imageUrl) URL.revokeObjectURL(imageUrl)
+            return
+          }
+          if (imageUrl) blobUrls.current.push(imageUrl)
+          updateRow(row.url, { preview: 'ready', product, imageUrl, name: product.name || row.name })
+        } catch (err) {
+          if (previewRun.current === run) updateRow(row.url, { preview: 'error', previewError: err.message })
+        }
+      }
+    }
+    for (let i = 0; i < PREVIEW_WORKERS; i += 1) worker()
+  }
+
   const handleFind = async (event) => {
     event.preventDefault()
     const lines = query.split('\n').map((line) => line.trim()).filter(Boolean)
     if (!brandId || !lines.length) return
+    releasePreviews()
     setFinding(true)
     setError('')
     setSummary(null)
@@ -74,9 +111,11 @@ export default function BrandImporter({ onImported }) {
         errors.push(err.message)
         return new Map()
       })
-      setRows(found.map((row) => (already.has(row.url) ? { ...row, selected: false, state: 'exists', message: t('importAlready') } : row)))
+      const nextRows = found.map((row) => (already.has(row.url) ? { ...row, selected: false, state: 'exists', message: t('importAlready') } : row))
+      setRows(nextRows)
       setCollectionName(names[0] || '')
       if (errors.length) setError(errors.join('\n'))
+      loadPreviews(brandId, nextRows)
     } finally {
       setFinding(false)
     }
@@ -100,6 +139,7 @@ export default function BrandImporter({ onImported }) {
         const { warnings } = await importProduct(brandId, row.url, {
           collection: row.collection || collectionName,
           category,
+          product: row.product || null,
           onStep: (step) => updateRow(row.url, {
             state: 'working',
             message: t(step === 'reading' ? 'importStepReading' : step === 'images' ? 'importStepImages' : 'importStepSaving'),
@@ -219,8 +259,21 @@ export default function BrandImporter({ onImported }) {
                   onChange={() => updateRow(row.url, { selected: !row.selected })}
                   aria-label={row.name || row.url}
                 />
+                <div className="h-20 w-20 shrink-0 overflow-hidden border border-cream-dark bg-cream">
+                  {row.imageUrl ? (
+                    <img src={row.imageUrl} alt={row.name || ''} className="h-full w-full object-cover" />
+                  ) : (
+                    <span className="flex h-full w-full items-center justify-center p-1 text-center text-[10px] text-charcoal-light">
+                      {row.preview === 'loading' ? t('importPreviewLoading') : row.preview === 'error' ? t('importPreviewFailed') : ''}
+                    </span>
+                  )}
+                </div>
                 <div className="min-w-0 flex-1">
                   <p className="text-sm text-charcoal">{row.name || row.url.split('/').filter(Boolean).pop()}</p>
+                  {(row.product?.reference || row.product?.collection) && (
+                    <p className="text-xs text-charcoal-light">{[row.product.reference, row.product.collection].filter(Boolean).join(' · ')}</p>
+                  )}
+                  {row.product?.swatchGuessed && <p className="text-xs text-amber-700">{t('importCheckPicture')}</p>}
                   <a href={row.url} target="_blank" rel="noopener noreferrer" className="block truncate text-xs text-charcoal-light hover:text-forest" dir="ltr">{row.url}</a>
                   {row.message && (
                     <p className={`mt-1 text-xs ${row.state === 'error' ? 'text-red-700' : row.state === 'done' ? 'text-forest' : 'text-charcoal-light'}`}>{row.message}</p>

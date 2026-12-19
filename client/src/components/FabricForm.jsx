@@ -2,6 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import { createFabric, uploadFabricImage, updateFabric, validateFabricImage, saveFabricColors, fetchFabricColors, optimizeImageFile } from '../data/fabrics'
 import CategoryPicker from './CategoryPicker'
 import { useSite } from '../context/SiteContext'
+import { getSpecTranslationKey } from '../lib/i18nHelpers'
+
+const DEFAULT_SPECS = ['Width', 'Height', 'Weight', 'Material']
 
 const initialForm = {
   name: '',
@@ -82,6 +85,16 @@ export default function FabricForm({ fabric = null, onSubmit, onCancel, isLoadin
     setImageFiles((current) => [...current, ...files])
     setPreviewUrls((current) => [...current, ...newPreviewUrls])
     event.target.value = ''
+  }
+
+  // Saved pictures can be moved to the front, so the clearest one is the
+  // fabric's main picture (useful for imported fabrics).
+  const makeMainImage = (index) => {
+    setPreviewUrls((current) => {
+      const picked = current[index]
+      if (!picked || picked.startsWith('blob:')) return current
+      return [picked, ...current.filter((_, imageIndex) => imageIndex !== index)]
+    })
   }
 
   const removeImage = (index) => {
@@ -210,49 +223,57 @@ export default function FabricForm({ fabric = null, onSubmit, onCancel, isLoadin
   const labelClass = 'block text-[10px] tracking-[0.2em] uppercase text-charcoal-light mb-2'
 
   return (
-    <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-6 bg-cream border border-cream-dark p-6 md:p-8">
+    <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-6 bg-cream border border-cream-dark p-5 md:p-8">
+      {fabric?.published === false && (
+        <p className="md:col-span-2 border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-800">{t('draftFormNote')}</p>
+      )}
       <div className="md:col-span-2">
-        <label className={labelClass}>{t('fabricName')} *</label>
-        <input required value={form.name} onChange={(event) => handleField('name', titleCase(event.target.value))} className={inputClass} />
+        <label htmlFor="fabric-name" className={labelClass}>{t('fabricName')} *</label>
+        <input id="fabric-name" required value={form.name} onChange={(event) => handleField('name', titleCase(event.target.value))} className={inputClass} />
       </div>
 
       <div>
-        <label className={labelClass}>{t('collection')}</label>
-        <input value={form.collection} onChange={(event) => handleField('collection', titleCase(event.target.value))} className={inputClass} />
+        <label htmlFor="fabric-collection" className={labelClass}>{t('collection')}</label>
+        <input id="fabric-collection" value={form.collection} onChange={(event) => handleField('collection', titleCase(event.target.value))} className={inputClass} />
       </div>
       <div>
-        <label className={labelClass}>{t('reference')} / SKU (optional)</label>
-        <input value={form.reference} onChange={(event) => handleField('reference', event.target.value)} className={inputClass} />
+        <label htmlFor="fabric-reference" className={labelClass}>{t('reference')} / SKU</label>
+        <input id="fabric-reference" value={form.reference} onChange={(event) => handleField('reference', event.target.value)} className={inputClass} />
       </div>
       <div className="md:col-span-2">
         <CategoryPicker value={form.categories} onChange={(value) => handleField('categories', value)} required />
       </div>
 
       <div className="md:col-span-2">
-        <label className={labelClass}>{t('image')}s {!fabric && '*'}</label>
-        <input type="file" multiple accept="image/jpeg,image/png,image/webp,image/avif" onChange={handleImage} className={`${inputClass} file:mr-4 file:border-0 file:bg-forest file:px-4 file:py-2 file:text-white`} />
+        <label htmlFor="fabric-images" className={labelClass}>{t('formImages')} {!fabric && '*'}</label>
+        <input id="fabric-images" type="file" multiple accept="image/jpeg,image/png,image/webp,image/avif" onChange={handleImage} className={`${inputClass} file:mr-4 file:border-0 file:bg-forest file:px-4 file:py-2 file:text-white`} />
         {previewUrls.length > 0 && (
           <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
             {previewUrls.map((url, index) => (
-              <div key={`${url}-${index}`} className="relative">
-                <img src={url} alt={`Selected fabric preview ${index + 1}`} className="h-32 w-full object-cover" />
-                <button type="button" onClick={() => removeImage(index)} className="absolute right-2 top-2 bg-charcoal/80 px-2 py-1 text-xs text-white">Remove</button>
+              <div key={`${url}-${index}`} className={`relative border ${index === 0 ? 'border-forest' : 'border-transparent'}`}>
+                <img src={url} alt={`${t('formImages')} ${index + 1}`} className="h-32 w-full object-cover" />
+                {index === 0 && <span className="absolute start-2 bottom-2 bg-forest px-2 py-1 text-[10px] uppercase tracking-[0.12em] text-white">{t('mainImage')}</span>}
+                {index > 0 && !url.startsWith('blob:') && (
+                  <button type="button" onClick={() => makeMainImage(index)} className="absolute start-2 bottom-2 bg-white/90 px-2 py-1 text-[10px] uppercase tracking-[0.12em] text-forest">{t('makeMainImage')}</button>
+                )}
+                <button type="button" onClick={() => removeImage(index)} className="absolute end-2 top-2 bg-charcoal/80 px-2 py-1 text-xs text-white">{t('remove')}</button>
               </div>
             ))}
           </div>
         )}
       </div>
 
-      {['Width', 'Height', 'Weight', 'Material'].map((key) => (
+      {/* The four usual specs, plus any others a fabric already has (imports add Repeat, Match, Use). */}
+      {[...new Set([...DEFAULT_SPECS, ...Object.keys(form.specs || {})])].map((key) => (
         <div key={key}>
-          <label className={labelClass}>{key}</label>
-          <input value={form.specs[key] || ''} onChange={(event) => handleSpec(key, event.target.value)} className={inputClass} />
+          <label htmlFor={`fabric-spec-${key}`} className={labelClass}>{getSpecTranslationKey(key) ? t(getSpecTranslationKey(key)) : key}</label>
+          <input id={`fabric-spec-${key}`} value={form.specs[key] || ''} onChange={(event) => handleSpec(key, event.target.value)} className={inputClass} />
         </div>
       ))}
 
       <div className="md:col-span-2">
-        <label className={labelClass}>{t('description')}</label>
-        <textarea rows={4} value={form.description} onChange={(event) => handleField('description', event.target.value)} className={`${inputClass} resize-none`} />
+        <label htmlFor="fabric-description" className={labelClass}>{t('description')}</label>
+        <textarea id="fabric-description" rows={4} value={form.description} onChange={(event) => handleField('description', event.target.value)} className={`${inputClass} resize-none`} />
       </div>
 
       <label className="md:col-span-2 flex min-h-[44px] items-center gap-3 text-sm text-charcoal">
@@ -261,13 +282,14 @@ export default function FabricForm({ fabric = null, onSubmit, onCancel, isLoadin
       </label>
 
       <div className="md:col-span-2">
-        <label className={labelClass}>Color Variants (optional)</label>
+        <p className={labelClass}>{t('colorVariants')}</p>
         <div className="space-y-3">
           {colorVariants.map((variant, index) => (
             <div key={`${variant.color_name}-${index}`} className="flex items-center gap-3 border border-cream-dark p-3">
               {variant.image && <img src={variant.image} alt={variant.color_name || 'color variant'} className="h-14 w-14 object-cover shrink-0" />}
               <input
-                placeholder="Color name (optional, e.g. Sage Green)"
+                placeholder={t('colorNamePlaceholder')}
+                aria-label={t('colorNamePlaceholder')}
                 value={variant.color_name}
                 onChange={(event) => updateColorName(index, event.target.value)}
                 className={inputClass}
@@ -278,19 +300,20 @@ export default function FabricForm({ fabric = null, onSubmit, onCancel, isLoadin
                 onChange={(event) => event.target.files[0] && updateColorImage(index, event.target.files[0])}
                 className="text-xs"
               />
-              <button type="button" onClick={() => removeColorVariant(index)} aria-label={`Remove ${variant.color_name || 'color variant'}`} className="shrink-0 bg-charcoal/80 px-3 py-2 text-xs text-white">Remove</button>
+              <button type="button" onClick={() => removeColorVariant(index)} aria-label={`${t('remove')} ${variant.color_name || ''}`} className="shrink-0 bg-charcoal/80 px-3 py-2 text-xs text-white">{t('remove')}</button>
             </div>
           ))}
         </div>
         <button type="button" onClick={addColorVariant} className="mt-3 border border-forest text-forest px-4 py-2 text-xs uppercase tracking-[0.15em] hover:bg-forest hover:text-white transition-colors">
-          + Add Color
+          + {t('addColor')}
         </button>
       </div>
 
-      <div className="md:col-span-2 flex items-center justify-between gap-4 flex-wrap">
+      {/* Save stays in reach on long forms. */}
+      <div className="md:col-span-2 md:sticky md:bottom-0 z-10 -mx-5 md:-mx-8 -mb-5 md:-mb-8 flex items-center justify-between gap-4 flex-wrap border-t border-cream-dark bg-cream px-5 md:px-8 py-4">
         <div className="flex gap-4 flex-wrap">
           <button type="submit" disabled={saving || isLoading} className="min-h-[44px] px-8 py-3 bg-forest text-white text-[11px] tracking-[0.2em] uppercase hover:bg-forest-light transition-colors disabled:opacity-60">
-            {saving ? (fabric ? 'Updating...' : 'Adding...') : (fabric ? 'Update Fabric' : 'Add Fabric')}
+            {saving ? t('savingFabric') : (fabric ? t('updateFabric') : t('addFabric'))}
           </button>
           {onCancel && (
             <button
@@ -298,11 +321,11 @@ export default function FabricForm({ fabric = null, onSubmit, onCancel, isLoadin
               onClick={onCancel}
               className="min-h-[44px] px-8 py-3 bg-charcoal-light/20 text-charcoal text-[11px] tracking-[0.2em] uppercase hover:bg-charcoal-light/30 transition-colors"
             >
-              Cancel
+              {t('cancel')}
             </button>
           )}
         </div>
-        {message && <p className={`text-sm ${message.includes('failed') ? 'text-red-600' : 'text-green-600'}`}>{message}</p>}
+        {message && <p role="status" className={`text-sm ${/failed|choose|please/i.test(message) ? 'text-red-600' : 'text-green-600'}`}>{message}</p>}
       </div>
     </form>
   )

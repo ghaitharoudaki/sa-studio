@@ -5,7 +5,7 @@
 import { test, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
 import { parseRobots, robotsAllows, hostMatches, safeFetch } from './fetcher.js'
-import { extractProduct, specsFromLines, slugify, collectLinks, productPattern } from './extract.js'
+import { extractProduct, specsFromLines, slugify, collectLinks, productPattern, pickSwatchImages } from './extract.js'
 import { parse } from 'node-html-parser'
 import { BRANDS } from './brands.js'
 import { ADAPTERS } from './adapters.js'
@@ -197,4 +197,34 @@ test('image proxy only serves images from the brand\'s hosts', async () => {
   await assert.rejects(handleImport({ action: 'image', brand: 'marburg', url: 'https://pub-x.r2.dev/x.svg' }), /not an image/)
   await assert.rejects(handleImport({ action: 'image', brand: 'marburg', url: 'https://cdn.kommerz.io/a.jpg' }), /isn't one of this brand's sites/)
   await assert.rejects(handleImport({ action: 'product', brand: 'nope', url: 'x' }), /Unknown brand/)
+})
+
+test('only clear swatch pictures are kept, room shots are left out', () => {
+  const marburg = pickSwatchImages([
+    'https://pub-x.r2.dev/3002_002_imageroom.jpg',
+    'https://pub-x.r2.dev/3002_001_scan.jpg',
+  ], BRANDS.marburg)
+  assert.deepEqual(marburg, { swatches: ['https://pub-x.r2.dev/3002_001_scan.jpg'], guessed: false })
+
+  const zoffany = pickSwatchImages([
+    'https://www.zoffany.design/static/media/catalog/product/z/o/zof001.jpg',
+    'https://www.zoffany.design/static/media/catalog/product/z/o/zof001_drape.jpg',
+  ], BRANDS.zoffany)
+  assert.equal(zoffany.swatches.length, 1)
+
+  // No brand pattern: the first picture that isn't a room shot, flagged as a guess.
+  const degrape = pickSwatchImages([
+    'https://cdn.kommerz.io/a/napoli-ambiance.webp',
+    'https://cdn.kommerz.io/a/napoli-1500-01.webp',
+  ], BRANDS.degrape)
+  assert.deepEqual(degrape, { swatches: ['https://cdn.kommerz.io/a/napoli-1500-01.webp'], guessed: true })
+})
+
+test('product pages drop room shots from the gallery', () => {
+  const html = `<html><body><h1>Benang</h1>
+  <img src="https://www.casamance.com/media/collections/resized/x600/benang-ambiance.jpg">
+  <img src="https://www.casamance.com/media/collections/resized/x600/benang-zoom.jpg"></body></html>`
+  const product = extractProduct(html, 'https://www.casamance.com/en/catalog/product/view/id/54660/s/benang-81230243/', BRANDS.casamance)
+  assert.deepEqual(product.images, ['https://www.casamance.com/media/collections/resized/x600/benang-zoom.jpg'])
+  assert.equal(product.swatchGuessed, false)
 })
