@@ -3,13 +3,36 @@ import { SHOWROOMS, fetchFabricById, fetchFabricColors, getWebpSource } from '..
 import { useState, useEffect } from 'react'
 import { useSite } from '../context/SiteContext'
 import { getCategoryTranslationKey, getSpecTranslationKey } from '../lib/i18nHelpers'
-import { formatComposition, tidyDescription } from '../lib/fabricFacets'
+import { collectionKey, formatComposition, tidyDescription } from '../lib/fabricFacets'
 import { fabricQuoteMessage, whatsappLink } from '../lib/quote'
+import { fabricDetailCopy } from '../lib/fabricDetailCopy'
 import SEO from '../components/SEO'
 import { fabricTitle, fabricDescription } from '../seo/siteMeta'
 import { useFavorites } from '../hooks/useFavorites'
-import CompleteTheLook from '../components/CompleteTheLook'
 import Lightbox from '../components/Lightbox'
+import './FabricDetail.css'
+
+// The fabric page follows Arte's product page: breadcrumb, the design name
+// with previous/next arrows and its description, then a tall view beside
+// "All available colours", a grey specifications band and the other designs
+// of the collection. Arte's room and mood photos are left out on purpose:
+// only SA Studio's own catalogue images are shown.
+
+function ArrowIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M19 12H5M11 6l-6 6 6 6" />
+    </svg>
+  )
+}
+
+function ExpandIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
+    </svg>
+  )
+}
 
 function HeartIcon({ filled = false }) {
   return (
@@ -77,10 +100,31 @@ function UsageIcon({ category }) {
   return null
 }
 
+
+// One design card in "Other designs in this collection", the same tall card
+// as the collections page.
+function DesignCard({ fabric, detail }) {
+  return (
+    <Link to={`/collections/${fabric.id}`} className="fd-card">
+      <span className={`fd-card-media ${fabric.texture || 'tex-forest'}`}>
+        {fabric.image && (
+          <picture>
+            {getWebpSource(fabric.image) && <source srcSet={getWebpSource(fabric.image)} type="image/webp" />}
+            <img src={fabric.image} alt="" loading="lazy" decoding="async" />
+          </picture>
+        )}
+      </span>
+      <span className="fd-card-copy">
+        <strong>{fabric.name}</strong>
+        {detail && <small>{detail}</small>}
+      </span>
+    </Link>
+  )
+}
+
 export default function FabricDetail() {
   const { id } = useParams()
   const navigate = useNavigate()
-  const [scrollProgress, setScrollProgress] = useState(0)
   const [magnifier, setMagnifier] = useState(null)
   const [activeImage, setActiveImage] = useState('')
   const [colors, setColors] = useState([])
@@ -91,10 +135,13 @@ export default function FabricDetail() {
   // A shared fabric link loads that one fabric first instead of waiting for the whole catalogue.
   const [directFabric, setDirectFabric] = useState(null)
   const { t, tf, language, fabrics, isLoadingFabrics, setQuoteTarget } = useSite()
+  const { d, df } = fabricDetailCopy(language)
   const { isFavorite, toggleFavorite } = useFavorites()
+  const isRtl = language === 'ar'
 
-  // The route element is reused between fabrics (e.g. via Complete the Look),
-  // so clear the previous fabric's colorway and gallery state when the id changes.
+  // The route element is reused between fabrics (previous/next arrows and the
+  // cards at the bottom), so clear the previous fabric's colour and view state
+  // when the id changes.
   const [currentId, setCurrentId] = useState(id)
   if (currentId !== id) {
     setCurrentId(id)
@@ -112,7 +159,7 @@ export default function FabricDetail() {
       const recent = JSON.parse(localStorage.getItem('sa-studio-recently-viewed') || '[]')
       localStorage.setItem('sa-studio-recently-viewed', JSON.stringify([id, ...recent.filter((value) => value !== id)].slice(0, 8)))
     } catch { /* optional preference */ }
-    // The gallery opens on the fabric's main photo; a colourway is only
+    // The view opens on the fabric's main photo; a colourway is only
     // selected when the visitor picks one (or browses to its photo).
     fetchFabricColors(id).then((rows) => {
       if (cancelled) return
@@ -131,18 +178,6 @@ export default function FabricDetail() {
     return () => { cancelled = true }
   }, [catalogueFabric, id, isLoadingFabrics])
 
-  useEffect(() => {
-    const updateProgress = () => {
-      const scrollY = window.scrollY
-      const maxScroll = document.body.scrollHeight - window.innerHeight
-      setScrollProgress(maxScroll > 0 ? Math.min(100, Math.round((scrollY / maxScroll) * 100)) : 0)
-    }
-
-    updateProgress()
-    window.addEventListener('scroll', updateProgress)
-    return () => window.removeEventListener('scroll', updateProgress)
-  }, [])
-
   const fabric = catalogueFabric || (directFabric?.id === id ? directFabric : null)
   const imageUrls = fabric?.images?.length ? fabric.images : (fabric?.image ? [fabric.image] : [])
   const displayedImage = activeImage || imageUrls[0]
@@ -158,12 +193,17 @@ export default function FabricDetail() {
     setQuoteTarget({ fabric: quoteFabric, colorName: quoteColor })
     return () => setQuoteTarget(null)
   }, [quoteFabric, quoteColor, setQuoteTarget])
-  const selectGalleryImage = (direction) => {
-    const index = Math.max(0, galleryImages.indexOf(displayedImage))
-    const nextIndex = (index + direction + galleryImages.length) % galleryImages.length
-    setActiveImage(galleryImages[nextIndex])
-    setActiveColor(colors.find((color) => color.image === galleryImages[nextIndex]) || null)
+
+  const showImage = (image) => {
+    setActiveImage(image)
+    setActiveColor(colors.find((color) => color.image === image) || null)
     setMagnifier(null)
+  }
+
+  const selectGalleryImage = (direction) => {
+    if (galleryImages.length < 2) return
+    const index = Math.max(0, galleryImages.indexOf(displayedImage))
+    showImage(galleryImages[(index + direction + galleryImages.length) % galleryImages.length])
   }
 
   const openLightbox = (image = displayedImage) => {
@@ -171,9 +211,13 @@ export default function FabricDetail() {
     setLightboxOpen(true)
   }
 
-  const handleBack = () => {
+  // "Collections" in the breadcrumb returns to the list as it was left
+  // (filters, page), like the old back link.
+  const handleCollectionsCrumb = (event) => {
     const savedUrl = sessionStorage.getItem('sa-studio-collections-url')
-    navigate(savedUrl || '/collections')
+    if (!savedUrl) return
+    event.preventDefault()
+    navigate(savedUrl)
   }
 
   if (isLoadingFabrics && !fabric) {
@@ -192,12 +236,13 @@ export default function FabricDetail() {
         <p className="font-serif text-3xl font-light text-charcoal">
           {t('fabricNotFound')}
         </p>
-        <button
-          onClick={handleBack}
-          className="min-h-[44px] text-xs tracking-[0.2em] uppercase text-forest hover:underline"
+        <Link
+          to="/collections"
+          onClick={handleCollectionsCrumb}
+          className="inline-flex items-center min-h-[44px] text-xs tracking-[0.2em] uppercase text-forest hover:underline"
         >
           {t('backCollections')}
-        </button>
+        </Link>
       </div>
     )
   }
@@ -210,272 +255,330 @@ export default function FabricDetail() {
     .filter(([, value]) => value && value !== '—' && value !== '-')
   const description = tidyDescription(fabric.description)
   const showroom = SHOWROOMS?.[0]
+  const categoryLabel = (category) => (getCategoryTranslationKey(category) ? t(getCategoryTranslationKey(category)) : category)
+  const favorite = isFavorite(fabric.id)
+  const favoriteLabel = tf(favorite ? 'removeFavoriteNamed' : 'addFavoriteNamed', { name: fabric.name })
 
-  const related = fabrics
-    .filter((f) => f.id !== fabric.id && f.categories?.some((c) => fabric.categories?.includes(c)))
-    .slice(0, 3)
+  // Designs of the same collection, in catalogue order: they drive the
+  // previous/next arrows and "Other designs in this collection".
+  const ownCollection = fabric.collection ? collectionKey(fabric.collection) : ''
+  const siblings = ownCollection
+    ? fabrics.filter((f) => f.collection && collectionKey(f.collection) === ownCollection)
+    : []
+  const siblingIndex = siblings.findIndex((f) => f.id === fabric.id)
+  const previousDesign = siblingIndex > 0 ? siblings[siblingIndex - 1] : null
+  const nextDesign = siblingIndex >= 0 && siblingIndex < siblings.length - 1 ? siblings[siblingIndex + 1] : null
+  const collectionHref = ownCollection ? `/collections?collection=${encodeURIComponent(ownCollection)}` : '/collections'
+
+  const otherInCollection = siblings.filter((f) => f.id !== fabric.id).slice(0, 4)
+  const related = otherInCollection.length
+    ? otherInCollection
+    : fabrics
+      .filter((f) => f.id !== fabric.id && f.categories?.some((c) => fabric.categories?.includes(c)))
+      .slice(0, 4)
+  const relatedHeading = otherInCollection.length
+    ? d('otherDesigns')
+    : `${t('moreInCollection')} ${fabric.categories?.map(categoryLabel).join(' / ') || ''}`.trim()
+
+  // The swatches: the colourways when the catalogue has them, otherwise the
+  // fabric's own photos, so every design gets the same block.
+  const swatches = colors.length
+    ? colors.filter((color) => color.image).map((color) => ({
+      key: `colour-${color.id}`,
+      image: color.image,
+      name: color.color_name,
+      code: '',
+      active: selectedColor?.id === color.id,
+      colour: color,
+      label: df('showColour', { color: color.color_name }),
+    }))
+    : imageUrls.map((image, index) => ({
+      key: `view-${image}`,
+      image,
+      name: fabric.name,
+      code: fabric.reference || '',
+      active: image === displayedImage,
+      colour: null,
+      label: imageUrls.length > 1 ? df('showView', { name: fabric.name, n: index + 1 }) : fabric.name,
+    }))
+  const swatchHeading = colors.length ? d('allColours') : d('allViews')
+  const viewName = selectedColor?.color_name || fabric.name
+  const viewDetail = selectedColor ? fabric.name : (fabric.reference || '')
 
   return (
-    <div className="fabric-detail-page">
+    <div className="fd-page fabric-detail-page">
       <SEO title={detailTitle} description={detailDescription} image={fabric.image || undefined} product={fabric} />
-      <div className="fixed top-0 left-0 right-0 h-[3px] z-[70] pointer-events-none" aria-hidden="true">
-        <div
-          className="h-full bg-forest origin-left transition-transform duration-150"
-          style={{ transform: `scaleX(${scrollProgress / 100})` }}
-        />
-      </div>
 
-      {/* Back link */}
-      <div className="px-8 lg:px-16 py-4 border-b border-cream-dark">
-        <button
-          onClick={handleBack}
-          className="inline-flex items-center gap-3 text-xs tracking-[0.2em] uppercase text-charcoal-light hover:text-forest transition-colors min-h-[44px]"
-        >
-          <span className="text-base rtl:-scale-x-100 inline-block" aria-hidden="true">←</span>
-          {t('backCollections')}
-        </button>
-      </div>
-
-      {/* Main layout */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 lg:items-start">
-        {/* Gallery: one panel, the photo fills a square frame and its badge,
-            controls, photos and colourways all sit with it. */}
-        <div className="fabric-gallery bg-cream-light">
-          <div className="fabric-gallery-frame">
-            {displayedImage ? (
-              <div
-                className="relative h-full w-full cursor-pointer overflow-hidden lg:cursor-crosshair"
-                onClick={() => openLightbox()}
-                onPointerMove={(event) => {
-                  // Magnifier is for mouse/pen only so touch users can still scroll past the image
-                  if (event.pointerType === 'touch') return
-                  const img = event.currentTarget.querySelector('img')
-                  if (!img?.naturalWidth) return
-                  const bounds = event.currentTarget.getBoundingClientRect()
-                  const lensSize = 221
-                  const zoom = 2.5
-                  const x = Math.min(Math.max(event.clientX - bounds.left, 0), bounds.width)
-                  const y = Math.min(Math.max(event.clientY - bounds.top, 0), bounds.height)
-                  // The photo is shown with object-fit: cover, so map the pointer onto the
-                  // cropped photo: scale to cover the frame, centred.
-                  const cover = Math.max(bounds.width / img.naturalWidth, bounds.height / img.naturalHeight)
-                  const offsetX = (bounds.width - img.naturalWidth * cover) / 2
-                  const offsetY = (bounds.height - img.naturalHeight * cover) / 2
-                  setMagnifier({
-                    left: Math.max(0, Math.min(x - lensSize / 2, bounds.width - lensSize)),
-                    top: Math.max(0, Math.min(y - lensSize / 2, bounds.height - lensSize)),
-                    backgroundSize: `${img.naturalWidth * cover * zoom}px ${img.naturalHeight * cover * zoom}px`,
-                    backgroundPosition: `${lensSize / 2 - (x - offsetX) * zoom}px ${lensSize / 2 - (y - offsetY) * zoom}px`,
-                  })
-                }}
-                onPointerLeave={() => setMagnifier(null)}
-                onTouchStart={(event) => setTouchStart(event.changedTouches[0].clientX)}
-                onTouchEnd={(event) => {
-                  if (touchStart === null) return
-                  const delta = event.changedTouches[0].clientX - touchStart
-                  if (Math.abs(delta) > 40) selectGalleryImage(delta < 0 ? 1 : -1)
-                  setTouchStart(null)
-                }}
-                onKeyDown={(event) => {
-                  if (event.key === 'ArrowRight') { event.preventDefault(); selectGalleryImage(1) }
-                  if (event.key === 'ArrowLeft') { event.preventDefault(); selectGalleryImage(-1) }
-                }}
-                tabIndex={galleryImages.length > 1 ? 0 : undefined}
-                role={galleryImages.length > 1 ? 'group' : undefined}
-                aria-label={galleryImages.length > 1 ? tf('imageGalleryHelp', { name: fabric.name }) : undefined}
-              >
-                <picture className="block h-full w-full">
-                  {getWebpSource(displayedImage) && <source srcSet={getWebpSource(displayedImage)} type="image/webp" />}
-                  <img src={displayedImage} alt={`${fabric.name} ${fabric.collection || ''} textile detail`} decoding="async" fetchPriority="high" className="h-full w-full object-cover" />
-                </picture>
-                {magnifier && (
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute z-10 h-[221px] w-[221px] border-2 border-white bg-no-repeat shadow-[0_4px_18px_rgba(0,0,0,0.28)]"
-                    style={{
-                      left: magnifier.left,
-                      top: magnifier.top,
-                      backgroundImage: `url(${displayedImage})`,
-                      backgroundSize: magnifier.backgroundSize,
-                      backgroundPosition: magnifier.backgroundPosition,
-                    }}
-                  />
-                )}
-              </div>
-            ) : (
-              <div className={`h-full w-full ${fabric.texture}`} />
-            )}
-
-            {/* Fixed dark scrim in both themes so the label stays readable on any photo */}
-            <div className="pointer-events-none absolute top-3 start-3 bg-black/60 px-3 py-1.5">
-              <span className="text-white text-xs tracking-[0.14em] uppercase">
-                {fabric.categories?.map((category) => getCategoryTranslationKey(category) ? t(getCategoryTranslationKey(category)) : category).join(' / ')}
-              </span>
-            </div>
-
-            {displayedImage && (
-              <button
-                type="button"
-                onClick={() => openLightbox()}
-                className="absolute top-3 end-3 h-11 w-11 bg-black/60 hover:bg-black/80 text-white transition-colors flex items-center justify-center"
-                aria-label={t('viewGallery')}
-                title={t('viewGallery')}
-              >
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                  <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
-                </svg>
-              </button>
-            )}
-
-            {galleryImages.length > 1 && (
-              <div className="gallery-arrow-controls" role="group" aria-label={t('galleryControls')}>
-                <button type="button" onClick={() => selectGalleryImage(-1)} aria-label={t('previousImage')}><span aria-hidden="true" className="gallery-arrow">←</span></button>
-                <span dir="ltr">{galleryImages.indexOf(displayedImage) + 1} / {galleryImages.length}</span>
-                <button type="button" onClick={() => selectGalleryImage(1)} aria-label={t('nextImage')}><span aria-hidden="true" className="gallery-arrow">→</span></button>
-              </div>
-            )}
-          </div>
-
-          {imageUrls.length > 1 && (
-            <div className="fabric-gallery-thumbs">
-              {imageUrls.map((image, index) => (
-                <button
-                  key={image}
-                  type="button"
-                  onClick={() => { setActiveImage(image); setMagnifier(null) }}
-                  onDoubleClick={() => openLightbox(image)}
-                  aria-label={tf('showPhoto', { n: index + 1 })}
-                  aria-pressed={image === displayedImage}
-                  className={image === displayedImage ? 'is-active' : ''}
-                >
-                  <picture><img src={image} alt={`${fabric.name} photo ${index + 1}`} loading="lazy" decoding="async" /></picture>
-                </button>
-              ))}
-            </div>
-          )}
-
-          {colors.length > 0 && (
-            <div className="color-variant-gallery" role="group" aria-label={t('allColorVariants')}>
-              {colors.map((color) => (
-                <figure
-                  key={color.id}
-                  className={`color-variant-card ${selectedColor?.id === color.id ? 'is-active' : ''}`}
-                >
-                  <button type="button" onClick={() => { setActiveColor(color); setActiveImage(color.image); setMagnifier(null) }} title={color.color_name} aria-label={tf('viewColorway', { color: color.color_name })} aria-pressed={selectedColor?.id === color.id}>
-                    <picture>{getWebpSource(color.image) && <source srcSet={getWebpSource(color.image)} type="image/webp" />}<img src={color.image} alt={`${fabric.name}, ${color.color_name} color variant`} loading="lazy" decoding="async" /></picture>
-                  </button>
-                  <figcaption>{color.color_name}</figcaption>
-                </figure>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* Content */}
-        <div className="fabric-detail-info px-6 sm:px-8 lg:px-14 py-10 lg:py-12">
+      <nav className="fd-crumbs" aria-label={d('breadcrumb')}>
+        <ol>
+          <li>
+            <Link to="/collections" onClick={handleCollectionsCrumb}>{d('collections')}</Link>
+          </li>
           {fabric.collection && (
-            <p className="eyebrow mb-2">
-              {tf('collectionNamed', { name: fabric.collection })}
-            </p>
+            <li>
+              <Link to={collectionHref}>{fabric.collection}</Link>
+            </li>
           )}
-          <h1 className="font-serif text-4xl lg:text-5xl font-normal text-charcoal leading-tight mb-1">
-            {fabric.name}
-          </h1>
-          {fabric.reference && (
-            <p className="text-xs text-charcoal-light font-medium mb-3">
-              {t('refLabel')}: {fabric.reference}
-            </p>
-          )}
-          {selectedColor && (
-            <p className="text-sm text-charcoal-light font-medium mb-3">{t('color')}: {selectedColor.color_name}</p>
-          )}
+          <li aria-current="page">{fabric.name}</li>
+        </ol>
+      </nav>
 
-          {/* Actions sit right under the name so they're seen without scrolling. */}
-          <div className="fabric-detail-actions">
-            <a
-              href={quoteHref}
-              target="_blank"
-              rel="noreferrer"
-              className="fabric-quote-button hidden md:inline-flex"
-            >
-              <WhatsAppIcon />
-              {t('askForQuote')}
-            </a>
-            {showroom?.mapsLink && (
-              <a href={showroom.mapsLink} target="_blank" rel="noreferrer" className="fabric-showroom-button">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
-                  <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z" />
-                </svg>
-                <span className="flex flex-col items-start">
-                  <span>{t('visitShowroomNamed')}</span>
-                  <small>{t('showroomHoursShort')}</small>
-                </span>
-              </a>
-            )}
-          </div>
-          {colors.length > 0 && !selectedColor && (
-            <p className="fabric-colour-hint">{t('chooseColourHint')}</p>
-          )}
-
-          <button type="button" onClick={() => toggleFavorite(fabric.id)} className={`fabric-detail-favorite hidden md:inline-flex ${isFavorite(fabric.id) ? 'is-favorite' : ''}`} aria-pressed={isFavorite(fabric.id)} aria-label={tf(isFavorite(fabric.id) ? 'removeFavoriteNamed' : 'addFavoriteNamed', { name: fabric.name })}>
-            <HeartIcon filled={isFavorite(fabric.id)} />
-            {isFavorite(fabric.id) ? t('removeFavorite') : t('addFavorite')}
-          </button>
-          {description && (
-            <p className="text-sm text-charcoal-light font-medium mb-8 leading-relaxed">
-              {description}
-            </p>
-          )}
-
-          {/* Specs table: empty values are hidden, composition reads as words */}
-          {specEntries.length > 0 && (
-            <div className="mb-8 space-y-0">
-              {specEntries.map(([key, value]) => (
-                <div
-                  key={key}
-                  className="grid grid-cols-2 gap-4 py-3 border-b border-cream-dark last:border-b-0"
-                >
-                  <span className="text-xs tracking-[0.14em] uppercase text-charcoal-light font-semibold">
-                    {getSpecTranslationKey(key) ? t(getSpecTranslationKey(key)) : key}
-                  </span>
-                  <span className="text-sm text-charcoal text-end font-semibold" dir="auto">
-                    {value}
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {fabric.categories?.length > 0 && (
-            <div className="mb-8 border-b border-cream-dark">
-              <div className="grid grid-cols-2 items-start py-3">
-                <span className="text-xs tracking-[0.14em] uppercase text-charcoal-light font-semibold">
-                  {t('usage')}
-                </span>
-                <div className="flex flex-col items-end gap-3">
-                  {fabric.categories.map((cat) => (
-                    <span key={cat} className="flex items-center justify-end gap-3 text-sm text-charcoal font-semibold">
-                      <UsageIcon category={cat} />
-                      {getCategoryTranslationKey(cat) ? t(getCategoryTranslationKey(cat)) : cat}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            </div>
+      {/* Name, previous/next design and description. Arte's room and mood
+          photos would sit around this; they are left out. */}
+      <header className="fd-head">
+        <div className="fd-title-row">
+          <h1>{fabric.name}</h1>
+          {siblings.length > 1 && (
+            <nav className="fd-steps" aria-label={d('designSteps')}>
+              {previousDesign ? (
+                <Link to={`/collections/${previousDesign.id}`} aria-label={df('previousDesign', { name: previousDesign.name })} title={previousDesign.name}>
+                  <ArrowIcon />
+                </Link>
+              ) : (
+                <span className="is-disabled" role="img" aria-label={d('noPreviousDesign')}><ArrowIcon /></span>
+              )}
+              {nextDesign ? (
+                <Link to={`/collections/${nextDesign.id}`} className="is-next" aria-label={df('nextDesign', { name: nextDesign.name })} title={nextDesign.name}>
+                  <ArrowIcon />
+                </Link>
+              ) : (
+                <span className="is-next is-disabled" role="img" aria-label={d('noNextDesign')}><ArrowIcon /></span>
+              )}
+            </nav>
           )}
         </div>
-      </div>
+        {fabric.reference && (
+          <p className="fd-ref">{t('refLabel')}: <span dir="ltr">{fabric.reference}</span></p>
+        )}
+        {description && <p className="fd-desc" dir="auto">{description}</p>}
+
+        <div className="fd-actions">
+          <a href={quoteHref} target="_blank" rel="noreferrer" className="fabric-quote-button fd-quote">
+            <WhatsAppIcon />
+            {t('askForQuote')}
+          </a>
+          {showroom?.mapsLink && (
+            <a href={showroom.mapsLink} target="_blank" rel="noreferrer" className="fabric-showroom-button fd-showroom">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+                <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z" />
+              </svg>
+              <span>
+                <span>{t('visitShowroomNamed')}</span>
+                <small>{t('showroomHoursShort')}</small>
+              </span>
+            </a>
+          )}
+          <button
+            type="button"
+            onClick={() => toggleFavorite(fabric.id)}
+            className={`fd-heart ${favorite ? 'is-on' : ''}`}
+            aria-pressed={favorite}
+            aria-label={favoriteLabel}
+            title={favorite ? t('removeFavorite') : t('addFavorite')}
+          >
+            <HeartIcon filled={favorite} />
+          </button>
+        </div>
+        {colors.length > 0 && !selectedColor && (
+          <p className="fd-hint">{t('chooseColourHint')}</p>
+        )}
+      </header>
+
+      {/* Tall view of the chosen colour beside "All available colours" */}
+      <section className="fd-colours" aria-labelledby="fd-colours-title">
+        <h2 id="fd-colours-title" className="fd-colours-title">{swatchHeading}</h2>
+
+        <figure className="fd-view">
+          {displayedImage ? (
+            <div
+              className="fd-view-frame"
+              onClick={() => openLightbox()}
+              onPointerMove={(event) => {
+                // Magnifier is for mouse/pen only so touch users can still scroll past the image
+                if (event.pointerType === 'touch') return
+                const img = event.currentTarget.querySelector('img')
+                if (!img?.naturalWidth) return
+                const bounds = event.currentTarget.getBoundingClientRect()
+                const lensSize = 221
+                const zoom = 2.5
+                const x = Math.min(Math.max(event.clientX - bounds.left, 0), bounds.width)
+                const y = Math.min(Math.max(event.clientY - bounds.top, 0), bounds.height)
+                // The photo is shown with object-fit: cover, so map the pointer onto the
+                // cropped photo: scale to cover the frame, centred.
+                const cover = Math.max(bounds.width / img.naturalWidth, bounds.height / img.naturalHeight)
+                const offsetX = (bounds.width - img.naturalWidth * cover) / 2
+                const offsetY = (bounds.height - img.naturalHeight * cover) / 2
+                setMagnifier({
+                  left: Math.max(0, Math.min(x - lensSize / 2, bounds.width - lensSize)),
+                  top: Math.max(0, Math.min(y - lensSize / 2, bounds.height - lensSize)),
+                  backgroundSize: `${img.naturalWidth * cover * zoom}px ${img.naturalHeight * cover * zoom}px`,
+                  backgroundPosition: `${lensSize / 2 - (x - offsetX) * zoom}px ${lensSize / 2 - (y - offsetY) * zoom}px`,
+                })
+              }}
+              onPointerLeave={() => setMagnifier(null)}
+              onTouchStart={(event) => setTouchStart(event.changedTouches[0].clientX)}
+              onTouchEnd={(event) => {
+                if (touchStart === null) return
+                const delta = event.changedTouches[0].clientX - touchStart
+                // Swiping towards the reading direction's start shows the next view.
+                if (Math.abs(delta) > 40) selectGalleryImage((delta < 0) !== isRtl ? 1 : -1)
+                setTouchStart(null)
+              }}
+              onKeyDown={(event) => {
+                const forward = isRtl ? 'ArrowLeft' : 'ArrowRight'
+                const back = isRtl ? 'ArrowRight' : 'ArrowLeft'
+                if (event.key === forward) { event.preventDefault(); selectGalleryImage(1) }
+                if (event.key === back) { event.preventDefault(); selectGalleryImage(-1) }
+              }}
+              tabIndex={galleryImages.length > 1 ? 0 : undefined}
+              role={galleryImages.length > 1 ? 'group' : undefined}
+              aria-label={galleryImages.length > 1 ? df('galleryHelp', { name: viewName }) : undefined}
+            >
+              <picture>
+                {getWebpSource(displayedImage) && <source srcSet={getWebpSource(displayedImage)} type="image/webp" />}
+                <img src={displayedImage} alt={`${fabric.name}${selectedColor ? `, ${selectedColor.color_name}` : ''} ${fabric.collection || ''} textile detail`.trim()} decoding="async" fetchPriority="high" />
+              </picture>
+              {magnifier && (
+                <div
+                  aria-hidden="true"
+                  className="fd-lens"
+                  style={{
+                    left: magnifier.left,
+                    top: magnifier.top,
+                    backgroundImage: `url(${displayedImage})`,
+                    backgroundSize: magnifier.backgroundSize,
+                    backgroundPosition: magnifier.backgroundPosition,
+                  }}
+                />
+              )}
+            </div>
+          ) : (
+            <div className={`fd-view-frame ${fabric.texture || 'tex-forest'}`} />
+          )}
+          {displayedImage && (
+            <button type="button" className="fd-view-open" onClick={() => openLightbox()} aria-label={t('viewGallery')} title={t('viewGallery')}>
+              <ExpandIcon />
+            </button>
+          )}
+          <figcaption className="fd-view-caption">
+            <strong>{viewName}</strong>
+            {viewDetail && <span>{viewDetail}</span>}
+          </figcaption>
+        </figure>
+
+        {swatches.length > 0 && (
+          <ul className="fd-swatches">
+            {swatches.map((swatch) => (
+              <li key={swatch.key} className={`fd-swatch ${swatch.active ? 'is-active' : ''}`}>
+                <button
+                  type="button"
+                  className="fd-swatch-pick"
+                  onClick={() => {
+                    if (swatch.colour) {
+                      setActiveColor(swatch.colour)
+                      setActiveImage(swatch.image)
+                      setMagnifier(null)
+                    } else {
+                      showImage(swatch.image)
+                    }
+                  }}
+                  aria-pressed={swatch.active}
+                  aria-label={swatch.label}
+                >
+                  <span className="fd-swatch-media">
+                    <picture>
+                      {getWebpSource(swatch.image) && <source srcSet={getWebpSource(swatch.image)} type="image/webp" />}
+                      <img src={swatch.image} alt="" loading="lazy" decoding="async" />
+                    </picture>
+                  </span>
+                  <span className="fd-swatch-name" aria-hidden="true">{swatch.name}</span>
+                  {swatch.code && <span className="fd-swatch-code" aria-hidden="true" dir="ltr">{swatch.code}</span>}
+                </button>
+                {swatch.active && (
+                  <div className="fd-swatch-tools">
+                    <button
+                      type="button"
+                      onClick={() => toggleFavorite(fabric.id)}
+                      className={favorite ? 'is-on' : ''}
+                      aria-pressed={favorite}
+                      aria-label={favoriteLabel}
+                      title={favorite ? t('removeFavorite') : t('addFavorite')}
+                    >
+                      <HeartIcon filled={favorite} />
+                    </button>
+                    <a
+                      href={quoteHref}
+                      target="_blank"
+                      rel="noreferrer"
+                      aria-label={swatch.colour ? df('quoteColour', { color: swatch.name }) : df('quoteFabric', { name: fabric.name })}
+                      title={t('askForQuote')}
+                    >
+                      <WhatsAppIcon />
+                    </a>
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      {/* Specifications: the same rows as before (empty values hidden,
+          composition in words, usage with its icons), in Arte's grey band. */}
+      {(specEntries.length > 0 || fabric.categories?.length > 0) && (
+        <section className="fd-specs" aria-labelledby="fd-specs-title">
+          <h2 id="fd-specs-title" className="fd-specs-tab">{d('specifications')}</h2>
+          <dl className="fd-spec-table">
+            {specEntries.map(([key, value]) => (
+              <div key={key} className="fd-spec-row">
+                <dt>{getSpecTranslationKey(key) ? t(getSpecTranslationKey(key)) : key}</dt>
+                <dd dir="auto">{value}</dd>
+              </div>
+            ))}
+            {fabric.categories?.length > 0 && (
+              <div className="fd-spec-row">
+                <dt>{t('usage')}</dt>
+                <dd>
+                  <ul className="fd-usage">
+                    {fabric.categories.map((cat) => (
+                      <li key={cat}>
+                        <UsageIcon category={cat} />
+                        {categoryLabel(cat)}
+                      </li>
+                    ))}
+                  </ul>
+                </dd>
+              </div>
+            )}
+          </dl>
+        </section>
+      )}
+
+      {related.length > 0 && (
+        <section className="fd-more" aria-labelledby="fd-more-title">
+          <h2 id="fd-more-title">{relatedHeading}</h2>
+          <div className="fd-more-grid">
+            {related.map((f) => (
+              <DesignCard
+                key={f.id}
+                fabric={f}
+                detail={f.collection ? df('collectionNamed', { name: f.collection }) : f.categories?.map(categoryLabel).join(' / ')}
+              />
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Phones: favourite + quote stay in reach, just above the bottom nav. */}
       <div className="fabric-action-bar md:hidden">
         <button
           type="button"
           onClick={() => toggleFavorite(fabric.id)}
-          className={`fabric-action-bar-heart ${isFavorite(fabric.id) ? 'is-favorite' : ''}`}
-          aria-pressed={isFavorite(fabric.id)}
-          aria-label={tf(isFavorite(fabric.id) ? 'removeFavoriteNamed' : 'addFavoriteNamed', { name: fabric.name })}
+          className={`fabric-action-bar-heart ${favorite ? 'is-favorite' : ''}`}
+          aria-pressed={favorite}
+          aria-label={favoriteLabel}
         >
-          <HeartIcon filled={isFavorite(fabric.id)} />
+          <HeartIcon filled={favorite} />
         </button>
         <a href={quoteHref} target="_blank" rel="noreferrer" className="fabric-action-bar-quote">
           <WhatsAppIcon />
@@ -483,52 +586,6 @@ export default function FabricDetail() {
         </a>
       </div>
 
-      {/* Complete the Look — cross-category pairings */}
-      <CompleteTheLook fabric={fabric} />
-
-      {/* More in same category */}
-      {related.length > 0 && (
-        <div className="px-8 lg:px-16 py-16 border-t border-cream-dark">
-          <h2 className="font-serif text-3xl font-light text-charcoal mb-8">
-            {t('moreInCollection')} <em className="text-forest">{fabric.categories?.map((category) => getCategoryTranslationKey(category) ? t(getCategoryTranslationKey(category)) : category).join(' / ')}</em>
-          </h2>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-0.5 bg-cream-dark">
-            {related.map((f) => (
-              <Link
-                key={f.id}
-                to={`/collections/${f.id}`}
-                className="group block bg-cream overflow-hidden"
-              >
-                <div className="relative h-56 overflow-hidden">
-                  {f.image ? (
-                    <img
-                      src={f.image}
-                      alt={`${f.name} ${f.collection || ''} textile`}
-                      loading="lazy"
-                      decoding="async"
-                      className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-                    />
-                  ) : (
-                    <div
-                      className={`w-full h-full ${f.texture} transition-transform duration-700 group-hover:scale-105`}
-                    />
-                  )}
-                </div>
-                <div className="p-4 border-b border-cream-dark">
-                  <p className="eyebrow mb-1">
-                    {f.categories?.map((category) => getCategoryTranslationKey(category) ? t(getCategoryTranslationKey(category)) : category).join(' / ')}
-                  </p>
-                  <h3 className="font-sans text-lg font-light text-charcoal">
-                    {f.name}
-                  </h3>
-                </div>
-              </Link>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Lightbox */}
       {lightboxOpen && (
         <Lightbox
           images={galleryImages}

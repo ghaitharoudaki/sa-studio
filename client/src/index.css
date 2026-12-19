@@ -234,9 +234,6 @@
   .comparison-product picture { display: block; width: 100%; height: 100%; }
   .site-nav-favorites { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; color: var(--nav-text); font-size: 26px; line-height: 1; }
   .site-nav-favorites b { position: absolute; top: 1px; inset-inline-end: 0; display: inline-flex; align-items: center; justify-content: center; min-width: 16px; height: 16px; border-radius: 999px; background: var(--burgundy); color: white; font-size: 12px; font-weight: 600; }
-  .fabric-detail-favorite { display: inline-flex; align-items: center; gap: 8px; align-self: flex-start; min-height: 44px; margin: 10px 0 22px; color: var(--text-secondary); font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; }
-  .fabric-detail-favorite svg { width: 20px; height: 20px; }
-  .fabric-detail-favorite.is-favorite { color: var(--burgundy-text); }
   .compare-bar {
     position: fixed;
     left: 50%;
@@ -280,31 +277,6 @@
   .comparison-quote-link { display: inline-flex; min-height: 44px; align-items: center; padding: 8px 12px; background: var(--green); color: var(--text-on-accent); font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; }
   .comparison-mobile-products,
   .comparison-mobile-details { display: none; }
-  .gallery-arrow-controls { position: absolute; inset-inline-end: 12px; bottom: 12px; display: flex; align-items: center; gap: 6px; padding: 4px; background: rgba(13, 12, 10, 0.68); color: white; font-size: 12px; }
-  .gallery-arrow-controls button { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; color: white; font-size: 18px; }
-  /* Fabric gallery: a square frame that fills its column, capped so it fits the screen height on desktop */
-  .fabric-gallery { padding: 16px; }
-  .fabric-gallery-frame { position: relative; width: 100%; max-width: 760px; margin-inline: auto; aspect-ratio: 1 / 1; overflow: hidden; }
-  .fabric-gallery-thumbs,
-  .color-variant-gallery { width: 100%; max-width: 760px; margin-inline: auto; }
-  .fabric-gallery-thumbs { display: flex; gap: 8px; margin-top: 12px; overflow-x: auto; }
-  .fabric-gallery-thumbs button { flex: 0 0 auto; width: 64px; height: 64px; border: 2px solid transparent; }
-  .fabric-gallery-thumbs button.is-active { border-color: var(--green); }
-  .fabric-gallery-thumbs img { display: block; width: 100%; height: 100%; object-fit: cover; }
-  @media (min-width: 640px) { .fabric-gallery { padding: 24px; } }
-  @media (min-width: 1024px) {
-    .fabric-gallery { padding: 32px; }
-    .fabric-gallery-frame,
-    .fabric-gallery-thumbs,
-    .color-variant-gallery { max-width: min(760px, calc(100svh - 280px)); }
-    .fabric-detail-info { max-width: 640px; }
-  }
-  .color-variant-gallery { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
-  .color-variant-card { flex: 0 0 84px; min-width: 0; color: var(--text-secondary); font-size: 12px; text-align: center; }
-  .color-variant-card button { display: block; width: 100%; min-height: 44px; border: 2px solid transparent; }
-  .color-variant-card.is-active button { border-color: var(--green); }
-  .color-variant-card img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; }
-  .color-variant-card figcaption { overflow: hidden; padding-top: 6px; text-overflow: ellipsis; white-space: nowrap; }
   .mobile-bottom-nav { display: none; }
   @media (max-width: 767px) {
     .site-nav-top { min-height: 92px; }
@@ -1134,7 +1106,6 @@
 
 /* -------- Fabric page: actions near the name, phone action bar -------- */
 @layer components {
-  .fabric-detail-actions { display: flex; flex-wrap: wrap; align-items: stretch; gap: 12px; margin: 16px 0 8px; }
   .fabric-quote-button,
   .fabric-action-bar-quote {
     align-items: center;
@@ -1164,14 +1135,10 @@
   }
   .fabric-showroom-button small { color: var(--text-secondary); font-size: 12px; font-weight: 400; }
   .fabric-showroom-button:hover { border-color: var(--green); }
-  .fabric-colour-hint { margin-bottom: 8px; color: var(--text-secondary); font-size: 13px; }
   .fabric-action-bar { display: none; }
-  .gallery-arrow { font-size: 20px; line-height: 1; }
-  [dir='rtl'] .gallery-arrow { display: inline-block; transform: scaleX(-1); }
 
   @media (max-width: 767px) {
     .fabric-detail-page { padding-bottom: 88px; }
-    .fabric-detail-actions { margin-top: 12px; }
     .fabric-action-bar {
       position: fixed;
       inset-inline: 0;
