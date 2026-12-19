@@ -1,0 +1,425 @@
+/* Fabric page, laid out after Arte's product page: breadcrumb, design name
+   with previous/next arrows, description, a tall view beside "All available
+   colours", a grey specifications band and the collection's other designs.
+   No room or mood photos. Jost carries the Latin text (as on the collections
+   page); Arabic falls through to Tajawal. Only SA Studio's own colours. */
+
+.fd-page {
+  --fd-font: Jost, 'Tajawal', system-ui, sans-serif;
+  --fd-focus: var(--green);
+  max-width: 1424px;
+  margin: 0 auto;
+  padding: 0 clamp(20px, 6.6vw, 96px) 120px;
+  color: var(--text-primary);
+  font-family: var(--fd-font);
+}
+:root[dir='rtl'] .fd-page { --fd-font: 'Tajawal', Jost, system-ui, sans-serif; }
+:root[data-theme='dark'] .fd-page { --fd-focus: #7FBF9C; }
+
+.fd-page :where(a, button, [tabindex]):focus-visible {
+  outline: 2px solid var(--fd-focus);
+  outline-offset: 3px;
+}
+
+/* ---- Breadcrumb ---- */
+.fd-crumbs { padding: 64px 0 40px; }
+.fd-crumbs ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 0;
+  color: var(--text-secondary);
+  font-size: 1.0625rem;
+  font-weight: 400;
+  line-height: 1.3;
+}
+.fd-crumbs li { display: inline-flex; align-items: center; }
+.fd-crumbs li + li::before {
+  content: '/';
+  padding: 0 10px;
+  color: var(--text-secondary);
+}
+.fd-crumbs a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--text-secondary);
+}
+.fd-crumbs a:hover { color: var(--text-primary); text-decoration: underline; text-underline-offset: 4px; }
+.fd-crumbs [aria-current] { color: var(--text-primary); font-weight: 600; }
+
+/* ---- Name, arrows, description ---- */
+.fd-head { max-width: 1232px; }
+.fd-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+.fd-title-row h1 {
+  min-width: 0;
+  color: var(--text-primary);
+  font-family: var(--fd-font);
+  font-size: 1.375rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1.25;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+.fd-steps { display: flex; flex: none; gap: 4px; }
+.fd-steps a,
+.fd-steps span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  color: var(--text-primary);
+}
+.fd-steps a:hover { color: var(--green-text); }
+.fd-steps .is-disabled { color: var(--text-secondary); opacity: 0.45; }
+.fd-steps svg { width: 22px; height: 22px; }
+.fd-steps .is-next svg { transform: scaleX(-1); }
+:root[dir='rtl'] .fd-steps svg { transform: scaleX(-1); }
+:root[dir='rtl'] .fd-steps .is-next svg { transform: none; }
+
+.fd-ref {
+  margin-top: 6px;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+.fd-desc {
+  max-width: 600px;
+  margin-top: 18px;
+  color: var(--text-primary);
+  font-size: 1.0625rem;
+  font-weight: 300;
+  line-height: 1.4;
+}
+:root[dir='rtl'] .fd-desc { font-weight: 400; }
+
+.fd-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 12px;
+  margin-top: 32px;
+}
+.fd-actions .fabric-quote-button { display: inline-flex; }
+.fd-showroom > span { display: flex; flex-direction: column; align-items: flex-start; }
+.fd-heart {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  min-height: 48px;
+  border: 1px solid var(--border-strong);
+  color: var(--text-primary);
+}
+.fd-heart svg { width: 22px; height: 22px; }
+.fd-heart:hover { border-color: var(--green); }
+.fd-heart.is-on { color: var(--burgundy-text); }
+.fd-hint { margin-top: 12px; color: var(--text-secondary); font-size: 0.875rem; }
+
+/* ---- Tall view + All available colours ---- */
+.fd-colours {
+  display: grid;
+  grid-template-columns: minmax(0, 357px) minmax(0, 1fr);
+  grid-template-areas:
+    'view title'
+    'view swatches';
+  grid-template-rows: auto 1fr;
+  column-gap: clamp(32px, 5.5vw, 80px);
+  align-items: start;
+  margin-top: 112px;
+}
+.fd-colours-title {
+  grid-area: title;
+  margin-top: 4px;
+  color: var(--text-primary);
+  font-family: var(--fd-font);
+  font-size: 1.3125rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.fd-view { grid-area: view; position: relative; margin: 0; }
+.fd-view-frame {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  background: var(--surface-muted);
+  cursor: zoom-in;
+}
+.fd-view-frame picture,
+.fd-view-frame img { display: block; width: 100%; height: 100%; }
+.fd-view-frame img { object-fit: cover; }
+.fd-lens {
+  position: absolute;
+  z-index: 1;
+  width: 221px;
+  height: 221px;
+  border: 2px solid #fff;
+  background-repeat: no-repeat;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.28);
+  pointer-events: none;
+}
+.fd-view-open {
+  position: absolute;
+  z-index: 2;
+  top: 14px;
+  inset-inline-end: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  background: #FAF8F3;
+  color: #1C1815;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+}
+.fd-view-open svg { width: 18px; height: 18px; }
+.fd-view-open:hover { background: #fff; }
+/* Name over a fixed dark fade so it reads on any fabric, in both themes */
+.fd-view-caption {
+  position: absolute;
+  z-index: 1;
+  inset-inline: 0;
+  bottom: 0;
+  padding: 56px 16px 16px;
+  background: linear-gradient(to top, rgba(13, 12, 10, 0.72), rgba(13, 12, 10, 0));
+  color: #fff;
+  pointer-events: none;
+}
+.fd-view-caption strong,
+.fd-view-caption span { display: block; overflow-wrap: anywhere; }
+.fd-view-caption strong { font-size: 1.0625rem; font-weight: 600; line-height: 1.25; }
+.fd-view-caption span { margin-top: 2px; font-size: 0.9375rem; font-weight: 400; }
+
+.fd-swatches {
+  grid-area: swatches;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 12px 24px;
+  margin-top: 28px;
+}
+.fd-swatch {
+  width: 140px;
+  border: 1px solid transparent;
+  color: var(--text-primary);
+}
+.fd-swatch.is-active { border-color: var(--border-strong); }
+.fd-swatch-pick {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  padding: 8px 8px 14px;
+  color: inherit;
+  text-align: center;
+}
+.fd-swatch-media {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  background: var(--surface-muted);
+}
+.fd-swatch-media picture,
+.fd-swatch-media img { display: block; width: 100%; height: 100%; }
+.fd-swatch-media img { object-fit: cover; transition: transform 400ms ease; }
+.fd-swatch-pick:hover .fd-swatch-media img { transform: scale(1.04); }
+.fd-swatch-name,
+.fd-swatch-code {
+  display: block;
+  max-width: 100%;
+  font-size: 0.875rem;
+  font-weight: 300;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+:root[dir='rtl'] .fd-swatch-name,
+:root[dir='rtl'] .fd-swatch-code { font-weight: 400; }
+.fd-swatch-name { margin-top: 14px; }
+.fd-swatch-code { margin-top: 2px; }
+.fd-swatch.is-active .fd-swatch-name { font-weight: 500; }
+.fd-swatch-tools {
+  display: flex;
+  justify-content: center;
+  border-top: 1px solid var(--border-strong);
+}
+.fd-swatch-tools > * {
+  display: inline-flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  color: var(--text-primary);
+}
+.fd-swatch-tools > * + * { border-inline-start: 1px solid var(--border); }
+.fd-swatch-tools svg { width: 18px; height: 18px; }
+.fd-swatch-tools > *:hover { color: var(--green-text); }
+.fd-swatch-tools .is-on { color: var(--burgundy-text); }
+
+/* ---- Specifications band ---- */
+.fd-specs {
+  margin-top: 104px;
+  padding: 36px clamp(20px, 3vw, 38px) 44px;
+  background: var(--surface-muted);
+}
+.fd-specs-tab {
+  display: inline-block;
+  padding-bottom: 12px;
+  border-bottom: 2px solid var(--text-primary);
+  color: var(--text-primary);
+  font-family: var(--fd-font);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+:root[dir='rtl'] .fd-specs-tab { letter-spacing: 0; font-size: 1rem; }
+.fd-spec-table { max-width: 760px; margin-top: 28px; }
+.fd-spec-row {
+  display: grid;
+  grid-template-columns: minmax(140px, 220px) minmax(0, 1fr);
+  gap: 16px;
+  padding: 6px 0;
+}
+.fd-spec-row dt {
+  color: var(--text-primary);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.4;
+}
+.fd-spec-row dd {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 0.9375rem;
+  font-weight: 300;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+:root[dir='rtl'] .fd-spec-row dd { font-weight: 400; text-align: right; }
+.fd-usage { display: flex; flex-direction: column; gap: 8px; }
+.fd-usage li { display: inline-flex; align-items: center; gap: 10px; }
+.fd-usage svg { flex: none; width: 28px; height: 28px; }
+
+/* ---- Other designs in this collection ---- */
+.fd-more { margin-top: 104px; }
+.fd-more h2 {
+  margin-bottom: 40px;
+  color: var(--text-primary);
+  font-family: var(--fd-font);
+  font-size: 1.3125rem;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+}
+.fd-more-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 48px 30px;
+}
+.fd-card { display: block; min-width: 0; color: var(--text-primary); }
+.fd-card-media {
+  position: relative;
+  display: block;
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  background: var(--surface-muted);
+}
+.fd-card-media picture,
+.fd-card-media img { display: block; width: 100%; height: 100%; }
+.fd-card-media img { object-fit: cover; transition: transform 600ms cubic-bezier(0.2, 0.7, 0.2, 1); }
+.fd-card:hover .fd-card-media img { transform: scale(1.03); }
+.fd-card-copy { display: block; padding-top: 16px; }
+.fd-card-copy strong {
+  display: block;
+  font-size: 1.1875rem;
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.fd-card-copy small {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.875rem;
+  font-weight: 300;
+  line-height: 1.4;
+}
+:root[dir='rtl'] .fd-card-copy small { font-weight: 400; }
+.fd-card:hover .fd-card-copy strong { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+
+/* ---- Tablet ---- */
+@media (max-width: 1023px) {
+  .fd-colours { grid-template-columns: minmax(0, 300px) minmax(0, 1fr); }
+  .fd-more-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+/* ---- Phones: centred head, heading above the view, 4 swatches a row ---- */
+@media (max-width: 767px) {
+  .fd-page { padding-bottom: 120px; }
+  .fd-crumbs { padding: 16px 0 20px; }
+  .fd-crumbs ol { font-size: 1rem; }
+  .fd-head { text-align: center; }
+  .fd-title-row { flex-direction: column; gap: 4px; }
+  .fd-title-row h1 { font-size: 1.25rem; }
+  .fd-desc { margin-inline: auto; font-size: 1rem; }
+  .fd-actions { justify-content: center; margin-top: 24px; }
+  /* The quote and favourite sit in the bar at the bottom on phones */
+  .fd-actions .fabric-quote-button,
+  .fd-actions .fd-heart { display: none; }
+  .fd-showroom { flex: 1 1 auto; justify-content: center; }
+  .fd-showroom > span { align-items: center; }
+
+  .fd-colours {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'title'
+      'view'
+      'swatches';
+    grid-template-rows: auto;
+    margin-top: 64px;
+  }
+  .fd-colours-title { margin: 0 0 24px; text-align: center; }
+  .fd-swatches {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 16px;
+  }
+  .fd-swatch { width: auto; }
+  .fd-swatch-pick { padding: 4px; }
+  /* The view's caption names the chosen colour; the small cards show only the fabric */
+  .fd-swatch-name,
+  .fd-swatch-code {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  /* Favourite and quote are in the bar at the bottom on phones */
+  .fd-swatch-tools { display: none; }
+
+  .fd-specs {
+    margin: 72px calc(-1 * clamp(20px, 6.6vw, 96px)) 0;
+    padding: 28px 20px 36px;
+  }
+  .fd-spec-row { grid-template-columns: minmax(0, 1fr); gap: 2px; padding: 8px 0; }
+
+  .fd-more { margin-top: 72px; }
+  .fd-more h2 { margin-bottom: 28px; font-size: 1.1875rem; }
+  .fd-more-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 12px; }
+  .fd-card-copy { padding-top: 12px; }
+  .fd-card-copy strong { font-size: 1.0625rem; }
+}
