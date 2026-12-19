@@ -239,7 +239,8 @@ export const BRANDS = {
     // The h1 is the maker's banner; the design name is the h2.
     nameSelector: 'h2',
     collectionSelector: 'a[href*="/collezione/"]',
-    productLinkPattern: /\/dettaglio-(disegno|parato)\//i,
+    // Colour pages (dettaglio-parato) are colours of one design, not designs.
+    productLinkPattern: /\/dettaglio-disegno\//i,
     swatchPattern: /SCAN_/i,
     colorsFromSwatches: true,
     colorCodePattern: /SCAN_([A-Z0-9]+)\./i,
