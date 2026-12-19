@@ -9,6 +9,11 @@
 //                        the collection name, for sites whose collection
 //                        pages are built by JavaScript.
 // listing.pageParam      query parameter for "next page" on long listings.
+// listing.searchPost     the site's own search requests (Jannelli&Volpi); their
+//                        answers list every design with its collection name.
+// panelSheets            murals whose swatch row shows the sheets of one panel:
+//                        only the whole panel is kept.
+// singleColour           a design with one swatch still gets that one colour.
 // productLinkPattern     which links on a collection page are products.
 //                        {slug} is replaced by the collection slug.
 // variantSuffix          strips the colour part from a product link so that
@@ -163,11 +168,21 @@ export const BRANDS = {
     hosts: JV_HOSTS,
     imageHosts: JV_IMAGES,
     adapter: 'html',
-    listing: null,
-    note: 'Collection pages on this site are built by JavaScript. Paste product page links instead.',
+    listing: {
+      searchPost: [
+        { endpoint: '/en/ajax/ricerca_collezioni/', referer: '/en/disegni/' },
+        { endpoint: '/en/ajax/ricerca_collezioni_f/', referer: '/en/disegni_f/' },
+      ],
+    },
+    note: 'Type a collection name such as "Cromie" or "JV 102 Cromie", or paste a design link.',
     productLinkPattern: /\/dettaglio-disegno\//i,
     swatchPattern: /SCAN_/i,
     colorsFromSwatches: true,
+    // Murals: the swatch row shows the sheets one panel is cut into, not
+    // colours. Keep only the whole panel, and one colour when only one is shown.
+    panelSheets: true,
+    singleColour: true,
+    mainImageOnly: true,
     colorCodePattern: /SCAN_([A-Z0-9]+)\./i,
     category: byPath([[/disegni_f|tessut|fabric/, 'Upholstery']], 'Wallpaper'),
   },
@@ -259,6 +274,6 @@ export const publicBrandList = () => Object.entries(BRANDS).map(([id, brand]) =>
   id,
   name: brand.name,
   site: brand.site,
-  canSearchByName: Boolean(brand.adapter === 'wcStore' || brand.listing?.urlTemplates?.length || brand.listing?.sitemaps?.length),
+  canSearchByName: Boolean(brand.adapter === 'wcStore' || brand.listing?.urlTemplates?.length || brand.listing?.sitemaps?.length || brand.listing?.collectionIndex || brand.listing?.searchPost?.length),
   note: brand.note || '',
 }))

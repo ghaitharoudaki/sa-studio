@@ -125,7 +125,7 @@ const readCapped = async (res, limit) => {
   return out
 }
 
-export async function safeFetch(rawUrl, { allowedHosts, kind = 'page', checkRobots = true, language = 'en' } = {}) {
+export async function safeFetch(rawUrl, { allowedHosts, kind = 'page', checkRobots = true, language = 'en', method = 'GET', body, headers = {} } = {}) {
   let url = toUrl(rawUrl)
   if (!url || url.protocol !== 'https:') throw new ImportError('Only https links can be read.')
 
@@ -144,7 +144,10 @@ export async function safeFetch(rawUrl, { allowedHosts, kind = 'page', checkRobo
     try {
       res = await fetch(url, {
         redirect: 'manual',
+        method,
+        body: method === 'GET' ? undefined : body,
         headers: {
+          ...headers,
           'User-Agent': USER_AGENT,
           Accept: kind === 'image' ? 'image/avif,image/webp,image/*,*/*;q=0.5' : 'text/html,application/json,application/xml;q=0.9,*/*;q=0.5',
           'Accept-Language': `${language},en;q=0.8`,
@@ -157,6 +160,7 @@ export async function safeFetch(rawUrl, { allowedHosts, kind = 'page', checkRobo
 
     if (res.status >= 300 && res.status < 400 && res.headers.get('location')) {
       url = toUrl(res.headers.get('location'), url)
+      method = 'GET'
       if (!url || url.protocol !== 'https:') throw new ImportError('The brand site redirected to an address that can\'t be read.', 502)
       continue
     }

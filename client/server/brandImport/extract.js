@@ -437,7 +437,8 @@ export function extractProduct(html, pageUrl, brand, { collectionHint = '' } = {
   const lines = pageLines(root)
   const specs = specsFromLines(lines)
 
-  const h1 = clean(root.querySelector('h1')?.text || '')
+  // Some sites (Jannelli&Volpi) put an empty hero h1 before the product's own.
+  const h1 = root.querySelectorAll('h1').map((el) => clean(el.text)).find(Boolean) || ''
   const name = clean(firstText(ld?.name) || h1 || stripSiteName(meta(root, 'og:title') || clean(root.querySelector('title')?.text || ''), brand) || nameFromUrl(pageUrl))
 
   let reference = clean(firstText(ld?.sku) || firstText(ld?.mpn) || specs.Reference || '')
@@ -474,19 +475,25 @@ export function extractProduct(html, pageUrl, brand, { collectionHint = '' } = {
     const own = swatches.filter((url) => compact(url.split('/').pop()).includes(design))
     if (own.length) swatches = own
   }
+  // Murals (Jannelli&Volpi): one panel is printed on several sheets, and the
+  // page shows each sheet as if it were a colour. Keep the whole panel only.
+  const isPanel = brand.panelSheets && lines.some((line, i) => /^unit[yà]\b/i.test(line) && /\bpanel/i.test(`${line} ${lines[i + 1] || ''}`))
+  if (isPanel) swatches = swatches.slice(0, 1)
   let images = swatches.slice(0, 10)
 
   // Colours: links to sibling colour pages that carry a picture, or one colour
   // per distinct swatch image for brands that name swatches by colour code.
   let colors = []
   let magento = []
-  if (brand.colorsFromSwatches && swatches.length > 1) {
+  if (brand.colorsFromSwatches && swatches.length > (brand.singleColour ? 0 : 1)) {
     const seenCodes = new Set()
     for (const image of swatches) {
       const code = brand.colorCodePattern ? image.match(brand.colorCodePattern)?.[1] || '' : ''
       if (code && seenCodes.has(code)) continue
       if (code) seenCodes.add(code)
-      const label = code && brand.colorNamesFromText ? colourNameForCode(lines, code) : ''
+      let label = code && brand.colorNamesFromText ? colourNameForCode(lines, code) : ''
+      // "MATIRA_WHITE": the part after the underscore is the colour.
+      if (!label && brand.singleColour && swatches.length === 1 && name.includes('_')) label = niceColourName(name.split('_').pop())
       colors.push({
         name: clean([label, code].filter(Boolean).join(' ')) || image.split('/').pop().replace(/\.[a-z]+$/i, ''),
         code,
@@ -523,7 +530,7 @@ export function extractProduct(html, pageUrl, brand, { collectionHint = '' } = {
   const category = typeof brand.category === 'function' ? brand.category(pageUrl, lines) : (brand.category || 'Upholstery')
 
   return {
-    name: name || 'Untitled fabric',
+    name: (brand.singleColour ? name.replace(/_/g, ' ') : name) || 'Untitled fabric',
     reference,
     collection,
     categories: [category],

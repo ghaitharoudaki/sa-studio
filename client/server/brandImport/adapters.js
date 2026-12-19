@@ -71,6 +71,53 @@ async function findInCollectionIndex(brand, query) {
   return ''
 }
 
+// Jannelli&Volpi builds its design lists with a search request that returns
+// every design with its collection name. Read those lists and keep the
+// designs of the collection asked for.
+async function findWithSearchPost(brand, query) {
+  const wanted = plainName(query)
+  // "JV 102 CROMIE" and "JV FABRICS GRANDE CORNICHE" answer to "Cromie" and "Grande Corniche" too.
+  const short = (value) => value.replace(/^jv( \d+| fabrics)* /, '')
+  const wantedShort = short(wanted)
+  const designs = []
+  for (const { endpoint, referer } of brand.listing.searchPost) {
+    let fetched
+    try {
+      fetched = await safeFetch(new URL(endpoint, brand.site).href, {
+        ...pageOptions(brand),
+        method: 'POST',
+        body: '',
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+          'X-Requested-With': 'XMLHttpRequest',
+          Referer: new URL(referer, brand.site).href,
+        },
+      })
+    } catch (error) {
+      if (designs.length) continue
+      throw error
+    }
+    let html = ''
+    try { html = String(JSON.parse(fetched.text)?.html || '') } catch { continue }
+    for (const a of parse(html).querySelectorAll('a.link-collezione')) {
+      const url = toUrl(a.getAttribute('href'), brand.site)
+      if (!url || !hostMatches(url.hostname, brand.hosts)) continue
+      const box = a.querySelector('div') || a
+      const collection = (box.querySelector('span')?.text || '').replace(/\s+/g, ' ').trim()
+      const name = box.childNodes.filter((n) => n.nodeType === 3).map((n) => n.text).join(' ').replace(/\s+/g, ' ').replace(/\s*-\s*$/, '').trim()
+      designs.push({ url: url.href, name, collection })
+    }
+  }
+  const sameCollection = (design) => {
+    const full = plainName(design.collection)
+    return full === wanted || short(full) === wantedShort
+  }
+  let products = designs.filter(sameCollection)
+  if (!products.length) products = designs.filter((design) => plainName(design.name) === wanted)
+  const seen = new Set()
+  return products.filter((p) => !seen.has(p.url) && seen.add(p.url))
+}
+
 // --- generic HTML sites ---------------------------------------------------
 
 async function htmlCollection(brand, query) {
@@ -115,6 +162,12 @@ async function htmlCollection(brand, query) {
       }
     }
     if (!products.length) throw new ImportError(`No ${brand.name} products found for "${query}". Try the exact collection or design name, or paste links.`, 404)
+    return { collectionUrl: '', products: dedupeByVariant(brand, products) }
+  }
+
+  if (brand.listing?.searchPost) {
+    const products = await findWithSearchPost(brand, query)
+    if (!products.length) throw new ImportError(`No ${brand.name} collection or design called "${query}" was found. Check the spelling on the brand site (for example "Cromie" or "JV 102 Cromie"), or paste a design link.`, 404)
     return { collectionUrl: '', products: dedupeByVariant(brand, products) }
   }
 
