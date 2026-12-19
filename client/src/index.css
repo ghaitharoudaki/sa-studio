@@ -228,65 +228,9 @@
   .site-nav-mobile-tools,
   .site-nav-backdrop,
   .site-nav-mobile-panel { display: none; }
-  .contact-image-wrap { min-height: 560px; background: var(--surface-muted); }
-  .contact-image { min-height: 560px; }
-  .contact-form { display: flex; flex-direction: column; gap: 28px; }
-  .contact-form label { display: flex; flex-direction: column; gap: 10px; }
-  .contact-form label span {
-    color: var(--text-secondary);
-    font-size: 13px;
-    font-weight: 600;
-  }
-  .contact-form input,
-  .contact-form textarea {
-    width: 100%;
-    border: 0;
-    border-bottom: 1px solid var(--border-strong);
-    border-radius: 0;
-    background: transparent;
-    color: var(--text-primary);
-    font: inherit;
-    font-size: 16px;
-    font-weight: 500;
-    outline: 0;
-    padding: 0 0 10px;
-    resize: vertical;
-  }
-  .contact-form input:focus,
-  .contact-form textarea:focus { border-color: var(--green); }
-  .contact-form input[aria-invalid='true'],
-  .contact-form textarea[aria-invalid='true'] { border-color: var(--burgundy); }
   .form-error { color: var(--burgundy-text); font-size: 12px; line-height: 1.4; }
-  .contact-honeypot { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
-  .contact-submit {
-    align-self: flex-start;
-    min-height: 46px;
-    padding: 12px 30px;
-    border: 0;
-    font-size: 12px;
-    letter-spacing: 0.2em;
-    text-transform: uppercase;
-  }
-  .contact-microcopy {
-    color: var(--text-secondary);
-    font-size: 12px;
-    line-height: 1.6;
-  }
-  .contact-details { display: flex; flex-direction: column; gap: 12px; }
-  .contact-details a { color: var(--text-secondary); font-size: 14px; }
-  .contact-details a:hover { color: var(--green-text); }
-  .contact-showroom {
-    padding: 24px;
-    border: 1px solid var(--border);
-    background: var(--surface);
-  }
-  .contact-showroom h2 {
-    color: var(--text-primary);
-    font-family: var(--font-display);
-    font-size: 2rem;
-    font-weight: 400;
-  }
-  .contact-showroom p { color: var(--text-secondary); line-height: 1.6; }
+  /* Clipped in place, not pushed off-screen: a -9999px offset makes /ar pages scroll sideways */
+  .contact-honeypot { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .collections-page-background {
     position: fixed;
     inset: 0;
@@ -735,11 +679,6 @@
     .collections-content-card { margin: 16px; border-radius: 12px; }
     .collections-products { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
     .collections-product-image { aspect-ratio: 1; }
-    .contact-page { padding-top: 82px; }
-    .contact-image-wrap,
-    .contact-image { min-height: 360px; }
-    .contact-page > section { padding-inline: 16px; }
-    .contact-form { gap: 22px; }
   }
 
   @media (max-width: 480px) {
@@ -1233,12 +1172,6 @@
   .fabric-tile:hover .fabric-tile-body h2 { color: var(--green-text); }
 
   /* Contact */
-  .contact-form input,
-  .contact-form textarea { transition: border-color 150ms ease; }
-  .contact-form input:focus-visible,
-  .contact-form textarea:focus-visible { outline: none; border-bottom-width: 2px; padding-bottom: 9px; }
-  .contact-showroom { transition: border-color 200ms ease; }
-  .contact-showroom:hover { border-color: var(--green); }
 }
 
 /* -------- Complete the Look -------- */
@@ -1751,35 +1684,25 @@
   }
 }
 
-/* -------- Contact: WhatsApp first, short email form -------- */
+/* -------- Home: "Visit us" band. Solid text only on green (no translucent white) -------- */
 @layer components {
-  .contact-primary { display: flex; flex-direction: column; gap: 10px; margin-bottom: 40px; }
-  /* Phones and tablets: WhatsApp and the form come before the photo */
-  @media (max-width: 1023px) { .contact-layout > .contact-image-wrap { order: 2; } }
-  .contact-whatsapp-button {
-    display: inline-flex;
-    align-self: flex-start;
-    align-items: center;
-    gap: 10px;
-    min-height: 52px;
-    padding: 0 28px;
-    font-size: 16px;
-    font-weight: 600;
-  }
-  .contact-primary p { color: var(--text-secondary); font-size: 14px; }
-  .contact-form-heading { color: var(--text-primary); font-family: var(--font-display); font-size: 1.5rem; font-weight: 400; }
-  .contact-submit.secondary-cta { border: 1px solid var(--border-strong); font-size: 13px; }
-  .contact-opening-soon {
-    display: inline-flex;
-    margin-top: 10px;
-    padding: 4px 12px;
-    border-radius: 999px;
-    background: var(--surface-muted);
-    color: var(--text-primary) !important;
-    font-size: 13px;
-    font-weight: 600;
-  }
-  .contact-inline-link { color: var(--green-text); text-decoration: underline; text-underline-offset: 3px; }
+  .home-visit { background: var(--green); color: var(--text-on-accent); }
+  /* Dark theme green is #3E7A5A: pure white keeps body text at 5.08:1 */
+  :root[data-theme='dark'] .home-visit { color: #fff; }
+  .home-visit-directions { background: var(--text-on-accent); color: var(--green); }
+  .home-visit-directions:hover { background: #E8EFEA; }
+  :root[data-theme='dark'] .home-visit-directions { background: #fff; }
+  /* Lighter hover in dark: #3E7A5A on #F2F6F3 stays above 4.5:1 */
+  :root[data-theme='dark'] .home-visit-directions:hover { background: #F2F6F3; }
+  .home-visit-outline:hover { background: rgba(255, 255, 255, 0.12); }
+  /* The global green focus ring would vanish on the green band */
+  .home-visit :focus-visible,
+  :root[data-theme='dark'] .home-visit :focus-visible { outline-color: currentColor; }
+  .home-visit .home-visit-directions:focus-visible { outline-color: var(--text-on-accent); }
+  :root[data-theme='dark'] .home-visit .home-visit-directions:focus-visible { outline-color: #fff; }
+}
+
+@layer components {
   .favorites-summary { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-top: 16px; }
   .favorites-ask-button {
     display: inline-flex;

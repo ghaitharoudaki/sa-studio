@@ -1,5 +1,4 @@
 import { SITE_URL, localizedPath } from '../seo/siteMeta'
-import { WHATSAPP_BASE } from '../data/fabrics'
 
 // Address of a fabric page in the visitor's language, for the WhatsApp message.
 export const fabricPageUrl = (fabric, language = 'en') => (
@@ -43,4 +42,4 @@ export const genericQuoteMessage = (language = 'en') => (language === 'ar'
   ? 'مرحباً، أرغب بطلب عرض سعر من SA Studio.'
   : 'Hello, I would like to request a quotation from SA Studio.')
 
-export const whatsappLink = (message) => `${WHATSAPP_BASE}?text=${encodeURIComponent(message)}`
+export { whatsappLink } from './whatsapp'
