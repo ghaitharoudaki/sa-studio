@@ -163,7 +163,10 @@ export async function safeFetch(rawUrl, { allowedHosts, kind = 'page', checkRobo
     if (res.status === 403 || res.status === 429 || res.status === 503) {
       throw new ImportError(`The brand site refused the request (HTTP ${res.status}). It may be blocking automated reading for now.`, 502)
     }
-    if (!res.ok) throw new ImportError(`The brand site answered HTTP ${res.status} for ${url.pathname}.`, res.status === 404 ? 404 : 502)
+    if (res.status === 404 || res.status === 410) {
+      throw new ImportError('This page no longer exists on the brand site, so the design is probably discontinued.', 404)
+    }
+    if (!res.ok) throw new ImportError(`The brand site answered HTTP ${res.status} for ${url.pathname}.`, 502)
 
     const type = res.headers.get('content-type') || ''
     const bytes = await readCapped(res, kind === 'image' ? IMAGE_LIMIT : PAGE_LIMIT)

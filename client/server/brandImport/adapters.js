@@ -44,6 +44,33 @@ async function linksFromListing(brand, startUrl, pattern) {
   return products
 }
 
+const plainName = (value = '') => String(value).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
+
+async function findInCollectionIndex(brand, query) {
+  const { path, pageParam = 'p', maxPages = 10, linkPattern } = brand.listing.collectionIndex
+  const wanted = plainName(query)
+  const start = new URL(path, brand.site).href
+  let seenFirst = ''
+  for (let page = 1; page <= maxPages; page += 1) {
+    let fetched
+    try {
+      fetched = await safeFetch(page === 1 ? start : withPage(start, pageParam, page), pageOptions(brand))
+    } catch (error) {
+      if (page > 1) break
+      throw error
+    }
+    const links = parse(fetched.text).querySelectorAll('a[href]')
+      .map((a) => ({ url: toUrl(a.getAttribute('href'), fetched.url), name: plainName(a.text) }))
+      .filter((link) => link.url && hostMatches(link.url.hostname, brand.hosts) && linkPattern.test(link.url.pathname))
+    if (!links.length || links[0].url.href === seenFirst) break
+    seenFirst = links[0].url.href
+    const hit = links.find((link) => link.name === wanted)
+      || links.find((link) => plainName(decodeURIComponent(link.url.pathname.split('/').filter(Boolean).pop() || '')) === wanted)
+    if (hit) return hit.url.href
+  }
+  return ''
+}
+
 // --- generic HTML sites ---------------------------------------------------
 
 async function htmlCollection(brand, query) {
@@ -89,6 +116,15 @@ async function htmlCollection(brand, query) {
     }
     if (!products.length) throw new ImportError(`No ${brand.name} products found for "${query}". Try the exact collection or design name, or paste links.`, 404)
     return { collectionUrl: '', products: dedupeByVariant(brand, products) }
+  }
+
+  // Brands whose collection pages carry an id (Casamance) list all their
+  // collections on a few index pages: find the one with this name there.
+  if (brand.listing?.collectionIndex) {
+    const found = await findInCollectionIndex(brand, query)
+    if (!found) throw new ImportError(`No ${brand.name} collection called "${query}" is on its current collection list. Older collections may be gone; paste the collection link if you have it.`, 404)
+    const products = await linksFromListing(brand, found, pattern)
+    return { collectionUrl: found, products: dedupeByVariant(brand, products) }
   }
 
   const templates = brand.listing?.urlTemplates || []
