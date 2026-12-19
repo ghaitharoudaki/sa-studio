@@ -553,7 +553,7 @@ test('Lizzo: one design named without its colour number, colours named by number
 })
 
 test('Texam: a pattern page gives one design with its colour codes as colours', () => {
-  const html = `<html><body><h1>Aren</h1>
+  const html = `<html><body><h1>Aren</h1><p>Width</p><p>: 300 cm / 118.11” (±3%)</p>
   <img src="https://texamhome.com/media/collections/Stone/AMB_ST_33.png">
   <a href="/en/stone/aris-pattern"><img src="https://texamhome.com/media/collections/Stone/Caricamento%20Veloce/AMB_ST603.jpg" alt="Aris"></a>
   <ul><li><a href="/en/stone/st105"><div class="pattern-image"><div style="background-image: url(/media/collections/Stone/Product/ST105.jpeg);"></div></div><div><span>Aren</span><b>ST105</b></div></a></li>
@@ -562,6 +562,7 @@ test('Texam: a pattern page gives one design with its colour codes as colours', 
   const product = extractProduct(html, 'https://texamhome.com/en/stone/aren-pattern', BRANDS.texam)
   assert.equal(product.name, 'Aren')
   assert.deepEqual(product.colors.map((c) => c.name), ['ST105', 'ST104'])
+  assert.equal(product.specs.Width.startsWith(':'), false)
   assert.deepEqual(product.images, ['https://texamhome.com/media/collections/Stone/Product/ST105.jpeg'])
 })
 

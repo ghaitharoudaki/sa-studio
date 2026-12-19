@@ -566,7 +566,9 @@ export function extractProduct(html, pageUrl, brand, { collectionHint = '' } = {
   splitRollSize(specs)
   const outSpecs = {}
   for (const key of ['Width', 'Height', 'Weight', 'Material', 'Repeat', 'Match', 'Use']) {
-    if (specs[key]) outSpecs[key] = specs[key]
+    // "Width : 300 cm" can leave the colon on the value.
+    const value = clean(String(specs[key] || '').replace(/^[\s:：-]+/, ''))
+    if (value) outSpecs[key] = value
   }
 
   // With no reference on the page, the main colour's code is the reference.
