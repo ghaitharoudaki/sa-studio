@@ -108,97 +108,108 @@ function MessageBuilder() {
 
   return (
     <section aria-labelledby="builder-title" className="border-t border-[var(--border)]">
-      <div className={`${SECTION} grid gap-8 lg:grid-cols-12 lg:gap-6`}>
-        <div className="lg:col-span-4">
-          <h2 id="builder-title" className={`${H2} max-w-sm`}>{t('builderTitle')}</h2>
-          <p className={`${BODY} mt-4 max-w-sm`}>{t('builderIntro')}</p>
+      <div className={`${SECTION} grid gap-10 lg:grid-cols-2 lg:gap-14`}>
+        <div>
+          <h2 id="builder-title" className={`${H2} max-w-md`}>{t('builderTitle')}</h2>
+          <p className={`${BODY} mt-4 max-w-md`}>{t('builderIntro')}</p>
+
+          <form onSubmit={handleSubmit} noValidate className="mt-8 max-w-2xl">
+            <p id="topic-label" className="text-sm font-medium text-[var(--text-primary)]">{t('builderTopic')}</p>
+            <div role="radiogroup" aria-labelledby="topic-label" className="mt-3 flex flex-wrap gap-2">
+              {TOPICS.map((key, index) => {
+                const selected = topic === key
+                const focusable = topic ? selected : index === 0
+                return (
+                  <button
+                    key={key}
+                    ref={(element) => { chipRefs.current[index] = element }}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    tabIndex={focusable ? 0 : -1}
+                    onClick={() => setTopic(key)}
+                    onKeyDown={(event) => onChipKeyDown(event, index)}
+                    className={`inline-flex min-h-[44px] items-center gap-2 rounded-full border px-4 text-sm transition-colors duration-200 ${selected
+                      ? 'border-transparent bg-[var(--green)] text-white'
+                      : 'border-[var(--border-strong)] text-[var(--text-primary)] hover:border-[var(--green)]'}`}
+                  >
+                    {selected && (
+                      <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10" /></svg>
+                    )}
+                    {t(key)}
+                  </button>
+                )
+              })}
+            </div>
+  
+            <div className="mt-8">
+              <label htmlFor="builder-name" className="block text-sm font-medium text-[var(--text-primary)]">{t('contactName')}</label>
+              <input
+                id="builder-name"
+                name="name"
+                autoComplete="name"
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+                className={`${FIELD} min-h-[48px]`}
+              />
+            </div>
+  
+            <div className="mt-6">
+              <label htmlFor="builder-message" className="block text-sm font-medium text-[var(--text-primary)]">{t('yourMessage')}</label>
+              <textarea
+                id="builder-message"
+                name="message"
+                rows="3"
+                maxLength={MESSAGE_MAX}
+                value={message}
+                onChange={(event) => setMessage(event.target.value)}
+                aria-describedby="builder-count"
+                className={`${FIELD} resize-y leading-7`}
+              />
+              <p id="builder-count" className={`mt-2 text-end text-xs tabular-nums ${nearLimit ? 'text-[var(--burgundy-text)]' : 'text-[var(--text-secondary)]'}`}>
+                {message.length} / {MESSAGE_MAX}
+              </p>
+            </div>
+  
+            {/* Honeypot: hidden from people and screen readers. */}
+            <label className="contact-honeypot" aria-hidden="true">
+              <span>Website</span>
+              <input name="website" tabIndex="-1" autoComplete="off" />
+            </label>
+  
+            {notice === 'limited' && (
+              <p role="alert" className="mt-6 text-sm text-[var(--burgundy-text)]">{t('contactRateLimited')}</p>
+            )}
+  
+            <button type="submit" className={`${PRIMARY_PILL} mt-6 w-full sm:w-auto`}>
+              <WhatsAppIcon className="h-5 w-5" />
+              {t('sendOnWhatsApp')}
+            </button>
+  
+            <p role="status" className="mt-4 text-sm leading-6 text-[var(--text-secondary)]">
+              {notice === 'sent' && (
+                <>
+                  {afterBefore}
+                  <a href={CONTACT_PHONE_TEL} className="py-2 font-medium text-[var(--green-text)] underline underline-offset-4">
+                    <Ltr>{CONTACT_PHONE_DISPLAY}</Ltr>
+                  </a>
+                  {afterAfter}
+                </>
+              )}
+            </p>
+          </form>
         </div>
 
-        <form onSubmit={handleSubmit} noValidate className="max-w-2xl lg:col-span-8">
-          <p id="topic-label" className="text-sm font-medium text-[var(--text-primary)]">{t('builderTopic')}</p>
-          <div role="radiogroup" aria-labelledby="topic-label" className="mt-3 flex flex-wrap gap-2">
-            {TOPICS.map((key, index) => {
-              const selected = topic === key
-              const focusable = topic ? selected : index === 0
-              return (
-                <button
-                  key={key}
-                  ref={(element) => { chipRefs.current[index] = element }}
-                  type="button"
-                  role="radio"
-                  aria-checked={selected}
-                  tabIndex={focusable ? 0 : -1}
-                  onClick={() => setTopic(key)}
-                  onKeyDown={(event) => onChipKeyDown(event, index)}
-                  className={`inline-flex min-h-[44px] items-center gap-2 rounded-full border px-4 text-sm transition-colors duration-200 ${selected
-                    ? 'border-transparent bg-[var(--green)] text-white'
-                    : 'border-[var(--border-strong)] text-[var(--text-primary)] hover:border-[var(--green)]'}`}
-                >
-                  {selected && (
-                    <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10" /></svg>
-                  )}
-                  {t(key)}
-                </button>
-              )
-            })}
-          </div>
-
-          <div className="mt-8">
-            <label htmlFor="builder-name" className="block text-sm font-medium text-[var(--text-primary)]">{t('contactName')}</label>
-            <input
-              id="builder-name"
-              name="name"
-              autoComplete="name"
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-              className={`${FIELD} min-h-[48px]`}
-            />
-          </div>
-
-          <div className="mt-6">
-            <label htmlFor="builder-message" className="block text-sm font-medium text-[var(--text-primary)]">{t('yourMessage')}</label>
-            <textarea
-              id="builder-message"
-              name="message"
-              rows="3"
-              maxLength={MESSAGE_MAX}
-              value={message}
-              onChange={(event) => setMessage(event.target.value)}
-              aria-describedby="builder-count"
-              className={`${FIELD} resize-y leading-7`}
-            />
-            <p id="builder-count" className={`mt-2 text-end text-xs tabular-nums ${nearLimit ? 'text-[var(--burgundy-text)]' : 'text-[var(--text-secondary)]'}`}>
-              {message.length} / {MESSAGE_MAX}
-            </p>
-          </div>
-
-          {/* Honeypot: hidden from people and screen readers. */}
-          <label className="contact-honeypot" aria-hidden="true">
-            <span>Website</span>
-            <input name="website" tabIndex="-1" autoComplete="off" />
-          </label>
-
-          {notice === 'limited' && (
-            <p role="alert" className="mt-6 text-sm text-[var(--burgundy-text)]">{t('contactRateLimited')}</p>
-          )}
-
-          <button type="submit" className={`${PRIMARY_PILL} mt-6 w-full sm:w-auto`}>
-            <WhatsAppIcon className="h-5 w-5" />
-            {t('sendOnWhatsApp')}
-          </button>
-
-          <p role="status" className="mt-4 text-sm leading-6 text-[var(--text-secondary)]">
-            {notice === 'sent' && (
-              <>
-                {afterBefore}
-                <a href={CONTACT_PHONE_TEL} className="py-2 font-medium text-[var(--green-text)] underline underline-offset-4">
-                  <Ltr>{CONTACT_PHONE_DISPLAY}</Ltr>
-                </a>
-                {afterAfter}
-              </>
-            )}
-          </p>
-        </form>
+        {/* After the form on phones, beside it (start side) on desktop */}
+        <div className="overflow-hidden rounded-2xl bg-[var(--surface-muted)] lg:order-first">
+          <img
+            src="/Contact%20Page%20Pic.jpg"
+            alt={t('contactImageAlt')}
+            loading="lazy"
+            decoding="async"
+            className="h-[360px] w-full object-cover lg:h-full lg:min-h-[560px]"
+          />
+        </div>
       </div>
     </section>
   )

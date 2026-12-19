@@ -390,6 +390,7 @@ const translations = {
     sendOnWhatsApp: 'Send on WhatsApp',
     builderAfter: "WhatsApp should open now. If it didn't, call {phone}.",
     faqTitle: 'Common questions',
+    contactImageAlt: 'Close-up of a richly textured SA Studio upholstery fabric',
   },
   ar: {
     home: 'الرئيسية',
@@ -759,6 +760,7 @@ const translations = {
     sendOnWhatsApp: 'أرسل عبر واتساب',
     builderAfter: 'يُفترض أن يُفتح واتساب الآن. إن لم يُفتح، اتصل على {phone}.',
     faqTitle: 'أسئلة شائعة',
+    contactImageAlt: 'لقطة قريبة لقماش تنجيد غني الملمس من SA Studio',
   },
 }
 

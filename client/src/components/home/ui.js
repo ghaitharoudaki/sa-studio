@@ -8,7 +8,7 @@ export const SECTION_Y = 'py-16 lg:py-24'
 // Arabic has no capitals and must not be letter-spaced.
 export const EYEBROW = 'eyebrow !text-[12px] uppercase rtl:normal-case rtl:!tracking-normal'
 
-export const H2 = 'font-serif text-3xl font-light leading-tight text-[var(--text-primary)] lg:text-5xl'
+export const H2 = 'font-serif text-3xl font-light leading-tight text-balance text-[var(--text-primary)] lg:text-5xl'
 export const H3 = 'font-serif text-xl text-[var(--text-primary)] lg:text-[22px]'
 export const BODY = 'text-[15px] leading-7 text-[var(--text-secondary)] lg:text-base'
 
