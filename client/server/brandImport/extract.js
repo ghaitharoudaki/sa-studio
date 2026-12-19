@@ -197,6 +197,26 @@ export function pickSwatchImages(images, brand) {
   return { swatches: images.slice(0, 1), guessed: true }
 }
 
+// Texam: a pattern page links to one page per colour ("/en/stone/st105"),
+// each card with a flat picture as a CSS background and the code in bold.
+function colourLinks(root, baseUrl, brand) {
+  const out = []
+  const seen = new Set()
+  for (const a of root.querySelectorAll('a[href]')) {
+    const url = toUrl(a.getAttribute('href'), baseUrl)
+    if (!url || !hostMatches(url.hostname, brand.hosts) || !brand.colourLinkPattern.test(url.pathname)) continue
+    if (seen.has(url.pathname)) continue
+    const img = a.querySelector('img')
+    const bg = (a.innerHTML.match(/background-image:\s*url\(['"]?([^'")]+)['"]?\)/i) || [])[1]
+    const image = toUrl(img?.getAttribute('data-src') || img?.getAttribute('src') || bg || '', baseUrl)?.href || ''
+    if (!image) continue
+    seen.add(url.pathname)
+    const code = clean(a.querySelector('b')?.text || '') || url.pathname.split('/').filter(Boolean).pop().toUpperCase()
+    out.push({ name: code, code, image })
+  }
+  return out
+}
+
 export function collectLinks(root, baseUrl, brand, pattern) {
   const results = []
   const seen = new Set()
@@ -501,7 +521,11 @@ export function extractProduct(html, pageUrl, brand, { collectionHint = '' } = {
   // per distinct swatch image for brands that name swatches by colour code.
   let colors = []
   let magento = []
-  if (brand.colorsFromSwatches && swatches.length > (brand.singleColour ? 0 : 1)) {
+  if (brand.colourLinkPattern && (magento = colourLinks(root, pageUrl, brand)).length) {
+    colors = magento
+    // The colour cards show the flat product picture; use the first as main.
+    images = [colors[0].image]
+  } else if (brand.colorsFromSwatches && swatches.length > (brand.singleColour ? 0 : 1)) {
     const seenCodes = new Set()
     for (const image of swatches) {
       const code = brand.colorCodePattern ? image.match(brand.colorCodePattern)?.[1] || '' : ''

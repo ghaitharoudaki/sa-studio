@@ -551,3 +551,23 @@ test('Lizzo: one design named without its colour number, colours named by number
   assert.deepEqual(product.colors.map((c) => c.name), ['01', '02', '03'])
   assert.equal(product.images.length, 1)
 })
+
+test('Texam: a pattern page gives one design with its colour codes as colours', () => {
+  const html = `<html><body><h1>Aren</h1>
+  <img src="https://texamhome.com/media/collections/Stone/AMB_ST_33.png">
+  <a href="/en/stone/aris-pattern"><img src="https://texamhome.com/media/collections/Stone/Caricamento%20Veloce/AMB_ST603.jpg" alt="Aris"></a>
+  <ul><li><a href="/en/stone/st105"><div class="pattern-image"><div style="background-image: url(/media/collections/Stone/Product/ST105.jpeg);"></div></div><div><span>Aren</span><b>ST105</b></div></a></li>
+  <li><a href="/en/stone/st104"><div class="pattern-image"><div style="background-image: url(/media/collections/Stone/Product/ST104.jpeg);"></div></div><div><span>Aren</span><b>ST104</b></div></a></li></ul>
+  </body></html>`
+  const product = extractProduct(html, 'https://texamhome.com/en/stone/aren-pattern', BRANDS.texam)
+  assert.equal(product.name, 'Aren')
+  assert.deepEqual(product.colors.map((c) => c.name), ['ST105', 'ST104'])
+  assert.deepEqual(product.images, ['https://texamhome.com/media/collections/Stone/Product/ST105.jpeg'])
+})
+
+test('Texam: a collection page lists its patterns', async () => {
+  pages['https://texamhome.com/robots.txt'] = { body: '' }
+  pages['https://texamhome.com/en/stone'] = { body: '<a href="/en/stone/aren-pattern">Aren</a><a href="/en/stone/nox-pattern">Nox</a><a href="/en/loom">Loom</a>' }
+  const rows = (await ADAPTERS.html.collection(BRANDS.texam, 'Stone')).products
+  assert.deepEqual(rows.map((r) => r.url), ['https://texamhome.com/en/stone/aren-pattern', 'https://texamhome.com/en/stone/nox-pattern'])
+})

@@ -26,6 +26,8 @@
 //                        by colorCodePattern (first capture group).
 // colorNamesFromText     add the colour name printed beside its code.
 // mainImageOnly          keep one main picture; the rest go in the colours.
+// colourLinkPattern      links on a product page that each open one colour
+//                        (Texam); their cards give the colour code and picture.
 // fullSizeImage          turns a resized picture link into the original.
 // category               default category, or a function of the page URL.
 
@@ -73,7 +75,9 @@ export const BRANDS = {
     imageHosts: ['texamhome.com', 'www.texamhome.com'],
     adapter: 'html',
     listing: { urlTemplates: ['/en/{slug}'] },
-    productLinkPattern: /^\/en\/[a-z]{1,4}\d{2,6}\/?$/i,
+    // A collection lists its patterns; each pattern page lists its colours.
+    productLinkPattern: /^\/en\/[a-z0-9-]+\/[a-z0-9-]+-pattern\/?$/i,
+    colourLinkPattern: /^\/en\/[a-z0-9-]+\/[a-z]{1,4}\d{2,6}\/?$/i,
     swatchPattern: /\/[A-Z]{1,4}\d{2,6}\.(jpe?g|png|webp)$/i,
     category: wallpaper,
   },
