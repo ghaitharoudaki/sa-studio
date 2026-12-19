@@ -480,7 +480,7 @@ export function extractProduct(html, pageUrl, brand, { collectionHint = '' } = {
   const h1 = root.querySelectorAll('h1').map((el) => clean(el.text)).find(Boolean) || ''
   // Some sites (CO.DE) have no h1: the design name is in a brand-set element.
   const named = brand.nameSelector ? root.querySelectorAll(brand.nameSelector).map((el) => clean(el.text)).find(Boolean) || '' : ''
-  const name = clean(firstText(ld?.name) || h1 || named || stripSiteName(meta(root, 'og:title') || clean(root.querySelector('title')?.text || ''), brand) || nameFromUrl(pageUrl))
+  const name = clean(firstText(ld?.name) || named || h1 || stripSiteName(meta(root, 'og:title') || clean(root.querySelector('title')?.text || ''), brand) || nameFromUrl(pageUrl))
 
   let reference = clean(firstText(ld?.sku) || firstText(ld?.mpn) || specs.Reference || '')
   const collectionLink = brand.collectionSelector ? root.querySelectorAll(brand.collectionSelector).map((el) => clean(el.text)).find(Boolean) || '' : ''
@@ -591,6 +591,12 @@ export function extractProduct(html, pageUrl, brand, { collectionHint = '' } = {
   // the design keeps its own name.
   let designName = brand.singleColour ? name.replace(/_/g, ' ') : name
   // Agena: "ACHROME / Art. unito-120" is the design ACHROME, article unito-120.
+  // Armani Casa: "AIDA N. 9020" is the design AIDA, article 9020.
+  const numbered = designName.match(/^(.+?)\s+N\.\s*(\d+)$/i)
+  if (numbered) {
+    designName = clean(numbered[1])
+    if (!reference) reference = numbered[2]
+  }
   const article = designName.match(/^(.+?)\s*\/\s*Art\.?\s*(.+)$/i)
   if (article) {
     designName = clean(article[1])

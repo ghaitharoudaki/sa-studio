@@ -236,7 +236,10 @@ export const BRANDS = {
     adapter: 'html',
     listing: null,
     note: 'Made by Jannelli&Volpi. Paste product page links.',
-    productLinkPattern: /\/dettaglio-disegno\//i,
+    // The h1 is the maker's banner; the design name is the h2.
+    nameSelector: 'h2',
+    collectionSelector: 'a[href*="/collezione/"]',
+    productLinkPattern: /\/dettaglio-(disegno|parato)\//i,
     swatchPattern: /SCAN_/i,
     colorsFromSwatches: true,
     colorCodePattern: /SCAN_([A-Z0-9]+)\./i,

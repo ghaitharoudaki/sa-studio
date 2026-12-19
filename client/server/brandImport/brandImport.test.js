@@ -647,3 +647,10 @@ test('CO.DE: design page gives its name, collection and full-size colours', () =
   assert.equal(product.colors[0].image, 'https://content.disignum.it/jvtradenet/images/FILE_RR_00001.jpg')
   assert.deepEqual(product.images, ['https://content.disignum.it/jvtradenet/images/FILE_RR_00001.jpg'])
 })
+
+test('Armani Casa: the h2 names the design, not the maker banner', () => {
+  const html = `<html><body><h1>JV ITALIAN DESIGN</h1><a href="/en/collezione/c1/">PRECIOUS FIBERS 4</a><h2>AIDA N. 9020</h2></body></html>`
+  const product = extractProduct(html, 'https://www.armanicasa-wallcoverings.com/en/dettaglio-parato/c1/d1/112200/', BRANDS.armanicasawall)
+  assert.equal(product.name, 'AIDA')
+  assert.equal(product.collection, 'PRECIOUS FIBERS 4')
+})
