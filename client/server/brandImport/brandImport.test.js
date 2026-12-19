@@ -5,7 +5,7 @@
 import { test, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
 import { parseRobots, robotsAllows, hostMatches, safeFetch } from './fetcher.js'
-import { extractProduct, specsFromLines, slugify, collectLinks, productPattern, pickSwatchImages, colourNameForCode } from './extract.js'
+import { extractProduct, specsFromLines, slugify, collectLinks, productPattern, pickSwatchImages, colourNameForCode, splitRollSize } from './extract.js'
 import { parse } from 'node-html-parser'
 import { BRANDS } from './brands.js'
 import { ADAPTERS } from './adapters.js'
@@ -98,6 +98,47 @@ test('Arte: one full-size main picture, each colour with its name and number', (
   assert.equal(product.colors[1].image, `${EDGE}/p3/Embleme_Joie_30811_Packshot_Web_LR.jpg`)
   assert.equal(product.swatchGuessed, false)
   assert.deepEqual(product.categories, ['Wallpaper'])
+})
+
+const shardsSwatches = [
+  ['c8ea7538', '42500', 'Petrol'], ['6a0114f2', '42501', 'Camel'], ['46844cae', '42502', 'Clay'],
+  ['c37d0e8d', '42503', 'Hot Chocolate'], ['94f87eea', '42504', 'Fern'], ['54b18712', '42505', 'Sand Drift'],
+]
+const shardsPage = `<!doctype html><html><head><title>Shards — Arte</title>
+<meta name="description" content="Shards features a composition of fragments. It draws its inspirationfrom plasterwork, which gives the pattern a traditional character. Theun..."></head>
+<body><main><nav><a href="/en/collections/sculptura">Sculptura</a></nav>
+<img src="${EDGE}/r1/conversions/Sculptura_Shards_42500_Roomshot_Web_LR-medium-two-thirds.jpg" alt="Sculptura_Shards_42500_Roomshot_Web_LR">
+<img src="${EDGE}/r2/conversions/Sculptura_Shards_42505_Roomshot_Web_LR-medium-two-thirds.jpg" alt="Sculptura_Shards_42505_Roomshot_Web_LR">
+<h1>Shards</h1>
+<p>Shards features a composition of fragments. It draws its inspiration from plasterwork, which gives the pattern a traditional character. The uneven nature of the wallcovering and incidence of light create extra relief.</p>
+<img src="${EDGE}/m1/conversions/Sculptura_Shards_42500_Mood_Web_LR-hero.jpg" alt="Sculptura_Shards_42500_Mood_Web_LR">
+<div><img src="${EDGE}/c8ea7538/conversions/Sculptura_Shards_42500_Flatshot_Print_HR-thumb-two-thirds.jpg" alt="Vertical"><p>Petrol</p><p>42500</p></div>
+<h2>All available colours</h2><ul>
+${shardsSwatches.map(([id, code, colour]) => `<li><button><img src="${EDGE}/${id}/conversions/Sculptura_Shards_${code}_Flatshot_Print_HR-thumb-square.jpg" alt="fallback image"><span>${colour}</span><span>${code}</span></button></li>`).join('\n')}
+</ul>
+<table><tr><td>Composition</td><td>Vinyl wallpaper on paper backing</td></tr>
+<tr><td>Dimensions</td><td>Rolls of 10.05 m x 0.70 m = 7 m² (11 yds x 27.56" = 75 sq. ft.)</td></tr>
+<tr><td>Pattern repeat</td><td>Drop match 90/45 cm (35.43"/17.72")</td></tr></table>
+</main></body></html>`
+
+test('Arte Flatshot colours (Sculptura): every colour saved, roll size split', () => {
+  const product = extractProduct(shardsPage, 'https://www.arte-international.com/en/collections/sculptura/shards/42500', BRANDS.arte)
+  assert.equal(product.name, 'Shards')
+  assert.equal(product.reference, '42500')
+  assert.deepEqual(product.images, [`${EDGE}/c8ea7538/Sculptura_Shards_42500_Flatshot_Print_HR.jpg`])
+  assert.deepEqual(product.colors.map((c) => c.name), shardsSwatches.map(([, code, colour]) => `${colour} ${code}`))
+  assert.equal(product.colors[1].image, `${EDGE}/6a0114f2/Sculptura_Shards_42501_Flatshot_Print_HR.jpg`)
+  assert.equal(product.swatchGuessed, false)
+  assert.equal(product.specs.Width, '70 cm')
+  assert.equal(product.specs.Height, '10.05 m')
+  assert.match(product.description, /inspiration from plasterwork.*extra relief\.$/)
+})
+
+test('roll sizes split into width and length', () => {
+  assert.deepEqual(splitRollSize({ Height: 'Rolls of 10.05 m x 0.70 m = 7 m²' }), { Height: '10.05 m', Width: '70 cm' })
+  assert.deepEqual(splitRollSize({ Height: '53 cm x 10,05 m' }), { Height: '10.05 m', Width: '53 cm' })
+  assert.deepEqual(splitRollSize({ Width: '140 cm', Height: '300 x 140 cm' }), { Width: '140 cm', Height: '3 m' })
+  assert.deepEqual(splitRollSize({ Width: '140 cm' }), { Width: '140 cm' })
 })
 
 test('colour names next to their codes', () => {

@@ -216,6 +216,34 @@ const firstText = (value) => clean(Array.isArray(value) ? value[0] : (value?.nam
 
 // Finds the name printed next to a colour code, e.g. "White Gold 30810", or
 // "White Gold" on one line and "30810" on the next.
+const toCm = (value, unit) => Number(value.replace(',', '.')) * ({ mm: 0.1, cm: 1, m: 100 }[unit.toLowerCase()] || 1)
+const formatLength = (cm) => (cm >= 100 ? `${Number((cm / 100).toFixed(2))} m` : `${Number(cm.toFixed(1))} cm`)
+
+// "Rolls of 10.05 m x 0.70 m = 7 m²" is a roll size, not a height: the short
+// side is the width (70 cm) and the long side the roll length (10.05 m).
+export function splitRollSize(specs) {
+  for (const key of ['Height', 'Width']) {
+    const match = (specs[key] || '').match(/(\d+(?:[.,]\d+)?)\s*(mm|cm|m)?\b\s*[x×*]\s*(\d+(?:[.,]\d+)?)\s*(mm|cm|m)\b/i)
+    if (!match) continue
+    const [a, b] = [toCm(match[1], match[2] || match[4]), toCm(match[3], match[4])].sort((x, y) => x - y)
+    if (!a || !b) return specs
+    if (!specs.Width || specs.Width === specs[key]) specs.Width = formatLength(a)
+    specs.Height = formatLength(b)
+    return specs
+  }
+  return specs
+}
+
+// Some sites cut the meta description short ("... Theun..."). When the page
+// shows the same text in full, use that instead.
+export function fullerDescription(description, lines = []) {
+  const short = clean(description)
+  if (!short || !/(\.\.\.|…)$/.test(short)) return description
+  const start = short.slice(0, 30).toLowerCase()
+  const full = lines.map(clean).find((line) => line.length > short.length - 3 && line.toLowerCase().startsWith(start))
+  return full || short.replace(/\s*(\.\.\.|…)$/, '…')
+}
+
 export function colourNameForCode(lines, code) {
   for (let i = 0; i < lines.length; i += 1) {
     const line = clean(lines[i])
@@ -250,6 +278,7 @@ export function extractProduct(html, pageUrl, brand, { collectionHint = '' } = {
     const metaDescription = meta(root, 'og:description') || meta(root, 'description')
     if (metaDescription.length > 40 && !metaDescription.toLowerCase().startsWith(brand.name.toLowerCase().split(' ')[0] + ' ')) description = metaDescription
   }
+  description = fullerDescription(description, lines)
 
   const ldImages = [].concat(ld?.image || []).map((img) => (typeof img === 'string' ? img : img?.url)).filter(Boolean)
   const allImages = [...new Set([...ldImages.map((u) => toUrl(u, pageUrl)?.href).filter(Boolean), ...collectImages(root, pageUrl, brand)])]
@@ -299,6 +328,7 @@ export function extractProduct(html, pageUrl, brand, { collectionHint = '' } = {
   // One main picture; the other colourways live in the colour list.
   if (brand.mainImageOnly && colors.length > 1) images = images.slice(0, 1)
 
+  splitRollSize(specs)
   const outSpecs = {}
   for (const key of ['Width', 'Height', 'Weight', 'Material', 'Repeat', 'Match', 'Use']) {
     if (specs[key]) outSpecs[key] = specs[key]
