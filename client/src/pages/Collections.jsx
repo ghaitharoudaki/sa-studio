@@ -4,11 +4,13 @@ import { Link, useSearchParams, useLocation } from 'react-router-dom'
 import { getWebpSource } from '../data/fabrics'
 import { useSite } from '../context/SiteContext'
 import { formatCount, getCategoryTranslationKey } from '../lib/i18nHelpers'
-import { buildFacets, fibreLabel, formatComposition, matchesFacets, readListParam } from '../lib/fabricFacets'
+import { buildFacets, collectionKey, fibreLabel, formatComposition, matchesFacets, readListParam } from '../lib/fabricFacets'
+import { collectionsCopy } from '../lib/collectionsCopy'
 import { genericQuoteMessage, whatsappLink } from '../lib/quote'
 import SEO from '../components/SEO'
 import { useFavorites } from '../hooks/useFavorites'
 import { useModalBehavior } from '../hooks/useModalBehavior'
+import './Collections.css'
 
 const PAGE_SIZE = 24
 const FACET_PARAMS = ['category', 'collection', 'fibre']
@@ -53,59 +55,124 @@ function HeartIcon({ filled = false }) {
   )
 }
 
-function FabricCard({ fabric, compareIds, onToggleCompare }) {
+
+// One design in the grid: tall image, name, then its collection, as on Arte.
+function FabricCard({ fabric, compareIds, onToggleCompare, eager = false }) {
   const { t, tf, language } = useSite()
+  const { c } = collectionsCopy(language)
   const { isFavorite, toggleFavorite } = useFavorites()
   const location = useLocation()
+  const to = { pathname: `/collections/${fabric.id}`, search: location.search }
+  const favorite = isFavorite(fabric.id)
+  const comparing = compareIds.includes(fabric.id)
   // Collection name, else a readable composition; nothing rather than a filler label.
-  const detail = fabric.collection || formatComposition(fabric.specs?.Composition || fabric.specs?.Material, language)
+  const detail = fabric.collection
+    ? `${c('collectionLabel')} ${fabric.collection}`
+    : formatComposition(fabric.specs?.Composition || fabric.specs?.Material, language)
 
   return (
-    <article className="collections-product-card group">
-      <div className={`collections-product-image ${fabric.texture || 'tex-forest'}`}>
-        <Link to={{ pathname: `/collections/${fabric.id}`, search: location.search }} aria-label={tf('viewFabricNamed', { name: fabric.name })}>
+    <article className="cat-card">
+      <div className={`cat-card-media ${fabric.texture || 'tex-forest'}`}>
+        <Link to={to} className="cat-card-media-link" tabIndex={-1} aria-hidden="true">
           {fabric.image ? (
             <picture>
               {getWebpSource(fabric.image) && <source srcSet={getWebpSource(fabric.image)} type="image/webp" />}
               <img
                 src={fabric.image}
-                alt={`${fabric.name} ${fabric.collection || ''} textile`}
-                loading="lazy"
+                alt=""
+                loading={eager ? 'eager' : 'lazy'}
                 decoding="async"
               />
             </picture>
-          ) : (
-            <div className={`h-full w-full ${fabric.texture || 'tex-forest'}`} />
-          )}
+          ) : null}
         </Link>
-        <span className="collections-product-tag">
-          {getCategoryTranslationKey(fabric.categories?.[0]) ? t(getCategoryTranslationKey(fabric.categories[0])) : fabric.categories?.[0] || t('newArrival')}
-        </span>
-        <button 
-          type="button" 
-          className={`collections-favorite-button ${isFavorite(fabric.id) ? 'is-favorite' : ''}`} 
-          onClick={() => toggleFavorite(fabric.id)}
-          aria-label={tf(isFavorite(fabric.id) ? 'removeFavoriteNamed' : 'addFavoriteNamed', { name: fabric.name })}
-          aria-pressed={isFavorite(fabric.id)}
-        >
-          <HeartIcon filled={isFavorite(fabric.id)} />
-        </button>
-        <button
-          type="button"
-          className={`collections-compare-button ${compareIds.includes(fabric.id) ? 'is-selected' : ''}`}
-          onClick={() => onToggleCompare(fabric.id)}
-          aria-pressed={compareIds.includes(fabric.id)}
-          aria-label={`${compareIds.includes(fabric.id) ? t('compareRemoveFrom') : t('compareAdd')}: ${fabric.name}`}
-          title={compareIds.includes(fabric.id) ? t('compareRemoveFrom') : t('compareAdd')}
-        >
-          {compareIds.includes(fabric.id) ? t('selected') : t('compare')}
-        </button>
+        <div className={`cat-card-actions ${favorite || comparing ? 'is-pinned' : ''}`}>
+          <button
+            type="button"
+            className={`cat-card-icon ${favorite ? 'is-on' : ''}`}
+            onClick={() => toggleFavorite(fabric.id)}
+            aria-label={tf(favorite ? 'removeFavoriteNamed' : 'addFavoriteNamed', { name: fabric.name })}
+            aria-pressed={favorite}
+          >
+            <HeartIcon filled={favorite} />
+          </button>
+          <button
+            type="button"
+            className={`cat-card-icon ${comparing ? 'is-on' : ''}`}
+            onClick={() => onToggleCompare(fabric.id)}
+            aria-pressed={comparing}
+            aria-label={`${comparing ? t('compareRemoveFrom') : t('compareAdd')}: ${fabric.name}`}
+            title={comparing ? t('compareRemoveFrom') : t('compareAdd')}
+          >
+            <CompareIcon on={comparing} />
+          </button>
+        </div>
       </div>
-      <Link to={{ pathname: `/collections/${fabric.id}`, search: location.search }} className="collections-product-copy">
+      <Link to={to} className="cat-card-copy">
         <h2>{fabric.name}</h2>
         {detail && <p>{detail}</p>}
       </Link>
     </article>
+  )
+}
+
+// One collection: its first photographed design, "Collection" above the name.
+function CollectionCard({ collection, onOpen, eager = false }) {
+  const { language } = useSite()
+  const { c, cf } = collectionsCopy(language)
+  const cover = collection.cover
+  return (
+    <article className="cat-card is-collection">
+      <button type="button" className="cat-card-whole" onClick={() => onOpen(collection.key)} aria-label={cf('openCollection', { name: collection.label })}>
+        <span className={`cat-card-media ${cover?.texture || 'tex-forest'}`}>
+          {cover?.image ? (
+            <picture>
+              {getWebpSource(cover.image) && <source srcSet={getWebpSource(cover.image)} type="image/webp" />}
+              <img src={cover.image} alt="" loading={eager ? 'eager' : 'lazy'} decoding="async" />
+            </picture>
+          ) : null}
+        </span>
+        <span className="cat-card-copy">
+          <small>{c('collectionLabel')}</small>
+          <strong>{collection.label}</strong>
+        </span>
+      </button>
+    </article>
+  )
+}
+
+function CompareIcon({ on = false }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="3.5" y="5" width="7" height="14" fill={on ? 'currentColor' : 'none'} />
+      <rect x="13.5" y="5" width="7" height="14" fill={on ? 'currentColor' : 'none'} />
+    </svg>
+  )
+}
+
+function ChevronIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="m6 9 6 6 6-6" />
+    </svg>
+  )
+}
+
+function SearchIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
+      <circle cx="11" cy="11" r="6.5" />
+      <path d="m20 20-4.2-4.2" />
+    </svg>
+  )
+}
+
+function GridIcon({ count }) {
+  // 2 per row: one outlined square; 4 per row: four filled squares, as on Arte.
+  return count === 2 ? (
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.2" aria-hidden="true"><rect x="1.5" y="1.5" width="17" height="17" /></svg>
+  ) : (
+    <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><rect x="1" y="1" width="8.2" height="8.2" /><rect x="10.8" y="1" width="8.2" height="8.2" /><rect x="1" y="10.8" width="8.2" height="8.2" /><rect x="10.8" y="10.8" width="8.2" height="8.2" /></svg>
   )
 }
 
@@ -222,47 +289,50 @@ function FilterIcon() {
   )
 }
 
-function SortIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4" />
-    </svg>
-  )
-}
 
-// One group of toggle chips (Usage, Collection, Composition).
-function FacetGroup({ id, title, options, selected, onToggle, collapseAfter = 0 }) {
-  const { t } = useSite()
+// One filter group: a title that folds the list, square tick boxes, and
+// "More" after the first five, as on Arte.
+const VISIBLE_OPTIONS = 5
+
+function FacetGroup({ id, title, options, selected, onToggle }) {
+  const { language } = useSite()
+  const { c } = collectionsCopy(language)
+  const [open, setOpen] = useState(true)
   const [expanded, setExpanded] = useState(false)
   if (!options.length) return null
-  const selectedHidden = collapseAfter > 0 && options.slice(collapseAfter).some((option) => selected.includes(option.value))
-  const visible = collapseAfter > 0 && !expanded && !selectedHidden ? options.slice(0, collapseAfter) : options
+  const selectedHidden = options.slice(VISIBLE_OPTIONS).some((option) => selected.includes(option.value))
+  const showAll = expanded || selectedHidden
+  const visible = showAll ? options : options.slice(0, VISIBLE_OPTIONS)
   return (
-    <fieldset className="facet-group" aria-labelledby={`${id}-title`}>
-      <legend id={`${id}-title`} className="facet-group-title">{title}</legend>
-      <div className="facet-chips">
-        {visible.map((option) => {
-          const isOn = selected.includes(option.value)
-          return (
-            <button
-              key={option.value}
-              type="button"
-              className={`facet-chip ${isOn ? 'is-selected' : ''}`}
-              aria-pressed={isOn}
-              onClick={() => onToggle(option.value)}
-            >
-              <span>{option.label}</span>
-              <small aria-hidden="true">{option.count}</small>
-            </button>
-          )
-        })}
-      </div>
-      {visible.length < options.length && (
-        <button type="button" className="facet-more" onClick={() => setExpanded(true)} aria-expanded={false}>
-          {t('showAll')} ({options.length})
+    <section className={`cat-facet ${open ? 'is-open' : ''}`}>
+      <h3 className="cat-facet-title">
+        <button type="button" aria-expanded={open} aria-controls={`${id}-list`} onClick={() => setOpen((current) => !current)}>
+          <span>{title}</span>
+          <ChevronIcon />
         </button>
-      )}
-    </fieldset>
+      </h3>
+      <div id={`${id}-list`} hidden={!open}>
+        <ul className="cat-facet-list">
+          {visible.map((option) => {
+            const isOn = selected.includes(option.value)
+            return (
+              <li key={option.value}>
+                <label className="cat-check">
+                  <input type="checkbox" checked={isOn} onChange={() => onToggle(option.value)} />
+                  <span className="cat-check-label">{option.label}</span>
+                  <span className="cat-check-count">{option.count}</span>
+                </label>
+              </li>
+            )
+          })}
+        </ul>
+        {options.length > VISIBLE_OPTIONS && !selectedHidden && (
+          <button type="button" className="cat-facet-more" onClick={() => setExpanded((current) => !current)} aria-expanded={showAll}>
+            {showAll ? c('less') : c('more')}
+          </button>
+        )}
+      </div>
+    </section>
   )
 }
 
@@ -271,7 +341,7 @@ function FacetGroups({ idPrefix, facetOptions, filters, onToggle }) {
   return (
     <>
       <FacetGroup id={`${idPrefix}-usage`} title={t('usage')} options={facetOptions.usage} selected={filters.usage} onToggle={(value) => onToggle('category', value)} />
-      <FacetGroup id={`${idPrefix}-collection`} title={t('collectionFilter')} options={facetOptions.collections} selected={filters.collections} onToggle={(value) => onToggle('collection', value)} collapseAfter={12} />
+      <FacetGroup id={`${idPrefix}-collection`} title={t('collectionFilter')} options={facetOptions.collections} selected={filters.collections} onToggle={(value) => onToggle('collection', value)} />
       {facetOptions.fibres.length > 1 && (
         <FacetGroup id={`${idPrefix}-fibre`} title={t('composition')} options={facetOptions.fibres} selected={filters.fibres} onToggle={(value) => onToggle('fibre', value)} />
       )}
@@ -279,13 +349,51 @@ function FacetGroups({ idPrefix, facetOptions, filters, onToggle }) {
   )
 }
 
-// Bottom sheet used for Filter and Sort on phones and tablets.
-function BottomSheet({ id, title, closeLabel, onClose, footer, children }) {
+// Numbered pages with « and », first and last always shown.
+function pageList(page, count) {
+  if (count <= 7) return Array.from({ length: count }, (_, index) => index + 1)
+  const pages = new Set([1, 2, count - 1, count, page - 1, page, page + 1])
+  const sorted = [...pages].filter((value) => value >= 1 && value <= count).sort((a, b) => a - b)
+  return sorted.flatMap((value, index) => (index > 0 && value - sorted[index - 1] > 1 ? ['gap', value] : [value]))
+}
+
+function Pagination({ page, count, onGo }) {
+  const { language } = useSite()
+  const { c, cf } = collectionsCopy(language)
+  if (count <= 1) return null
+  return (
+    <nav className="cat-pagination" aria-label={c('pagination')}>
+      <button type="button" className="cat-page-step" onClick={() => onGo(page - 1)} disabled={page === 1} aria-label={c('previousPage')}>
+        <span aria-hidden="true">«</span>
+      </button>
+      {pageList(page, count).map((value, index) => (value === 'gap' ? (
+        <span key={`gap-${index}`} className="cat-page-gap" aria-hidden="true">…</span>
+      ) : (
+        <button
+          key={value}
+          type="button"
+          className={`cat-page ${value === page ? 'is-current' : ''}`}
+          onClick={() => onGo(value)}
+          aria-label={cf('pageN', { n: value })}
+          aria-current={value === page ? 'page' : undefined}
+        >
+          {value}
+        </button>
+      )))}
+      <button type="button" className="cat-page-step" onClick={() => onGo(page + 1)} disabled={page === count} aria-label={c('nextPage')}>
+        <span aria-hidden="true">»</span>
+      </button>
+    </nav>
+  )
+}
+
+// Full-screen panel used for Filter on phones and tablets.
+function BottomSheet({ id, title, closeLabel, onClose, footer, className = '', children }) {
   const closeRef = useRef(null)
   useModalBehavior(onClose, closeRef)
   // Rendered at the end of <body> so it covers the bottom nav and its footer stays visible.
   return createPortal(
-    <div className="sheet-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
+    <div className={`sheet-backdrop ${className}`} role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
       <section className="sheet" role="dialog" aria-modal="true" aria-labelledby={`${id}-title`}>
         <div className="sheet-header">
           <h2 id={`${id}-title`}>{title}</h2>
@@ -309,29 +417,40 @@ const SORT_OPTIONS = [
 ]
 
 const restoreScrollKey = 'sa-studio-collections-scroll'
+const perRowKey = 'sa-studio-collections-per-row'
 
 export default function Collections() {
   const { t, tf, language, fabrics, isLoadingFabrics, fabricsError, reloadFabrics } = useSite()
+  const { c, cf } = collectionsCopy(language)
   const [searchParams, setSearchParams] = useSearchParams()
   const location = useLocation()
   const [compareIds, setCompareIds] = useState(() => {
     try { return JSON.parse(localStorage.getItem('sa-studio-compare') || '[]').slice(0, 4) } catch { return [] }
   })
   const [showComparison, setShowComparison] = useState(false)
-  const [openSheet, setOpenSheet] = useState(null)
+  const [filterOpen, setFilterOpen] = useState(false)
+  const [perRow, setPerRow] = useState(() => {
+    try { return localStorage.getItem(perRowKey) === '2' ? 2 : 4 } catch { return 4 }
+  })
   const restoredFilters = useRef(false)
+  const resultsRef = useRef(null)
 
-  // The filter sheet is for phones and tablets; close it if the window grows to the desktop rail.
+  // The filter panel is for phones and tablets; close it if the window grows to the desktop rail.
   useEffect(() => {
     if (!window.matchMedia) return undefined
     const desktop = window.matchMedia('(min-width: 1024px)')
-    const onChange = () => { if (desktop.matches) setOpenSheet(null) }
+    const onChange = () => { if (desktop.matches) setFilterOpen(false) }
     desktop.addEventListener('change', onChange)
     return () => desktop.removeEventListener('change', onChange)
   }, [])
 
+  useEffect(() => {
+    try { localStorage.setItem(perRowKey, String(perRow)) } catch { /* optional preference */ }
+  }, [perRow])
+
   const pageParam = parseInt(searchParams.get('page') || '1', 10)
   const page = isNaN(pageParam) || pageParam < 1 ? 1 : pageParam
+  const view = searchParams.get('view') === 'collections' ? 'collections' : 'designs'
 
   const filters = useMemo(() => ({
     usage: readListParam(searchParams, 'category'),
@@ -352,7 +471,7 @@ export default function Collections() {
   useEffect(() => {
     if (restoredFilters.current) return
     restoredFilters.current = true
-    const hasUrlState = [...FACET_PARAMS, 'q', 'sort', 'page'].some((key) => searchParams.has(key))
+    const hasUrlState = [...FACET_PARAMS, 'q', 'sort', 'page', 'view'].some((key) => searchParams.has(key))
     if (hasUrlState) return
     try {
       const saved = JSON.parse(localStorage.getItem('sa-studio-collection-filters') || 'null')
@@ -363,6 +482,7 @@ export default function Collections() {
       if (saved.fibre) params.set('fibre', saved.fibre)
       if (saved.q) params.set('q', saved.q)
       if (saved.sort && saved.sort !== 'featured') params.set('sort', saved.sort)
+      if (saved.view === 'collections') params.set('view', 'collections')
       if ([...params.keys()].length) setSearchParams(params, { replace: true })
     } catch { /* optional preference */ }
   }, [searchParams, setSearchParams])
@@ -375,9 +495,10 @@ export default function Collections() {
         fibre: filters.fibres.join(','),
         q: searchQuery,
         sort: sortMode,
+        view,
       }))
     } catch { /* optional preference */ }
-  }, [filters, searchQuery, sortMode])
+  }, [filters, searchQuery, sortMode, view])
 
   useEffect(() => {
     sessionStorage.setItem('sa-studio-collections-url', `/collections${location.search}`)
@@ -407,6 +528,24 @@ export default function Collections() {
       else params.set('sort', value)
       params.delete('page')
     })
+  }
+
+  const setView = (next) => {
+    updateParams((params) => {
+      if (next === 'collections') params.set('view', 'collections')
+      else params.delete('view')
+      params.delete('page')
+    })
+  }
+
+  // A collection card opens its designs: the same list, filtered to it.
+  const openCollection = (key) => {
+    updateParams((params) => {
+      params.set('collection', key)
+      params.delete('view')
+      params.delete('page')
+    })
+    resultsRef.current?.scrollIntoView({ block: 'start' })
   }
 
   const setSearchQueryParam = (nextQuery) => {
@@ -462,6 +601,22 @@ export default function Collections() {
     return Number(b.featured) - Number(a.featured)
   }), [filtered, searchQuery, sortMode])
 
+  // "All collections": one card per collection among the matching designs,
+  // in the order its first design appears. The cover is its first design with a photo.
+  const collectionCards = useMemo(() => {
+    const labels = new Map(facets.collections.map(([key, , label]) => [key, label]))
+    const groups = new Map()
+    for (const fabric of sorted) {
+      if (!fabric.collection) continue
+      const key = collectionKey(fabric.collection)
+      const group = groups.get(key) || { key, label: labels.get(key) || fabric.collection, count: 0, cover: null }
+      group.count += 1
+      if (!group.cover && fabric.image) group.cover = fabric
+      groups.set(key, group)
+    }
+    return [...groups.values()]
+  }, [sorted, facets.collections])
+
   // Chips for every active filter, in the order they were chosen.
   const activeChips = [
     ...filters.usage.map((value) => ({ key: 'category', value, label: categoryLabel(value) })),
@@ -477,22 +632,11 @@ export default function Collections() {
       : current.length < 4 ? [...current, id] : current)
   }
 
-  // "Show more" keeps everything up to page N on screen; ?page=N in the
-  // address keeps the count when the visitor comes back.
-  const pageCount = Math.max(1, Math.ceil(sorted.length / PAGE_SIZE))
-  const shownCount = Math.min(sorted.length, page * PAGE_SIZE)
-  const shown = sorted.slice(0, shownCount)
-  const firstBatch = shown.slice(0, PAGE_SIZE)
-  const restBatch = shown.slice(PAGE_SIZE)
+  // Numbered pages, as on Arte; ?page=N keeps the page when the visitor comes back.
+  const items = view === 'collections' ? collectionCards : sorted
+  const pageCount = Math.max(1, Math.ceil(items.length / PAGE_SIZE))
+  const pageItems = items.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
   const compareFabrics = compareIds.map((id) => fabrics.find((fabric) => fabric.id === id)).filter(Boolean)
-  const newArrivals = [...fabrics].sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0)).slice(0, 4)
-  const showNewArrivals = newArrivals.length > 0 && !hasFilters && sorted.length > 0
-  const recentlyViewed = (() => {
-    try {
-      const ids = JSON.parse(localStorage.getItem('sa-studio-recently-viewed') || '[]')
-      return ids.map((id) => fabrics.find((fabric) => fabric.id === id)).filter(Boolean).slice(0, 4)
-    } catch { return [] }
-  })()
 
   useEffect(() => {
     if (!isLoadingFabrics && fabrics.length > 0 && page > pageCount) {
@@ -503,8 +647,13 @@ export default function Collections() {
     }
   }, [fabrics.length, isLoadingFabrics, page, pageCount, updateParams])
 
-  const showMore = () => {
-    updateParams((params) => params.set('page', String(page + 1)))
+  const goToPage = (next) => {
+    const target = Math.min(Math.max(1, next), pageCount)
+    updateParams((params) => {
+      if (target === 1) params.delete('page')
+      else params.set('page', String(target))
+    })
+    resultsRef.current?.scrollIntoView({ block: 'start' })
   }
 
   // Coming back from a fabric page puts the visitor where they left off.
@@ -525,237 +674,220 @@ export default function Collections() {
     try { sessionStorage.setItem(restoreScrollKey, JSON.stringify({ search: location.search, y: window.scrollY })) } catch { /* optional */ }
   }
 
-  const resultLabel = formatCount(sorted.length, {
+  const resultLabel = formatCount(items.length, {
     zero: t('resultsZero'), one: t('resultsOne'), two: t('resultsTwo'), few: t('resultsFew'), many: t('resultsMany'), other: t('resultsOther'),
   }, language)
-  const showResultsLabel = sorted.length === 1 ? t('showResultsOne') : tf('showResultsOther', { n: sorted.length })
   const emptyFilterNames = [...activeChips.map((chip) => chip.label), ...(searchQuery ? [`“${searchQuery}”`] : [])].join(' + ')
   const lastChip = activeChips[activeChips.length - 1]
   const sortOptions = SORT_OPTIONS.filter((option) => !option.needsQuery || searchQuery)
-  const sortSelect = (
-    <select value={sortMode} onChange={(event) => setSort(event.target.value)} aria-label={t('sortBy')}>
-      {sortOptions.map((option) => <option key={option.value} value={option.value}>{t(option.key)}</option>)}
-    </select>
+  const numberLocale = language === 'ar' ? 'ar-SY-u-nu-latn' : 'en-US'
+
+  const searchField = (variant) => (
+    <label className={`cat-search cat-search-${variant}`}>
+      <span className="sr-only">{t('searchCollections')}</span>
+      <input
+        type="search"
+        value={searchQuery}
+        onChange={(event) => setSearchQueryParam(event.target.value)}
+        placeholder={c('searchPlaceholder')}
+        aria-label={t('searchCollections')}
+        list="fabric-search-suggestions"
+        enterKeyHint="search"
+      />
+      {searchQuery ? (
+        <button type="button" className="cat-search-clear" onClick={() => setSearchQueryParam('')} aria-label={t('clearSearch')}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+        </button>
+      ) : (
+        <SearchIcon />
+      )}
+    </label>
   )
 
-  const renderGrid = (items, label) => (
-    <div className="collections-products" aria-label={label}>
-      {items.map((fabric) => (
-        <div key={fabric.id} className="collections-product-cell" onClickCapture={rememberScroll}>
-          <FabricCard fabric={fabric} compareIds={compareIds} onToggleCompare={toggleCompare} />
-        </div>
-      ))}
+  const viewSwitch = (
+    <div className="cat-views" role="group" aria-label={c('viewSwitch')}>
+      <button type="button" className={view === 'collections' ? 'is-current' : ''} aria-pressed={view === 'collections'} onClick={() => setView('collections')}>{c('allCollections')}</button>
+      <span className="cat-views-divider" aria-hidden="true">|</span>
+      <button type="button" className={view === 'designs' ? 'is-current' : ''} aria-pressed={view === 'designs'} onClick={() => setView('designs')}>{c('allDesigns')}</button>
     </div>
   )
 
   return (
-    <div className="collections-page">
+    <div className="cat-page">
       <SEO route="/collections" />
-      <div className="collections-page-background" aria-hidden="true" />
-      <div className="collections-content-card">
-        <section className="collections-intro">
-          <p className="eyebrow">SA Studio / {t('collections')}</p>
-          <h1>{t('theCollections')}</h1>
-          <p className="collections-intro-description">{t('collectionIntroShort')}</p>
-        </section>
+      <header className="cat-intro">
+        <h1>{t('theCollections')}</h1>
+        <p>{t('collectionIntroShort')}</p>
+      </header>
 
-        <div className="collections-toolbar">
-          <label className="collections-search">
-            <span className="sr-only">{t('searchCollections')}</span>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
-              <circle cx="11" cy="11" r="7" />
-              <path d="m20 20-3.5-3.5" />
-            </svg>
-            <input
-              type="search"
-              value={searchQuery}
-              onChange={(event) => setSearchQueryParam(event.target.value)}
-              placeholder={t('searchCollections')}
-              aria-label={t('searchCollections')}
-              list="fabric-search-suggestions"
-              enterKeyHint="search"
-            />
-            <datalist id="fabric-search-suggestions">{suggestions.map((suggestion) => <option value={suggestion} key={suggestion} />)}</datalist>
-            {searchQuery && (
-              <button type="button" className="collections-search-clear" onClick={() => setSearchQueryParam('')} aria-label={t('clearSearch')}>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
-                  <path d="M6 6l12 12M18 6 6 18" />
-                </svg>
-              </button>
-            )}
-          </label>
-          <label className="collections-sort-field">
-            <span>{t('sortBy')}</span>
-            {sortSelect}
-          </label>
-        </div>
+      <datalist id="fabric-search-suggestions">{suggestions.map((suggestion) => <option value={suggestion} key={suggestion} />)}</datalist>
 
-        {/* Phones and tablets: one sticky Filter + Sort row under the header. */}
-        <div className="collections-filter-bar">
-          <button type="button" className="collections-filter-trigger" onClick={() => setOpenSheet('filter')} aria-haspopup="dialog">
-            <FilterIcon />
-            <span>{t('filterButton')}{facetCount > 0 ? ` (${facetCount})` : ''}</span>
-          </button>
-          <button type="button" className="collections-filter-trigger" onClick={() => setOpenSheet('sort')} aria-haspopup="dialog">
-            <SortIcon />
-            <span>{t('sort')}</span>
-          </button>
-        </div>
+      {/* Phones and tablets: boxed search, count, then the two views as tabs. */}
+      <div className="cat-mobile-top">
+        {searchField('boxed')}
+        {!isLoadingFabrics && !fabricsError && <p className="cat-mobile-count">{resultLabel}</p>}
+        {viewSwitch}
+      </div>
 
-        <div className="collections-body">
-          <aside className="collections-rail" aria-label={t('filtersTitle')}>
-            <div className="collections-rail-header">
-              <h2>{t('filtersTitle')}</h2>
-              {hasFilters && <button type="button" onClick={clearFilters}>{t('resetFilters')}</button>}
-            </div>
+      <div className="cat-body">
+        <aside className="cat-rail" aria-label={t('filtersTitle')}>
+          {searchField('line')}
+          <div className="cat-rail-head">
+            <h2>{c('filter')}</h2>
+            {hasFilters && <button type="button" onClick={clearFilters}>{t('resetFilters')}</button>}
+          </div>
+          <div className="cat-rail-scroll">
             <FacetGroups idPrefix="rail" facetOptions={facetOptions} filters={filters} onToggle={toggleFacet} />
-          </aside>
+          </div>
+        </aside>
 
-          <div className="collections-main">
+        <div className="cat-main" ref={resultsRef}>
+          <div className="cat-toolbar">
+            {viewSwitch}
             {!isLoadingFabrics && !fabricsError && (
-              <div className="collections-results-meta">
+              <div className="cat-toolbar-end">
                 <p role="status">{resultLabel}</p>
-                {activeChips.length > 0 || searchQuery ? (
-                  <div className="collections-active-filters">
-                    {activeChips.map((chip) => (
-                      <button key={`${chip.key}-${chip.value}`} type="button" className="active-filter-chip" onClick={() => toggleFacet(chip.key, chip.value)} aria-label={tf('removeFilterNamed', { name: chip.label })}>
-                        {chip.label} <span aria-hidden="true">×</span>
-                      </button>
-                    ))}
-                    {searchQuery && (
-                      <button type="button" className="active-filter-chip" onClick={() => setSearchQueryParam('')} aria-label={t('clearSearch')}>
-                        “{searchQuery}” <span aria-hidden="true">×</span>
-                      </button>
-                    )}
-                    <button type="button" className="active-filter-clear" onClick={clearFilters}>{t('clearAll')}</button>
-                  </div>
-                ) : null}
-              </div>
-            )}
-
-            {isLoadingFabrics ? (
-              <div className="collections-products" aria-busy="true">
-                {Array.from({ length: 12 }, (_, i) => (
-                  <div key={i} className="collections-product-card" aria-hidden="true">
-                    <div className="collections-product-image skeleton" />
-                    <div className="collections-product-copy">
-                      <div className="skeleton skeleton-line h-4 w-2/3" />
-                      <div className="skeleton skeleton-line w-1/2" />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            ) : fabricsError ? (
-              <div className="collections-empty" role="alert">
-                <h2>{t('loadErrorTitle')}</h2>
-                <p>{t('loadErrorBody')}</p>
-                <div className="collections-empty-actions">
-                  <button type="button" className="is-primary" onClick={reloadFabrics}>{t('tryAgain')}</button>
-                  <a href={whatsappLink(genericQuoteMessage(language))} target="_blank" rel="noreferrer">{t('chatWhatsApp')}</a>
+                <label className="cat-sort">
+                  <span className="sr-only">{t('sortBy')}</span>
+                  <select value={sortMode} onChange={(event) => setSort(event.target.value)}>
+                    {sortOptions.map((option) => <option key={option.value} value={option.value}>{t(option.key)}</option>)}
+                  </select>
+                </label>
+                <div className="cat-per-row" role="group" aria-label={c('perRow')}>
+                  {[2, 4].map((count) => (
+                    <button key={count} type="button" className={perRow === count ? 'is-current' : ''} aria-pressed={perRow === count} onClick={() => setPerRow(count)} aria-label={cf('perRowOption', { n: count })}>
+                      <span aria-hidden="true">{count}</span>
+                      <GridIcon count={count} />
+                    </button>
+                  ))}
                 </div>
               </div>
-            ) : sorted.length === 0 ? (
-              <div className="collections-empty">
-                <p>{hasFilters ? tf('noMatch', { filters: emptyFilterNames }) : t('noCollections')}</p>
-                {hasFilters && (
-                  <div className="collections-empty-actions">
-                    {lastChip && activeChips.length + (searchQuery ? 1 : 0) > 1 && (
-                      <button type="button" onClick={() => toggleFacet(lastChip.key, lastChip.value)}>{tf('removeNamed', { name: lastChip.label })}</button>
-                    )}
-                    <button type="button" className="is-primary" onClick={clearFilters}>{t('clearAll')}</button>
-                  </div>
-                )}
-              </div>
-            ) : (
-              <>
-                {renderGrid(firstBatch, t('fabricCollections'))}
-
-                {/* New Arrivals sits after the first results so the catalogue comes first. */}
-                {showNewArrivals && page === 1 && (
-                  <section className="collections-featured-strip" aria-labelledby="new-arrivals-title">
-                    <div className="collections-section-heading"><div><p className="eyebrow">{t('justIn')}</p><h2 id="new-arrivals-title">{t('newArrivals')}</h2></div><span>{t('newArrivalsNote')}</span></div>
-                    <div className="collections-strip-grid">{newArrivals.map((fabric) => <FabricCard key={`new-${fabric.id}`} fabric={fabric} compareIds={compareIds} onToggleCompare={toggleCompare} />)}</div>
-                  </section>
-                )}
-
-                {restBatch.length > 0 && renderGrid(restBatch, t('fabricCollections'))}
-
-                {shownCount < sorted.length && (
-                  <div className="collections-show-more">
-                    <p>{tf('showingCount', { shown: shownCount, total: sorted.length })}</p>
-                    <button type="button" onClick={showMore}>{tf('showMore', { shown: shownCount, total: sorted.length })}</button>
-                  </div>
-                )}
-              </>
             )}
           </div>
-        </div>
 
-        {recentlyViewed.length > 0 && !searchQuery && (
-          <section className="collections-recent-strip" aria-labelledby="recently-viewed-title">
-            <div className="collections-section-heading"><div><p className="eyebrow">{t('yourTrail')}</p><h2 id="recently-viewed-title">{t('recentlyViewed')}</h2></div></div>
-            <div className="collections-strip-grid">{recentlyViewed.map((fabric) => <FabricCard key={`recent-${fabric.id}`} fabric={fabric} compareIds={compareIds} onToggleCompare={toggleCompare} />)}</div>
-          </section>
-        )}
-
-        {compareFabrics.length > 0 && (
-          <aside className="compare-bar" aria-live="polite">
-            <span>{compareFabrics.length} / 4 {t('compareSelected')}</span>
-            <div className="compare-bar-actions">
-              <button type="button" onClick={() => setCompareIds([])}>{t('compareClear')}</button>
-              <button type="button" className="compare-bar-primary" disabled={compareFabrics.length < 2} onClick={() => setShowComparison(true)}>{t('compareAction')}</button>
-            </div>
-          </aside>
-        )}
-
-        {showComparison && <ComparisonDialog fabrics={compareFabrics} onClose={() => setShowComparison(false)} onRemove={toggleCompare} />}
-
-        {openSheet === 'filter' && (
-          <BottomSheet
-            id="filter-sheet"
-            title={t('filtersTitle')}
-            closeLabel={t('closeFilters')}
-            onClose={() => setOpenSheet(null)}
-            footer={(
-              <>
-                <button type="button" className="sheet-secondary" onClick={clearFilters} disabled={!hasFilters}>{t('clear')}</button>
-                <button type="button" className="sheet-primary" onClick={() => setOpenSheet(null)}>{showResultsLabel}</button>
-              </>
-            )}
-          >
-            <FacetGroups idPrefix="sheet" facetOptions={facetOptions} filters={filters} onToggle={toggleFacet} />
-          </BottomSheet>
-        )}
-
-        {openSheet === 'sort' && (
-          <BottomSheet id="sort-sheet" title={t('sortBy')} closeLabel={t('closeSort')} onClose={() => setOpenSheet(null)}>
-            <div className="sort-options" role="group" aria-labelledby="sort-sheet-title">
-              {sortOptions.map((option) => (
-                <button
-                  key={option.value}
-                  type="button"
-                  className={`sort-option ${sortMode === option.value ? 'is-selected' : ''}`}
-                  aria-pressed={sortMode === option.value}
-                  onClick={() => { setSort(option.value); setOpenSheet(null) }}
-                >
-                  <span>{t(option.key)}</span>
-                  {sortMode === option.value && (
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10" /></svg>
-                  )}
+          {hasFilters && (
+            <div className="cat-active">
+              {activeChips.map((chip) => (
+                <button key={`${chip.key}-${chip.value}`} type="button" className="cat-active-chip" onClick={() => toggleFacet(chip.key, chip.value)} aria-label={tf('removeFilterNamed', { name: chip.label })}>
+                  {chip.label} <span aria-hidden="true">×</span>
                 </button>
               ))}
+              {searchQuery && (
+                <button type="button" className="cat-active-chip" onClick={() => setSearchQueryParam('')} aria-label={t('clearSearch')}>
+                  “{searchQuery}” <span aria-hidden="true">×</span>
+                </button>
+              )}
+              <button type="button" className="cat-active-clear" onClick={clearFilters}>{t('clearAll')}</button>
             </div>
-          </BottomSheet>
-        )}
+          )}
 
-        <section className="collections-closing-banner">
-          <p className="eyebrow eyebrow-on-accent">{t('studioEdit')}</p>
-          <h2>{t('materialsRoom')}</h2>
-          <Link to="/contact" className="collections-closing-cta">
-            {t('contactUs')}
-          </Link>
-        </section>
+          {isLoadingFabrics ? (
+            <div className={`cat-grid is-${perRow}`} aria-busy="true">
+              {Array.from({ length: 8 }, (_, i) => (
+                <div key={i} className="cat-card" aria-hidden="true">
+                  <div className="cat-card-media skeleton" />
+                  <div className="cat-card-copy">
+                    <div className="skeleton skeleton-line h-4 w-2/3" />
+                    <div className="skeleton skeleton-line w-1/2" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : fabricsError ? (
+            <div className="cat-empty" role="alert">
+              <h2>{t('loadErrorTitle')}</h2>
+              <p>{t('loadErrorBody')}</p>
+              <div className="cat-empty-actions">
+                <button type="button" className="is-primary" onClick={reloadFabrics}>{t('tryAgain')}</button>
+                <a href={whatsappLink(genericQuoteMessage(language))} target="_blank" rel="noreferrer">{t('chatWhatsApp')}</a>
+              </div>
+            </div>
+          ) : items.length === 0 ? (
+            <div className="cat-empty">
+              <p>{hasFilters ? tf('noMatch', { filters: emptyFilterNames }) : view === 'collections' ? c('noCollectionsMatch') : t('noCollections')}</p>
+              {hasFilters && (
+                <div className="cat-empty-actions">
+                  {lastChip && activeChips.length + (searchQuery ? 1 : 0) > 1 && (
+                    <button type="button" onClick={() => toggleFacet(lastChip.key, lastChip.value)}>{tf('removeNamed', { name: lastChip.label })}</button>
+                  )}
+                  <button type="button" className="is-primary" onClick={clearFilters}>{t('clearAll')}</button>
+                </div>
+              )}
+            </div>
+          ) : (
+            <>
+              <div className={`cat-grid is-${perRow}`} aria-label={view === 'collections' ? c('allCollections') : t('fabricCollections')}>
+                {view === 'collections'
+                  ? pageItems.map((collection, index) => (
+                    <CollectionCard key={collection.key} collection={collection} onOpen={openCollection} eager={index < 4} />
+                  ))
+                  : pageItems.map((fabric, index) => (
+                    <div key={fabric.id} className="cat-cell" onClickCapture={rememberScroll}>
+                      <FabricCard fabric={fabric} compareIds={compareIds} onToggleCompare={toggleCompare} eager={index < 4} />
+                    </div>
+                  ))}
+              </div>
+              <Pagination page={Math.min(page, pageCount)} count={pageCount} onGo={goToPage} />
+            </>
+          )}
+        </div>
       </div>
+
+      {/* Phones and tablets: one floating Filter button, as on Arte. */}
+      <button
+        type="button"
+        className={`cat-filter-fab ${compareFabrics.length > 0 ? 'is-raised' : ''}`}
+        onClick={() => setFilterOpen(true)}
+        aria-haspopup="dialog"
+      >
+        <FilterIcon />
+        <span>{c('filter')}{facetCount > 0 ? ` (${facetCount.toLocaleString(numberLocale)})` : ''}</span>
+      </button>
+
+      {compareFabrics.length > 0 && (
+        <aside className="compare-bar" aria-live="polite">
+          <span>{compareFabrics.length} / 4 {t('compareSelected')}</span>
+          <div className="compare-bar-actions">
+            <button type="button" onClick={() => setCompareIds([])}>{t('compareClear')}</button>
+            <button type="button" className="compare-bar-primary" disabled={compareFabrics.length < 2} onClick={() => setShowComparison(true)}>{t('compareAction')}</button>
+          </div>
+        </aside>
+      )}
+
+      {showComparison && <ComparisonDialog fabrics={compareFabrics} onClose={() => setShowComparison(false)} onRemove={toggleCompare} />}
+
+      {filterOpen && (
+        <BottomSheet
+          id="filter-sheet"
+          className="is-full"
+          title={c('filter')}
+          closeLabel={t('closeFilters')}
+          onClose={() => setFilterOpen(false)}
+          footer={(
+            <>
+              {hasFilters && <button type="button" className="sheet-secondary" onClick={clearFilters}>{t('clear')}</button>}
+              <button type="button" className="sheet-primary" onClick={() => setFilterOpen(false)}>
+                {cf('viewResults', { n: items.length.toLocaleString(numberLocale) })}
+              </button>
+            </>
+          )}
+        >
+          <section className="cat-facet is-open">
+            <h3 className="cat-facet-title"><span>{t('sortBy')}</span></h3>
+            <ul className="cat-facet-list" role="radiogroup" aria-label={t('sortBy')}>
+              {sortOptions.map((option) => (
+                <li key={option.value}>
+                  <label className="cat-check is-radio">
+                    <input type="radio" name="sheet-sort" checked={sortMode === option.value} onChange={() => setSort(option.value)} />
+                    <span className="cat-check-label">{t(option.key)}</span>
+                  </label>
+                </li>
+              ))}
+            </ul>
+          </section>
+          <FacetGroups idPrefix="sheet" facetOptions={facetOptions} filters={filters} onToggle={toggleFacet} />
+        </BottomSheet>
+      )}
     </div>
   )
 }
