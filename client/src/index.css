@@ -471,10 +471,6 @@
     .site-nav > div { padding-inline: 16px; }
   }
 
-  @media (max-width: 420px) {
-    .site-footer { padding-inline: 16px; }
-  }
-
   .bg-cream { background-color: var(--bg-elevated) !important; }
   .bg-cream-dark { background-color: var(--surface-muted) !important; }
   .bg-page { background-color: var(--bg) !important; }
