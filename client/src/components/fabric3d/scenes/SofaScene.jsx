@@ -1,5 +1,6 @@
 // Upholstery: the sofa, with one 45 × 45 cm pillow in the same fabric resting
-// on the left seat corner against the back cushion.
+// on the left seat corner (the sitter's left, +x, where the back is tallest)
+// and leaning on the back cushion.
 import { useEffect, useMemo } from 'react'
 import { uvRepeat } from '../../../lib/swatch'
 import { makeFixedMaterial } from '../fabricMaterials'
@@ -10,9 +11,10 @@ import { ContactShadow } from '../SceneStage'
 import { cloneModel, disposeAll, useReportReady } from '../sceneUtils'
 import { useFabricSurface } from '../useFabricTexture'
 
-// Seat top is about 0.46 m and the back cushion's front about z = -0.42.
-const PILLOW_POSITION = [-0.6, 0.65, -0.3]
-const PILLOW_ROTATION = [-0.26, 0.22, 0.05]
+// Measured on the model: seat top about 0.46 m, back cushion front about
+// z = -0.42, back top 0.76 m at x = 0.6.
+const PILLOW_POSITION = [0.58, 0.66, -0.29]
+const PILLOW_ROTATION = [-0.31, -0.28, -0.04]
 
 export default function SofaScene({ scene, swatchUrl, repeatCm, tier, onReady, textureCallbacks }) {
   const gltf = useModel(MODELS.sofa.url)
