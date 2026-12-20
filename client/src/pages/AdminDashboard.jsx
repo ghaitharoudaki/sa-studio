@@ -1,17 +1,20 @@
 import { useCallback, useEffect, useState } from 'react'
-import { fetchFabrics, deleteFabric, updateFabric, bulkUpdateFeatured, bulkDeleteFabrics } from '../data/fabrics'
+import { fetchFabrics, deleteFabric, updateFabric, bulkUpdateFeatured, bulkDeleteFabrics, setFabricsPublished } from '../data/fabrics'
 import FabricForm from '../components/FabricForm'
+import BrandImporter from '../components/BrandImporter'
 import { useSite } from '../context/SiteContext'
-import { getCategoryTranslationKey, getSpecTranslationKey } from '../lib/i18nHelpers'
+import { fill, getCategoryTranslationKey } from '../lib/i18nHelpers'
 
 export default function AdminDashboard() {
   const { t } = useSite()
   const [fabrics, setFabrics] = useState([])
   const [loading, setLoading] = useState(true)
-  const [view, setView] = useState('list') // 'list' or 'form'
+  const [view, setView] = useState('list') // 'list', 'featured', 'import' or 'form'
+  const [showDrafts, setShowDrafts] = useState(false)
   const [selectedFabric, setSelectedFabric] = useState(null)
   const [searchTerm, setSearchTerm] = useState('')
   const [deleteConfirm, setDeleteConfirm] = useState(null)
+  const [bulkDeleteConfirm, setBulkDeleteConfirm] = useState(false)
   const [selectedIds, setSelectedIds] = useState([])
   const [toast, setToast] = useState(null)
   const [featuredOrder, setFeaturedOrder] = useState(() => {
@@ -21,14 +24,14 @@ export default function AdminDashboard() {
 
   const loadFabrics = useCallback(async () => {
     setLoading(true)
-    const items = await fetchFabrics()
+    const items = await fetchFabrics({ includeDrafts: true })
     setFabrics(items)
     setLoading(false)
   }, [])
 
   useEffect(() => {
     let ignore = false
-    fetchFabrics().then((items) => {
+    fetchFabrics({ includeDrafts: true }).then((items) => {
       if (!ignore) {
         setFabrics(items)
         setLoading(false)
@@ -100,6 +103,29 @@ export default function AdminDashboard() {
     setToast({ type: 'success', message: t('bulkDeleteSuccess') })
   }
 
+  const handlePublish = async (ids, published) => {
+    if (!ids.length) return
+    const { data, error } = await setFabricsPublished(ids, published)
+    if (error) {
+      console.error('Publish error:', error)
+      setToast({ type: 'error', message: error.message || t('actionFailed') })
+      return
+    }
+    const updatedById = new Map(data.map((item) => [item.id, item]))
+    setFabrics((current) => current.map((item) => updatedById.get(item.id) || item))
+    setSelectedIds([])
+    setToast({ type: 'success', message: published ? t('publishSuccess') : t('unpublishSuccess') })
+  }
+
+  const handleImported = async ({ showDrafts: openDrafts } = {}) => {
+    await loadFabrics()
+    if (openDrafts) {
+      setShowDrafts(true)
+      setSearchTerm('')
+      setView('list')
+    }
+  }
+
   const toggleSelected = (id) => {
     setSelectedIds((current) => current.includes(id)
       ? current.filter((selectedId) => selectedId !== id)
@@ -121,11 +147,15 @@ export default function AdminDashboard() {
     setSelectedFabric(null)
   }
 
-  const filteredFabrics = fabrics.filter(
-    (fabric) =>
-      fabric.name.toLowerCase().includes(searchTerm.toLowerCase())
-      || fabric.collection.toLowerCase().includes(searchTerm.toLowerCase())
-      || (fabric.categories || []).some((c) => c.toLowerCase().includes(searchTerm.toLowerCase())),
+  const draftCount = fabrics.filter((fabric) => fabric.published === false).length
+  const featuredCount = fabrics.filter((fabric) => fabric.featured).length
+  const query = searchTerm.trim().toLowerCase()
+  const filteredFabrics = fabrics.filter((fabric) => !showDrafts || fabric.published === false).filter(
+    (fabric) => !query
+      || fabric.name.toLowerCase().includes(query)
+      || fabric.collection.toLowerCase().includes(query)
+      || (fabric.reference || '').toLowerCase().includes(query)
+      || (fabric.categories || []).some((c) => c.toLowerCase().includes(query)),
   )
   const featuredFabrics = filteredFabrics.filter((fabric) => fabric.featured)
   const orderedFeaturedFabrics = [...featuredFabrics].sort((a, b) => {
@@ -138,6 +168,11 @@ export default function AdminDashboard() {
   useEffect(() => {
     try { localStorage.setItem('sa-studio-featured-order', JSON.stringify(featuredOrder)) } catch { /* optional preference */ }
   }, [featuredOrder])
+
+  // Each view opens at the top of the page.
+  useEffect(() => {
+    window.scrollTo({ top: 0 })
+  }, [view, selectedFabric])
 
   const moveFeatured = (targetId) => {
     if (!draggedId || draggedId === targetId) return
@@ -159,183 +194,203 @@ export default function AdminDashboard() {
     return () => window.clearTimeout(timeout)
   }, [toast])
 
-  return (
-    <div className="px-8 lg:px-16 py-16 max-w-7xl mx-auto">
-      <div className="mb-10">
-        <p className="eyebrow mb-4">{t('dashboard')}</p>
-        <h1 className="font-serif text-5xl font-light text-charcoal">{t('fabricManagement')}</h1>
-      </div>
+  const categoryLabel = (category) => (getCategoryTranslationKey(category) ? t(getCategoryTranslationKey(category)) : category)
+  const tabClass = (active) => `min-h-[44px] px-4 sm:px-5 py-3 text-xs tracking-[0.12em] uppercase transition-colors border-b-2 ${
+    active ? 'text-forest border-forest' : 'text-charcoal-light border-transparent hover:text-charcoal'
+  }`
+  const smallButton = 'min-h-[36px] px-3 py-1.5 text-[11px] tracking-[0.1em] uppercase transition-colors'
+  const visibleRows = view === 'featured' ? orderedFeaturedFabrics : filteredFabrics
 
-      <div className="flex flex-wrap gap-2 sm:gap-4 mb-10 border-b border-cream-dark">
-        <button
-          onClick={() => setView('list')}
-          className={`px-6 py-3 text-sm tracking-[0.1em] uppercase transition-colors ${
-            view === 'list' ? 'text-forest border-b-2 border-forest' : 'text-charcoal-light hover:text-charcoal'
-          }`}
-        >
-          {t('fabricsList')} ({fabrics.length})
-        </button>
-        <button
-          onClick={() => setView('featured')}
-          className={`px-6 py-3 text-sm tracking-[0.1em] uppercase transition-colors ${
-            view === 'featured' ? 'text-forest border-b-2 border-forest' : 'text-charcoal-light hover:text-charcoal'
-          }`}
-        >
-          {t('featuredFabrics')} ({fabrics.filter((fabric) => fabric.featured).length})
-        </button>
-        <button
-          onClick={() => handleAddClick()}
-          className={`px-6 py-3 text-sm tracking-[0.1em] uppercase transition-colors ${
-            view === 'form' && !selectedFabric ? 'text-forest border-b-2 border-forest' : 'text-charcoal-light hover:text-charcoal'
-          }`}
-        >
-          {t('addNewFabric')}
-        </button>
-        {view === 'form' && selectedFabric && (
-          <span className="px-6 py-3 text-sm tracking-[0.1em] uppercase text-forest border-b-2 border-forest">
-            {t('edit')}: {selectedFabric.name}
-          </span>
+  const renderRow = (fabric, index) => {
+    const isDraft = fabric.published === false
+    const meta = [fabric.reference, fabric.collection, (fabric.categories || []).map(categoryLabel).join(', ')].filter(Boolean)
+    return (
+      <li
+        key={fabric.id}
+        draggable={view === 'featured'}
+        onDragStart={() => setDraggedId(fabric.id)}
+        onDragOver={(event) => { if (view === 'featured') event.preventDefault() }}
+        onDrop={() => view === 'featured' && moveFeatured(fabric.id)}
+        className={`bg-cream ${selectedIds.includes(fabric.id) ? 'outline outline-1 outline-forest' : ''}`}
+      >
+        <div className="flex items-center gap-3 sm:gap-4 p-3 sm:p-4">
+          {view === 'list' ? (
+            <input
+              type="checkbox"
+              className="h-4 w-4 shrink-0 accent-forest"
+              checked={selectedIds.includes(fabric.id)}
+              onChange={() => toggleSelected(fabric.id)}
+              aria-label={fill(t('selectFabric'), { name: fabric.name })}
+            />
+          ) : (
+            <span className="w-6 shrink-0 cursor-grab text-center text-sm text-charcoal-light" aria-hidden="true">{index + 1}</span>
+          )}
+          <button type="button" onClick={() => handleEditClick(fabric)} className="h-16 w-16 shrink-0 overflow-hidden border border-cream-dark bg-white" aria-label={`${t('edit')} ${fabric.name}`}>
+            {fabric.image && <img src={fabric.image} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />}
+          </button>
+          <div className="min-w-0 flex-1">
+            <button type="button" onClick={() => handleEditClick(fabric)} className="block max-w-full truncate text-start font-serif text-lg leading-tight text-charcoal hover:text-forest">
+              {fabric.name}
+            </button>
+            <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-charcoal-light">
+              {isDraft && <span className="border border-amber-300 bg-amber-50 px-1.5 py-0.5 text-[10px] uppercase tracking-[0.12em] text-amber-800">{t('draftBadge')}</span>}
+              {fabric.featured && <span className="border border-forest/30 px-1.5 py-0.5 text-[10px] uppercase tracking-[0.12em] text-forest">{t('featured')}</span>}
+              {meta.length > 0 && <span className="truncate">{meta.join(' · ')}</span>}
+            </div>
+          </div>
+          <div className="hidden sm:flex shrink-0 flex-wrap items-center justify-end gap-2">
+            <button type="button" onClick={() => handleEditClick(fabric)} className={`${smallButton} bg-forest text-white hover:bg-forest-light`}>{t('edit')}</button>
+            <button type="button" onClick={() => handlePublish([fabric.id], isDraft)} className={`${smallButton} border ${isDraft ? 'border-forest text-forest hover:bg-forest hover:text-white' : 'border-cream-dark text-charcoal hover:border-charcoal'}`}>
+              {isDraft ? t('publish') : t('unpublish')}
+            </button>
+            <button type="button" onClick={() => handleToggleFeatured(fabric)} className={`${smallButton} border border-cream-dark text-charcoal hover:border-charcoal`}>
+              {fabric.featured ? t('unfeature') : t('feature')}
+            </button>
+            {fabric.source_url && (
+              <a href={fabric.source_url} target="_blank" rel="noopener noreferrer" className={`${smallButton} text-charcoal-light hover:text-forest`}>{t('viewSource')}</a>
+            )}
+            <button type="button" onClick={() => setDeleteConfirm(fabric.id)} className={`${smallButton} text-red-700 hover:bg-red-50`} aria-label={`${t('delete')} ${fabric.name}`}>{t('delete')}</button>
+          </div>
+        </div>
+        {/* Phones: actions on their own line so they stay tappable. */}
+        <div className="flex sm:hidden flex-wrap gap-2 px-3 pb-3">
+          <button type="button" onClick={() => handlePublish([fabric.id], isDraft)} className={`${smallButton} border border-forest text-forest`}>{isDraft ? t('publish') : t('unpublish')}</button>
+          <button type="button" onClick={() => handleToggleFeatured(fabric)} className={`${smallButton} border border-cream-dark text-charcoal`}>{fabric.featured ? t('unfeature') : t('feature')}</button>
+          <button type="button" onClick={() => setDeleteConfirm(fabric.id)} className={`${smallButton} text-red-700`}>{t('delete')}</button>
+        </div>
+        {deleteConfirm === fabric.id && (
+          <div role="alertdialog" aria-label={t('deleteConfirm')} className="mx-3 mb-3 flex flex-wrap items-center gap-3 border border-red-200 bg-red-50 p-3 text-sm text-charcoal">
+            <span className="flex-1">{t('deleteConfirm')}</span>
+            <button type="button" onClick={() => handleDelete(fabric.id)} className={`${smallButton} bg-red-600 text-white hover:bg-red-700`}>{t('yesDelete')}</button>
+            <button type="button" onClick={() => setDeleteConfirm(null)} className={`${smallButton} bg-charcoal-light/20 text-charcoal`}>{t('cancel')}</button>
+          </div>
+        )}
+      </li>
+    )
+  }
+
+  return (
+    <div className="px-4 sm:px-8 lg:px-12 py-10 max-w-6xl mx-auto">
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="eyebrow mb-2">{t('dashboard')}</p>
+          <h1 className="font-serif text-3xl sm:text-4xl font-light text-charcoal">{t('fabricManagement')}</h1>
+        </div>
+        {view !== 'form' && (
+          <button type="button" onClick={handleAddClick} className="min-h-[44px] px-6 py-3 bg-forest text-white text-[11px] tracking-[0.2em] uppercase hover:bg-forest-light transition-colors">
+            + {t('addNewFabric')}
+          </button>
         )}
       </div>
 
+      <nav className="mb-6 flex flex-wrap gap-1 border-b border-cream-dark" aria-label={t('dashboard')}>
+        <button type="button" onClick={() => setView('list')} className={tabClass(view === 'list')} aria-current={view === 'list' ? 'page' : undefined}>
+          {t('fabricsList')} <span className="text-charcoal-light">({fabrics.length})</span>
+        </button>
+        <button type="button" onClick={() => setView('featured')} className={tabClass(view === 'featured')} aria-current={view === 'featured' ? 'page' : undefined}>
+          {t('featuredFabrics')} <span className="text-charcoal-light">({featuredCount})</span>
+        </button>
+        <button type="button" onClick={() => setView('import')} className={tabClass(view === 'import')} aria-current={view === 'import' ? 'page' : undefined}>
+          {t('importTab')}
+        </button>
+        {view === 'form' && (
+          <span className={tabClass(true)}>{selectedFabric ? `${t('edit')}: ${selectedFabric.name}` : t('addNewFabric')}</span>
+        )}
+      </nav>
+
       {toast && (
-        <div role="status" className={`fixed right-5 top-5 z-50 max-w-sm border px-5 py-4 text-sm shadow-lg ${toast.type === 'error' ? 'border-red-200 bg-red-50 text-red-700' : 'border-forest/20 bg-forest text-white'}`}>
+        <div role="status" className={`fixed end-5 top-5 z-50 max-w-sm border px-5 py-4 text-sm shadow-lg ${toast.type === 'error' ? 'border-red-200 bg-red-50 text-red-700' : 'border-forest/20 bg-forest text-white'}`}>
           {toast.message}
         </div>
       )}
 
-      {view === 'list' || view === 'featured' ? (
-        <div className="space-y-6">
-          {fabrics.length > 0 && (
-            <div className="mb-6">
-              <input
-                type="text"
-                placeholder={t('searchFabrics')}
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full min-h-[44px] border border-cream-dark bg-white px-4 py-3 text-sm text-charcoal focus:outline-none focus:border-forest"
-              />
-            </div>
-          )}
-
-          {loading ? (
-            <div className="text-center py-12 text-charcoal-light">{t('loadingFabrics')}</div>
-          ) : (view === 'featured' ? featuredFabrics : filteredFabrics).length === 0 ? (
-            <div className="text-center py-12 bg-cream border border-cream-dark p-8">
-              <p className="text-charcoal-light mb-4">{view === 'featured' ? t('noFeaturedFabrics') : t('noFabricsFound')}</p>
-              <button
-                onClick={handleAddClick}
-                className="min-h-[44px] px-8 py-3 bg-forest text-white text-[11px] tracking-[0.2em] uppercase hover:bg-forest-light transition-colors"
-              >
-                {t('addFirstFabric')}
-              </button>
-            </div>
-          ) : (
-            <>
+      {view === 'import' ? (
+        <BrandImporter onImported={handleImported} />
+      ) : view === 'list' || view === 'featured' ? (
+        <div>
+          <div className="mb-4 space-y-3 border-b border-cream-dark pb-3">
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="relative min-w-[220px] flex-1">
+                <input
+                  type="search"
+                  placeholder={t('searchFabrics')}
+                  aria-label={t('searchFabrics')}
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="w-full min-h-[44px] border border-cream-dark bg-white px-4 py-2 text-sm text-charcoal focus:outline-none focus:border-forest"
+                />
+              </div>
               {view === 'list' && (
-                <div className="flex flex-wrap items-center gap-3 border border-cream-dark bg-cream p-4">
-                  <label className="flex items-center gap-2 text-sm">
-                    <input type="checkbox" checked={allVisibleSelected} onChange={() => setSelectedIds(allVisibleSelected ? [] : filteredFabrics.map((fabric) => fabric.id))} />
-                    {t('selectAll')}
-                  </label>
-                  {selectedIds.length > 0 && (
-                    <>
-                      <span className="text-sm text-charcoal-light">{selectedIds.length} {t('selected')}</span>
-                      <button onClick={() => handleBulkFeatured(true)} className="px-3 py-2 bg-forest text-white text-xs uppercase tracking-[0.1em]">{t('featureSelected')}</button>
-                      <button onClick={() => handleBulkFeatured(false)} className="px-3 py-2 bg-charcoal-light/20 text-charcoal text-xs uppercase tracking-[0.1em]">{t('unfeatureSelected')}</button>
-                      <button onClick={handleBulkDelete} className="px-3 py-2 bg-red-600 text-white text-xs uppercase tracking-[0.1em]">{t('deleteSelected')}</button>
-                    </>
-                  )}
+                <div className="flex" role="group" aria-label={t('draftsFilter')}>
+                  {[false, true].map((drafts) => (
+                    <button
+                      key={String(drafts)}
+                      type="button"
+                      aria-pressed={showDrafts === drafts}
+                      onClick={() => { setShowDrafts(drafts); setSelectedIds([]) }}
+                      className={`min-h-[44px] px-4 text-xs uppercase tracking-[0.1em] border ${drafts ? 'border-s-0' : ''} ${showDrafts === drafts ? 'border-forest bg-forest text-white' : 'border-cream-dark bg-white text-charcoal'}`}
+                    >
+                      {drafts ? `${t('draftsFilter')} (${draftCount})` : `${t('allFilter')} (${fabrics.length})`}
+                    </button>
+                  ))}
                 </div>
               )}
-              <div className={view === 'featured' ? 'overflow-x-auto border border-cream-dark' : 'grid gap-4'}>
-              {(view === 'featured' ? orderedFeaturedFabrics : filteredFabrics).map((fabric, index) => (
-                <div key={fabric.id} draggable={view === 'featured'} onDragStart={() => setDraggedId(fabric.id)} onDragOver={(event) => { if (view === 'featured') event.preventDefault() }} onDrop={() => view === 'featured' && moveFeatured(fabric.id)} className="bg-cream border border-cream-dark p-6 grid grid-cols-1 md:grid-cols-4 gap-6 items-start hover:border-charcoal-light transition-colors">
-                  {view === 'list' && (
-                    <label className="absolute ml-2 mt-2 z-10">
-                      <input type="checkbox" checked={selectedIds.includes(fabric.id)} onChange={() => toggleSelected(fabric.id)} aria-label={`${t('selectAll')} ${fabric.name}`} />
-                    </label>
-                  )}
-                  {fabric.image && (
-                    <div className="md:col-span-1">
-                      <img src={fabric.image} alt={`${fabric.name} ${fabric.collection || ''} textile`} loading="lazy" decoding="async" className="w-full h-48 object-cover" />
-                    </div>
-                  )}
-                  <div className={fabric.image ? 'md:col-span-3' : 'md:col-span-4'}>
-                    <div className="mb-4">
-                      <h3 className="font-serif text-2xl font-light text-charcoal mb-1">{fabric.name}</h3>
-                      <p className="text-sm text-charcoal-light">
-                        {fabric.collection && <span>{fabric.collection}</span>}
-                        {fabric.collection && fabric.categories?.length > 0 && <span> • </span>}
-                        {fabric.categories?.length > 0 && <span>{fabric.categories.map((category) => getCategoryTranslationKey(category) ? t(getCategoryTranslationKey(category)) : category).join(', ')}</span>}
-                      </p>
-                      {fabric.description && <p className="text-sm text-charcoal mt-2 line-clamp-2">{fabric.description}</p>}
-                    </div>
-
-                    {Object.keys(fabric.specs).length > 0 && (
-                      <div className="mb-4 flex flex-wrap gap-4 text-xs">
-                        {Object.entries(fabric.specs).map(([key, value]) => (
-                          <div key={key}>
-                            <span className="text-charcoal-light uppercase tracking-[0.05em]">{getSpecTranslationKey(key) ? t(getSpecTranslationKey(key)) : key}:</span> {value}
-                          </div>
-                        ))}
-                      </div>
+            </div>
+            {view === 'list' && filteredFabrics.length > 0 && (
+              <div className="flex flex-wrap items-center gap-2 text-sm">
+                <label className="flex min-h-[36px] items-center gap-2 pe-2">
+                  <input type="checkbox" className="h-4 w-4 accent-forest" checked={allVisibleSelected} onChange={() => setSelectedIds(allVisibleSelected ? [] : filteredFabrics.map((fabric) => fabric.id))} />
+                  {selectedIds.length ? `${selectedIds.length} ${t('selected')}` : t('selectAll')}
+                </label>
+                {selectedIds.length > 0 && (
+                  <>
+                    <button type="button" onClick={() => handlePublish(selectedIds, true)} className={`${smallButton} border border-forest text-forest hover:bg-forest hover:text-white`}>{t('publishSelected')}</button>
+                    <button type="button" onClick={() => handleBulkFeatured(true)} className={`${smallButton} border border-cream-dark bg-white text-charcoal`}>{t('featureSelected')}</button>
+                    <button type="button" onClick={() => handleBulkFeatured(false)} className={`${smallButton} border border-cream-dark bg-white text-charcoal`}>{t('unfeatureSelected')}</button>
+                    {bulkDeleteConfirm ? (
+                      <span className="flex flex-wrap items-center gap-2 border border-red-200 bg-red-50 px-2 py-1">
+                        <span className="text-xs text-red-700">{fill(t('bulkDeleteConfirm'), { n: selectedIds.length })}</span>
+                        <button type="button" onClick={async () => { setBulkDeleteConfirm(false); await handleBulkDelete() }} className={`${smallButton} bg-red-600 text-white`}>{t('yesDelete')}</button>
+                        <button type="button" onClick={() => setBulkDeleteConfirm(false)} className={`${smallButton} text-charcoal`}>{t('cancel')}</button>
+                      </span>
+                    ) : (
+                      <button type="button" onClick={() => setBulkDeleteConfirm(true)} className={`${smallButton} text-red-700 hover:bg-red-50`}>{t('deleteSelected')}</button>
                     )}
-
-                    <div className="flex gap-3 flex-wrap">
-                      <button
-                        onClick={() => handleEditClick(fabric)}
-                        className="px-4 py-2 bg-forest text-white text-xs tracking-[0.1em] uppercase hover:bg-forest-light transition-colors"
-                      >
-                        {t('edit')}
-                      </button>
-                      <button
-                        onClick={() => handleToggleFeatured(fabric)}
-                        className="px-4 py-2 border border-forest text-forest text-xs tracking-[0.1em] uppercase hover:bg-forest hover:text-white transition-colors"
-                      >
-                        {fabric.featured ? t('unfeature') : t('feature')}
-                      </button>
-                      <button
-                        onClick={() => setDeleteConfirm(fabric.id)}
-                        className="px-4 py-2 bg-charcoal-light/20 text-charcoal text-xs tracking-[0.1em] uppercase hover:bg-red-200 transition-colors"
-                      >
-                        {t('delete')}
-                      </button>
-                    </div>
-
-                    {deleteConfirm === fabric.id && (
-                      <div className="mt-4 p-4 bg-red-50 border border-red-200">
-                        <p className="text-sm text-charcoal mb-3">{t('deleteConfirm')}</p>
-                        <div className="flex gap-3">
-                          <button
-                            onClick={() => handleDelete(fabric.id)}
-                            className="px-4 py-2 bg-red-600 text-white text-xs tracking-[0.1em] uppercase hover:bg-red-700 transition-colors"
-                          >
-                            {t('yesDelete')}
-                          </button>
-                          <button
-                            onClick={() => setDeleteConfirm(null)}
-                            className="px-4 py-2 bg-charcoal-light/20 text-charcoal text-xs tracking-[0.1em] uppercase hover:bg-charcoal-light/30 transition-colors"
-                          >
-                            {t('cancel')}
-                          </button>
-                        </div>
-                      </div>
-                    )}
-                    {view === 'featured' && (
-                      <p className="mt-3 text-xs text-charcoal-light">
-                        {t('rank')}: {index + 1} · Drag to reorder · {t('homepagePreview')}: <span className="text-forest">{t('visibleOnHomepage')}</span>
-                      </p>
-                    )}
-                  </div>
-                </div>
-              ))}
+                  </>
+                )}
               </div>
-            </>
+            )}
+            {view === 'featured' && featuredFabrics.length > 0 && (
+              <p className="text-xs text-charcoal-light">{t('featuredReorderHint')}</p>
+            )}
+          </div>
+
+          {loading ? (
+            <div className="text-center py-12 text-charcoal-light" role="status">{t('loadingFabrics')}</div>
+          ) : visibleRows.length === 0 ? (
+            <div className="text-center bg-cream border border-cream-dark p-10">
+              <p className="text-charcoal-light mb-4">{view === 'featured' ? t('noFeaturedFabrics') : t('noFabricsFound')}</p>
+              {query || showDrafts ? (
+                <button type="button" onClick={() => { setSearchTerm(''); setShowDrafts(false) }} className="min-h-[44px] px-6 py-3 border border-forest text-forest text-[11px] tracking-[0.2em] uppercase">
+                  {t('clearFilters')}
+                </button>
+              ) : fabrics.length === 0 && (
+                <button type="button" onClick={handleAddClick} className="min-h-[44px] px-8 py-3 bg-forest text-white text-[11px] tracking-[0.2em] uppercase hover:bg-forest-light transition-colors">
+                  {t('addFirstFabric')}
+                </button>
+              )}
+            </div>
+          ) : (
+            <ul className="divide-y divide-cream-dark border border-cream-dark">
+              {visibleRows.map(renderRow)}
+            </ul>
           )}
         </div>
       ) : (
         <div>
+          <button type="button" onClick={handleCancel} className="mb-4 min-h-[36px] text-xs uppercase tracking-[0.12em] text-charcoal-light hover:text-forest">
+            ← {t('backToList')}
+          </button>
           <FabricForm key={selectedFabric?.id || 'new'} fabric={selectedFabric} onSubmit={handleFormSubmit} onCancel={handleCancel} isLoading={loading} />
         </div>
       )}

@@ -25,8 +25,10 @@ export default {
         },
       },
       fontFamily: {
-        serif: ['"Fraunces"', 'Georgia', 'serif'],
-        sans: ['Tajawal', 'Jost', 'system-ui', 'sans-serif'],
+        // One sans everywhere, like Arte. Arabic letters fall through to Tajawal.
+        // `serif` is kept as an alias so existing font-serif headings follow it.
+        serif: ['"Kumbh Sans"', 'Tajawal', 'system-ui', 'sans-serif'],
+        sans: ['"Kumbh Sans"', 'Tajawal', 'system-ui', 'sans-serif'],
       },
     },
   },

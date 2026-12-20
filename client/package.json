@@ -8,12 +8,14 @@
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "models": "node scripts/prepare-3d-models.mjs"
+    "models": "node scripts/prepare-3d-models.mjs",
+    "test": "node --test server/brandImport/brandImport.test.js src/lib/notFoundPicks.test.js"
   },
   "dependencies": {
     "@react-three/fiber": "9.8.2",
     "@supabase/supabase-js": "^2.115.0",
     "framer-motion": "^12.38.0",
+    "node-html-parser": "^7.1.0",
     "react": "^19.2.4",
     "react-dom": "^19.2.4",
     "react-router-dom": "^7.18.3",

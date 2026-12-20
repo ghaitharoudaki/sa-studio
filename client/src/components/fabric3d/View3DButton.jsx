@@ -1,6 +1,6 @@
-// "View in 3D" overlay button for the fabric page's gallery frame. Renders
-// nothing until the fabric has a swatch and a 3D object, and the device has
-// passed the capability check, so the page stays exactly as before otherwise.
+// "View in 3D" overlay button on the fabric page's photo, in the top corner
+// opposite the expand button. Renders nothing until the fabric has a swatch or
+// photo and a 3D object, and the device has passed the capability check.
 // No three.js here: it lives in the lazy viewer chunk.
 import { useSyncExternalStore } from 'react'
 import { useSite } from '../../context/SiteContext'
@@ -48,7 +48,7 @@ export default function View3DButton({ fabric, onOpen, ref }) {
       onPointerEnter={prefetchViewer}
       onFocus={prefetchViewer}
       onTouchStart={prefetchViewer}
-      className="absolute bottom-3 start-3 inline-flex h-11 items-center gap-2 bg-black/60 px-3 text-sm font-medium text-white transition-colors hover:bg-black/80"
+      className="fabric-3d-open"
       title={tf('view3dOpenNamed', { name: fabric.name })}
     >
       <CubeIcon />

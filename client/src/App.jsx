@@ -3,7 +3,6 @@ import { Routes, Route } from 'react-router-dom'
 import Navbar from './components/Navbar'
 import Footer from './components/Footer'
 import ScrollToTop from './util/ScrollToTop'
-import MobileBottomNav from './components/MobileBottomNav'
 import { useSite } from './context/SiteContext'
 
 const Home = lazy(() => import('./pages/Home'))
@@ -16,17 +15,12 @@ const Privacy = lazy(() => import('./pages/Privacy'))
 const HiddenAdminGate = lazy(() => import('./components/HiddenAdminGate'))
 
 export default function App() {
-  const { t, suggestArabic, toggleLanguage } = useSite()
+  const { t } = useSite()
   return (
     <div className="min-h-screen flex flex-col bg-page text-charcoal">
       <a href="#main-content" className="skip-link">{t('skipToContent')}</a>
       <ScrollToTop />
       <Navbar />
-      {suggestArabic && (
-        <div className="language-suggestion" lang="ar" dir="rtl">
-          <button type="button" onClick={toggleLanguage}>{t('viewInArabic')}</button>
-        </div>
-      )}
       <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">
         <Suspense
           fallback={
@@ -49,7 +43,6 @@ export default function App() {
         </Suspense>
       </main>
       <Footer />
-      <MobileBottomNav />
     </div>
   )
 }
