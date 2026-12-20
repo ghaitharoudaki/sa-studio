@@ -1852,8 +1852,8 @@
   .fabric-3d-text-button { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; border: 1px solid #8C8272; background: rgba(250, 248, 243, 0.9); color: #2A2620; font-size: 14px; font-weight: 600; }
   .fabric-3d-text-button.is-primary { border-color: #1F3D2E; background: #1F3D2E; color: #FAF8F3; }
   .fabric-3d-panel { padding: 10px 16px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--border); background: var(--surface); }
-  .fabric-3d-tabs { display: flex; gap: 4px; margin-bottom: 8px; overflow-x: auto; border-bottom: 1px solid var(--border); }
-  .fabric-3d-tab { flex: 0 0 auto; min-height: 44px; margin-bottom: -1px; padding: 0 14px; border-bottom: 2px solid transparent; color: var(--text-secondary); font-size: 14px; font-weight: 600; }
+  .fabric-3d-tabs { display: flex; gap: 4px; margin-bottom: 8px; overflow-x: auto; overflow-y: hidden; box-shadow: inset 0 -1px 0 var(--border); scrollbar-width: thin; }
+  .fabric-3d-tab { flex: 0 0 auto; min-height: 44px; padding: 0 14px; border-bottom: 2px solid transparent; color: var(--text-secondary); font-size: 14px; font-weight: 600; }
   .fabric-3d-tab[aria-selected='true'] { border-bottom-color: var(--green); color: var(--green-text); }
   .fabric-3d-note { margin-bottom: 8px; color: var(--text-secondary); font-size: 13px; }
   .fabric-3d-actions { display: flex; flex-direction: column; gap: 10px; }
