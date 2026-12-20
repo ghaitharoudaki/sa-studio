@@ -1824,3 +1824,52 @@
   .swatch-cropper-footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 20px; }
   @media (min-width: 768px) { .swatch-cropper-body { flex-direction: row; align-items: flex-start; } }
 }
+
+/* -------- 3D preview: viewer dialog --------
+   The canvas backdrop is warm neutral in both themes, so text and buttons
+   drawn over it use fixed colours; only the top bar and the bottom panel
+   follow the site theme. */
+@layer components {
+  .fabric-3d-viewer { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; background: var(--surface); color: var(--text-primary); }
+  .fabric-3d-topbar { display: flex; align-items: center; gap: 12px; padding: calc(8px + env(safe-area-inset-top)) 8px 8px; padding-inline-start: 16px; background: var(--green); color: var(--text-on-accent); }
+  .fabric-3d-topbar :focus-visible { outline-color: var(--text-on-accent); outline-offset: -4px; }
+  .fabric-3d-close { display: inline-flex; flex: 0 0 44px; align-items: center; justify-content: center; width: 44px; height: 44px; color: var(--text-on-accent); transition: background-color 150ms ease; }
+  .fabric-3d-close:hover { background: rgba(0, 0, 0, 0.18); }
+  .fabric-3d-stage { position: relative; flex: 1 1 auto; min-height: 0; background: #F3EEE6; }
+  .fabric-3d-canvas { position: absolute; inset: 0; touch-action: none; cursor: grab; }
+  .fabric-3d-canvas:active { cursor: grabbing; }
+  .fabric-3d-canvas:focus-visible { outline: 3px solid #1F3D2E; outline-offset: -3px; border-radius: 0; }
+  .fabric-3d-loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 16px; pointer-events: none; }
+  .fabric-3d-pill { max-width: 22rem; padding: 10px 16px; border-radius: 16px; background: rgba(250, 248, 243, 0.94); color: #2A2620; font-size: 14px; text-align: center; box-shadow: 0 4px 18px rgba(40, 30, 20, 0.12); pointer-events: auto; }
+  .fabric-3d-spinner { flex: 0 0 16px; width: 16px; height: 16px; border: 2px solid rgba(42, 38, 32, 0.25); border-top-color: #1F3D2E; border-radius: 50%; animation: fabric-3d-spin 0.9s linear infinite; }
+  .fabric-3d-hint { position: absolute; top: 12px; left: 50%; max-width: calc(100% - 24px); padding: 8px 14px; border-radius: 999px; background: rgba(20, 18, 15, 0.75); color: #fff; font-size: 13px; text-align: center; transform: translateX(-50%); pointer-events: none; animation: fabric-3d-fade-in 300ms ease-out; }
+  .fabric-3d-view-controls { position: absolute; bottom: 12px; inset-inline-end: 12px; display: flex; gap: 6px; }
+  .fabric-3d-view-button { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; background: rgba(0, 0, 0, 0.6); color: #fff; transition: background-color 150ms ease; }
+  .fabric-3d-view-button:hover { background: rgba(0, 0, 0, 0.8); }
+  .fabric-3d-view-button:focus-visible,
+  .fabric-3d-text-button:focus-visible { outline-color: #1F3D2E; }
+  .fabric-3d-error { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 24px; color: #2A2620; font-size: 15px; text-align: center; }
+  .fabric-3d-text-button { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; border: 1px solid #8C8272; background: rgba(250, 248, 243, 0.9); color: #2A2620; font-size: 14px; font-weight: 600; }
+  .fabric-3d-text-button.is-primary { border-color: #1F3D2E; background: #1F3D2E; color: #FAF8F3; }
+  .fabric-3d-panel { padding: 10px 16px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--border); background: var(--surface); }
+  .fabric-3d-tabs { display: flex; gap: 4px; margin-bottom: 8px; overflow-x: auto; border-bottom: 1px solid var(--border); }
+  .fabric-3d-tab { flex: 0 0 auto; min-height: 44px; margin-bottom: -1px; padding: 0 14px; border-bottom: 2px solid transparent; color: var(--text-secondary); font-size: 14px; font-weight: 600; }
+  .fabric-3d-tab[aria-selected='true'] { border-bottom-color: var(--green); color: var(--green-text); }
+  .fabric-3d-note { margin-bottom: 8px; color: var(--text-secondary); font-size: 13px; }
+  .fabric-3d-actions { display: flex; flex-direction: column; gap: 10px; }
+  .fabric-3d-rail { display: flex; gap: 10px; padding-bottom: 2px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; }
+  .fabric-3d-chip { flex: 0 0 72px; scroll-snap-align: start; }
+  .fabric-3d-chip button { position: relative; }
+  .fabric-3d-chip button[aria-busy='true']::after { content: ''; position: absolute; top: 6px; inset-inline-end: 6px; width: 14px; height: 14px; border: 2px solid rgba(255, 255, 255, 0.5); border-top-color: #fff; border-radius: 50%; animation: fabric-3d-spin 0.9s linear infinite; }
+  .fabric-3d-quote { display: flex; width: 100%; }
+  .fabric-3d-footer { margin-top: 6px; color: var(--text-secondary); font-size: 12px; line-height: 1.5; }
+  .fabric-3d-credits-toggle { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; color: inherit; font-weight: 600; text-decoration: underline; }
+  .fabric-3d-credits { padding-inline-start: 18px; list-style: disc; }
+  @media (min-width: 768px) {
+    .fabric-3d-actions { flex-direction: row; align-items: center; }
+    .fabric-3d-rail { flex: 1 1 auto; min-width: 0; }
+    .fabric-3d-quote { flex: 0 0 auto; width: auto; }
+  }
+  @keyframes fabric-3d-spin { to { transform: rotate(360deg); } }
+  @keyframes fabric-3d-fade-in { from { opacity: 0; } to { opacity: 1; } }
+}
