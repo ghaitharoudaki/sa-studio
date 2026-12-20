@@ -119,6 +119,26 @@ const makeId = (value = '') => {
   return `${slug}-${suffix}`
 }
 
+const SWATCH_SOURCES = ['', 'crop', 'upload', 'import']
+const isFraction = (value) => typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 1
+
+// 3D preview fields. Postgres numeric comes back from supabase-js as a string.
+const normalizeRepeatCm = (value) => {
+  if (value === null || value === undefined || value === '') return null
+  const number = Number(value)
+  return Number.isFinite(number) && number >= 1 && number <= 500 ? number : null
+}
+
+const normalizeSwatchCrop = (value) => {
+  if (!value || typeof value !== 'object') return null
+  const { source, x, y, size, naturalWidth, naturalHeight } = value
+  if (typeof source !== 'string' || !isFraction(x) || !isFraction(y) || !isFraction(size)) return null
+  const crop = { source, x, y, size }
+  if (Number.isFinite(naturalWidth) && naturalWidth > 0) crop.naturalWidth = naturalWidth
+  if (Number.isFinite(naturalHeight) && naturalHeight > 0) crop.naturalHeight = naturalHeight
+  return crop
+}
+
 const normalizeFabric = (item) => {
   const name = String(item?.name || 'Untitled fabric').trim()
   const reference = String(item?.reference || '').trim()
@@ -157,6 +177,10 @@ const normalizeFabric = (item) => {
     created_at: createdAt,
     featured,
     specs,
+    swatch_image: String(item?.swatch_image || '').trim(),
+    pattern_repeat_cm: normalizeRepeatCm(item?.pattern_repeat_cm),
+    swatch_source: SWATCH_SOURCES.includes(item?.swatch_source) ? item.swatch_source : '',
+    swatch_crop: normalizeSwatchCrop(item?.swatch_crop),
     published,
     source_brand: sourceBrand,
     source_url: sourceUrl,
@@ -182,6 +206,35 @@ export async function uploadFabricImage(file) {
   const { data } = supabase.storage.from('fabric-images').getPublicUrl(path)
   return { data: data.publicUrl, error: null }
 }
+
+const SWATCH_TYPES = { 'image/webp': 'webp', 'image/jpeg': 'jpg' }
+const MAX_SWATCH_SIZE = 2 * 1024 * 1024
+
+// Uploads a square 3D swatch (WebP, or JPEG where the browser can't encode WebP).
+// Each file gets a unique name, so it can be cached for a year.
+export async function uploadSwatchImage(blob, { fabricId = '', colorIndex = null } = {}) {
+  if (!supabase) return { data: null, error: new Error('Supabase is not configured') }
+  const extension = SWATCH_TYPES[blob?.type]
+  if (!extension) return { data: null, error: new Error('Swatches must be WebP or JPEG images.') }
+  if (blob.size > MAX_SWATCH_SIZE) return { data: null, error: new Error('Swatches must be 2 MB or smaller.') }
+
+  const { error: sessionError } = await ensureAdminSession()
+  if (sessionError) return { data: null, error: sessionError }
+
+  const safeId = String(fabricId).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'fabric'
+  const colourPart = Number.isInteger(colorIndex) ? `-c${colorIndex}` : ''
+  const path = `swatches/${safeId}${colourPart}-${Date.now()}-${crypto.randomUUID()}.${extension}`
+  const { error } = await supabase.storage.from('fabric-images').upload(path, blob, {
+    cacheControl: '31536000',
+    upsert: false,
+    contentType: blob.type,
+  })
+  if (error) return { data: null, error }
+
+  const { data } = supabase.storage.from('fabric-images').getPublicUrl(path)
+  return { data: data.publicUrl, error: null }
+}
+
 const readFallback = () => {
   if (typeof window === 'undefined') return []
 
@@ -220,9 +273,40 @@ const toWritableFabric = (formData) => {
     images: normalized.images,
     featured: normalized.featured,
     specs: normalized.specs,
+    swatch_image: normalized.swatch_image,
+    pattern_repeat_cm: normalized.pattern_repeat_cm,
+    swatch_source: normalized.swatch_source,
+    swatch_crop: normalized.swatch_crop,
   }
   if (formData?.texture != null) row.texture = normalized.texture
-  return row
+  return stripMissingSwatchFields(row)
+}
+
+// Until the 3D preview migration is applied, the swatch columns don't exist.
+// Reads then fall back to the old column list so the site keeps working, and
+// writes leave out swatch fields that are still empty. A fabric that does have
+// a swatch keeps its fields, so the save fails with the database's message.
+let swatchColumnsMissing = false
+let warnedMissingSwatchColumns = false
+const SWATCH_FIELDS = ['swatch_image', 'pattern_repeat_cm', 'swatch_source', 'swatch_crop']
+
+const isMissingSwatchColumn = (error) => (
+  ['42703', 'PGRST204'].includes(error?.code) && /swatch_|pattern_repeat_cm/.test(error?.message || '')
+)
+
+const noteMissingSwatchColumns = () => {
+  swatchColumnsMissing = true
+  if (!warnedMissingSwatchColumns) {
+    warnedMissingSwatchColumns = true
+    console.warn('3D preview columns are missing; apply supabase/migrations/20261220_add_fabric_3d_swatch.sql.')
+  }
+}
+
+function stripMissingSwatchFields(row) {
+  if (!swatchColumnsMissing) return row
+  const hasSwatch = row.swatch_image || row.pattern_repeat_cm !== null || row.swatch_source || row.swatch_crop
+  if (hasSwatch) return row
+  return Object.fromEntries(Object.entries(row).filter(([key]) => !SWATCH_FIELDS.includes(key)))
 }
 
 const ensureAdminSession = async () => {
@@ -245,22 +329,32 @@ const ensureAdminSession = async () => {
 }
 
 const BASE_FABRIC_COLUMNS = 'id,name,reference,collection,categories,category,description,image,images,texture,specs,featured,created_at'
-const FABRIC_COLUMNS = `${BASE_FABRIC_COLUMNS},published,source_brand,source_url,external_ref`
 const IMPORT_COLUMNS = ['published', 'source_brand', 'source_url', 'external_ref']
 
-// Until the 20261219_fabric_import_drafts migration is applied, the import
-// columns don't exist. Postgres then answers 42703 (undefined column), and the
-// site falls back to the old columns so the catalogue keeps working.
+// Two groups of columns arrive with migrations that may not be applied yet:
+// the import columns (20261219_fabric_import_drafts) and the 3D preview's
+// swatch columns (20261220_add_fabric_3d_swatch). A missing column makes
+// Postgres answer 42703 (undefined column); the query then drops that group
+// and runs again, so the catalogue keeps working.
 const isMissingColumn = (error) => error?.code === '42703' || /column .* does not exist/i.test(error?.message || '')
 let importColumnsMissing = false
 
+const fabricColumns = () => [
+  BASE_FABRIC_COLUMNS,
+  ...(importColumnsMissing ? [] : IMPORT_COLUMNS),
+  ...(swatchColumnsMissing ? [] : SWATCH_FIELDS),
+].join(',')
+
+// Each retry drops one group, so this runs at most three queries.
 async function selectFabrics(build) {
-  if (!importColumnsMissing) {
-    const result = await build(FABRIC_COLUMNS, true)
+  for (;;) {
+    const hasImportColumns = !importColumnsMissing
+    const result = await build(fabricColumns(), hasImportColumns)
     if (!isMissingColumn(result.error)) return result
-    importColumnsMissing = true
+    if (!swatchColumnsMissing && isMissingSwatchColumn(result.error)) noteMissingSwatchColumns()
+    else if (!importColumnsMissing) importColumnsMissing = true
+    else return result
   }
-  return build(BASE_FABRIC_COLUMNS, false)
 }
 
 // throwOnError lets the public site show an error state with "Try again"
@@ -305,19 +399,28 @@ export async function fetchFabricById(fabricId) {
   return normalizeFabric(data)
 }
 
+const COLOR_COLUMNS = 'id,fabric_id,color_name,image,swatch_image,sort_order'
+const LEGACY_COLOR_COLUMNS = 'id,fabric_id,color_name,image,sort_order'
+
 export async function fetchFabricColors(fabricId) {
   if (!supabase) return []
-  const { data, error } = await supabase
+  const queryColors = (columns) => supabase
     .from('fabric_colors')
-    .select('id,fabric_id,color_name,image,sort_order')
+    .select(columns)
     .eq('fabric_id', fabricId)
     .order('sort_order', { ascending: true })
+
+  let { data, error } = await queryColors(swatchColumnsMissing ? LEGACY_COLOR_COLUMNS : COLOR_COLUMNS)
+  if (isMissingSwatchColumn(error)) {
+    noteMissingSwatchColumns()
+    ;({ data, error } = await queryColors(LEGACY_COLOR_COLUMNS))
+  }
 
   if (error) {
     console.error('Supabase fabric colors fetch error:', error)
     return []
   }
-  return data || []
+  return (data || []).map((row) => ({ ...row, swatch_image: String(row.swatch_image || '').trim() }))
 }
 
 export async function saveFabricColors(fabricId, colors) {
@@ -331,12 +434,16 @@ export async function saveFabricColors(fabricId, colors) {
     .eq('fabric_id', fabricId)
   if (deleteError) return { error: deleteError }
 
+  // Every row is deleted and re-inserted, so the insert must carry each
+  // colour's 3D swatch or a save would wipe them.
+  const keepSwatches = !swatchColumnsMissing || colors.some((c) => c.swatch_image?.trim())
   const rows = colors
     .filter((c) => c.color_name?.trim() && c.image?.trim())
     .map((c, index) => ({
       fabric_id: fabricId,
       color_name: c.color_name.trim(),
       image: c.image.trim(),
+      ...(keepSwatches ? { swatch_image: (c.swatch_image || '').trim() } : {}),
       sort_order: index,
     }))
 
@@ -348,7 +455,8 @@ export async function saveFabricColors(fabricId, colors) {
 
 export async function createFabric(formData) {
   const payload = normalizeFabric({ ...formData, id: makeId(formData?.name) })
-  const { created_at: _createdAt, ...insertPayload } = payload
+  const { created_at: _createdAt, ...normalizedInsert } = payload
+  const insertPayload = stripMissingSwatchFields(normalizedInsert)
   // Import fields go to the database only when the importer sets them, so the
   // normal Add form keeps working before the import migration is applied.
   for (const key of IMPORT_COLUMNS) {

@@ -1025,3 +1025,140 @@
 
 /* The admin area has no public footer. */
 body[data-admin-page] .site-footer { display: none; }
+
+/* -------- 3D preview: admin swatch block and cropper -------- */
+@layer components {
+  .swatch3d-thumb { display: flex; flex: 0 0 128px; width: 128px; height: 128px; align-items: center; justify-content: center; padding: 10px; border: 1px dashed var(--border-strong); background: var(--surface-muted); color: var(--text-secondary); font-size: 12px; text-align: center; }
+  .swatch3d-thumb:has(img) { padding: 0; border-style: solid; }
+  .swatch3d-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .swatch-cropper-backdrop { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; padding: 12px; background: rgba(13, 12, 10, 0.72); }
+  .swatch-cropper-panel { width: 100%; max-width: 980px; max-height: calc(100dvh - 24px); overflow: auto; padding: 20px; border: 1px solid var(--border); background: var(--surface); color: var(--text-primary); }
+  .swatch-cropper-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+  .swatch-cropper-close { display: inline-flex; flex: 0 0 44px; width: 44px; height: 44px; align-items: center; justify-content: center; color: var(--text-primary); }
+  .swatch-cropper-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+  .swatch-cropper-photos button { display: block; aspect-ratio: 1; border: 2px solid transparent; }
+  .swatch-cropper-photos button:hover,
+  .swatch-cropper-photos button:focus-visible { border-color: var(--green); }
+  .swatch-cropper-photos img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .swatch-cropper-body { display: flex; flex-direction: column; gap: 20px; }
+  .swatch-cropper-stage-wrap { display: flex; flex: 1 1 auto; min-width: 0; justify-content: center; background: var(--surface-muted); }
+  .swatch-cropper-stage { position: relative; display: inline-block; max-width: 100%; overflow: hidden; line-height: 0; touch-action: none; user-select: none; -webkit-user-select: none; }
+  .swatch-cropper-stage img { display: block; width: auto; max-width: 100%; height: auto; max-height: min(60vh, 560px); pointer-events: none; }
+  .swatch-cropper-selection { position: absolute; display: block; padding: 0; border: 2px solid #fff; box-shadow: 0 0 0 9999px rgba(13, 12, 10, 0.5); cursor: move; touch-action: none; }
+  .swatch-cropper-selection:focus-visible { outline: 3px solid #7FBF9C; outline-offset: 0; }
+  .swatch-cropper-handle { position: absolute; right: -2px; bottom: -2px; width: 22px; height: 22px; border: 2px solid var(--green); background: #fff; cursor: nwse-resize; touch-action: none; }
+  .swatch-cropper-handle::before { content: ''; position: absolute; inset: -11px; }
+  .swatch-cropper-side { flex: 0 0 auto; }
+  .swatch-cropper-tiles { display: grid; grid-template-columns: repeat(3, 64px); grid-template-rows: repeat(3, 64px); width: 194px; border: 1px solid var(--border); }
+  .swatch-cropper-tiles span { display: block; background-repeat: no-repeat; }
+  .swatch-cropper-warning { color: var(--burgundy-text); }
+  .swatch-cropper-footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+  @media (min-width: 768px) { .swatch-cropper-body { flex-direction: row; align-items: flex-start; } }
+}
+
+/* -------- 3D preview: viewer dialog --------
+   The canvas backdrop is warm neutral in both themes, so text and buttons
+   drawn over it use fixed colours; only the top bar and the bottom panel
+   follow the site theme. */
+@layer components {
+  .fabric-3d-viewer { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; overscroll-behavior: contain; background: var(--surface); color: var(--text-primary); }
+  .fabric-3d-topbar { display: flex; align-items: center; gap: 12px; padding: calc(8px + env(safe-area-inset-top)) 8px 8px; padding-inline-start: 16px; background: var(--green); color: var(--text-on-accent); }
+  .fabric-3d-topbar :focus-visible { outline-color: var(--text-on-accent); outline-offset: -4px; }
+  .fabric-3d-close { display: inline-flex; flex: 0 0 44px; align-items: center; justify-content: center; width: 44px; height: 44px; color: var(--text-on-accent); transition: background-color 150ms ease; }
+  .fabric-3d-close:hover { background: rgba(0, 0, 0, 0.18); }
+  .fabric-3d-stage { position: relative; flex: 1 1 auto; min-height: 0; background: #F3EEE6; }
+  .fabric-3d-canvas { position: absolute; inset: 0; touch-action: none; cursor: grab; }
+  .fabric-3d-canvas:active { cursor: grabbing; }
+  .fabric-3d-canvas:focus-visible { outline: 3px solid #1F3D2E; outline-offset: -3px; border-radius: 0; }
+  .fabric-3d-loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 16px; pointer-events: none; }
+  .fabric-3d-pill { max-width: 22rem; padding: 10px 16px; border-radius: 16px; background: rgba(250, 248, 243, 0.94); color: #2A2620; font-size: 14px; text-align: center; box-shadow: 0 4px 18px rgba(40, 30, 20, 0.12); pointer-events: auto; }
+  .fabric-3d-spinner { flex: 0 0 16px; width: 16px; height: 16px; border: 2px solid rgba(42, 38, 32, 0.25); border-top-color: #1F3D2E; border-radius: 50%; animation: fabric-3d-spin 0.9s linear infinite; }
+  .fabric-3d-hint { position: absolute; top: 64px; left: 50%; max-width: calc(100% - 24px); padding: 8px 14px; border-radius: 999px; background: rgba(20, 18, 15, 0.75); color: #fff; font-size: 13px; text-align: center; transform: translateX(-50%); pointer-events: none; animation: fabric-3d-fade-in 300ms ease-out; }
+  .fabric-3d-view-controls { position: absolute; bottom: 12px; inset-inline-end: 12px; display: flex; gap: 6px; }
+  .fabric-3d-view-button { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; background: rgba(0, 0, 0, 0.6); color: #fff; transition: background-color 150ms ease; }
+  .fabric-3d-view-button:hover { background: rgba(0, 0, 0, 0.8); }
+  .fabric-3d-view-button,
+  .fabric-3d-shade,
+  .fabric-3d-room-toggle { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.22); }
+  /* Backdrop shade slider and room switch, top corner of the stage. */
+  .fabric-3d-stage-tools { position: absolute; top: 12px; inset-inline-start: 12px; display: flex; flex-wrap: wrap; gap: 8px; max-width: calc(100% - 24px); }
+  .fabric-3d-shade { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 12px; background: rgba(0, 0, 0, 0.6); color: #fff; cursor: pointer; }
+  .fabric-3d-shade input { width: 112px; height: 44px; accent-color: #FAF8F3; cursor: pointer; }
+  .fabric-3d-shade:focus-within { outline: 3px solid #FAF8F3; outline-offset: 2px; }
+  .fabric-3d-room-toggle { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 14px; background: rgba(0, 0, 0, 0.6); color: #fff; font-size: 14px; font-weight: 500; transition: background-color 150ms ease, color 150ms ease; }
+  .fabric-3d-room-toggle:hover { background: rgba(0, 0, 0, 0.8); }
+  .fabric-3d-room-toggle[aria-pressed="true"] { background: #FAF8F3; color: #1F3D2E; }
+  .fabric-3d-room-toggle:focus-visible { outline: 3px solid #FAF8F3; outline-offset: 2px; }
+  .fabric-3d-view-button:focus-visible,
+  .fabric-3d-text-button:focus-visible { outline-color: #1F3D2E; }
+  .fabric-3d-error { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 24px; color: #2A2620; font-size: 15px; text-align: center; }
+  .fabric-3d-text-button { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; border: 1px solid #8C8272; background: rgba(250, 248, 243, 0.9); color: #2A2620; font-size: 14px; font-weight: 600; }
+  .fabric-3d-text-button.is-primary { border-color: #1F3D2E; background: #1F3D2E; color: #FAF8F3; }
+  .fabric-3d-panel { padding: 8px 16px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--border); background: var(--surface); }
+  /* Two small notes right under the 3D view: a tip to use a computer (phones
+     and tablets only) and that the preview is a guide, with model credits. */
+  .fabric-3d-guide { margin-bottom: 6px; color: var(--text-secondary); font-size: 12px; line-height: 1.45; }
+  .fabric-3d-desktop-tip { display: none; color: var(--text-primary); font-weight: 600; }
+  @media (max-width: 1023px), (hover: none) and (pointer: coarse) {
+    .fabric-3d-desktop-tip { display: inline; }
+  }
+  .fabric-3d-styles { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  .fabric-3d-style { min-height: 36px; padding: 0 14px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text-secondary); font-size: 13px; font-weight: 600; transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease; }
+  .fabric-3d-style:hover { border-color: var(--green); color: var(--text-primary); }
+  .fabric-3d-style[aria-pressed='true'] { border-color: var(--green); background: var(--green); color: var(--text-on-accent); }
+  .fabric-3d-tabs { display: flex; gap: 4px; margin-bottom: 8px; overflow-x: auto; overflow-y: hidden; box-shadow: inset 0 -1px 0 var(--border); scrollbar-width: thin; }
+  .fabric-3d-tab { flex: 0 0 auto; min-height: 44px; padding: 0 14px; border-bottom: 2px solid transparent; color: var(--text-secondary); font-size: 14px; font-weight: 600; }
+  .fabric-3d-tab[aria-selected='true'] { border-bottom-color: var(--green); color: var(--green-text); }
+  .fabric-3d-note { margin-bottom: 8px; color: var(--text-secondary); font-size: 13px; }
+  .fabric-3d-actions { display: flex; flex-direction: column; gap: 10px; }
+  .fabric-3d-rail { display: flex; gap: 10px; padding-bottom: 2px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; }
+  /* Colour chips: a fixed 84 px square and one line of name, whatever the photo's size. */
+  .fabric-3d-chip { flex: 0 0 84px; width: 84px; min-width: 0; margin: 0; color: var(--text-secondary); font-size: 12px; text-align: center; scroll-snap-align: start; }
+  .fabric-3d-chip button { position: relative; display: block; width: 84px; height: 84px; padding: 0; overflow: hidden; border: 2px solid transparent; background: var(--surface-muted); }
+  .fabric-3d-chip.is-active button { border-color: var(--green); }
+  .fabric-3d-chip img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .fabric-3d-chip figcaption { overflow: hidden; padding-top: 4px; text-overflow: ellipsis; white-space: nowrap; }
+  .fabric-3d-chip.is-active figcaption { color: var(--text-primary); font-weight: 600; }
+  .fabric-3d-chip button[aria-busy='true']::after { content: ''; position: absolute; top: 6px; inset-inline-end: 6px; width: 14px; height: 14px; border: 2px solid rgba(255, 255, 255, 0.5); border-top-color: #fff; border-radius: 50%; animation: fabric-3d-spin 0.9s linear infinite; }
+  .fabric-3d-quote { display: flex; width: 100%; }
+  .fabric-3d-credits-toggle { display: inline-flex; align-items: center; min-height: 24px; padding: 0 4px; color: inherit; font-weight: 600; text-decoration: underline; }
+  .fabric-3d-credits { margin-bottom: 8px; padding-inline-start: 18px; color: var(--text-secondary); font-size: 12px; list-style: disc; }
+  @media (min-width: 768px) {
+    .fabric-3d-actions { flex-direction: row; align-items: center; }
+    .fabric-3d-rail { flex: 1 1 auto; min-width: 0; }
+    .fabric-3d-quote { flex: 0 0 auto; width: auto; }
+  }
+  /* Phones: smaller chips and tighter spacing leave more room for the model. */
+  @media (max-width: 767px) {
+    .fabric-3d-panel { padding: 6px 12px calc(10px + env(safe-area-inset-bottom)); }
+    .fabric-3d-guide { font-size: 11px; line-height: 1.4; }
+    .fabric-3d-tabs { margin-bottom: 6px; }
+    .fabric-3d-tab { min-height: 40px; padding: 0 12px; font-size: 13px; }
+    .fabric-3d-styles { margin-bottom: 6px; }
+    .fabric-3d-actions { gap: 8px; }
+    .fabric-3d-rail { gap: 8px; }
+    .fabric-3d-chip { flex-basis: 64px; width: 64px; font-size: 11px; }
+    .fabric-3d-chip button { width: 64px; height: 64px; }
+    .fabric-3d-stage-tools { top: 8px; inset-inline-start: 8px; gap: 6px; }
+    .fabric-3d-shade { padding: 0 10px; }
+    .fabric-3d-shade input { width: 92px; }
+    .fabric-3d-room-toggle { padding: 0 12px; }
+    .fabric-3d-view-controls { bottom: 8px; inset-inline-end: 8px; gap: 4px; }
+    .fabric-3d-hint { top: 58px; font-size: 12px; }
+  }
+  /* Phones held sideways: the model on the left, the panel scrolling beside it. */
+  @media (orientation: landscape) and (max-height: 500px) {
+    .fabric-3d-viewer { display: grid; grid-template-columns: minmax(0, 1fr) min(340px, 42vw); grid-template-rows: auto minmax(0, 1fr); }
+    .fabric-3d-topbar { grid-column: 1 / -1; padding-top: calc(4px + env(safe-area-inset-top)); padding-bottom: 4px; }
+    .fabric-3d-stage { grid-column: 1; grid-row: 2; }
+    .fabric-3d-panel { grid-column: 2; grid-row: 2; overflow-y: auto; overscroll-behavior: contain; border-top: 0; border-inline-start: 1px solid var(--border); padding-inline-end: calc(12px + env(safe-area-inset-right)); }
+    .fabric-3d-actions { flex-direction: column; align-items: stretch; }
+    .fabric-3d-quote { width: 100%; }
+  }
+  /* On the fabric page's photo, styled like its expand button in the other top corner. */
+  .fabric-3d-open { position: absolute; z-index: 2; top: 14px; inset-inline-start: 14px; display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 14px; border-radius: 8px; background: #FAF8F3; color: #1C1815; font-size: 14px; font-weight: 600; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18); }
+  .fabric-3d-open:hover { background: #fff; }
+  .fabric-3d-page-note { width: 100%; max-width: 760px; margin: 10px auto 0; padding: 10px 14px; border-inline-start: 3px solid var(--burgundy); background: var(--surface-muted); color: var(--text-primary); font-size: 14px; }
+  @keyframes fabric-3d-spin { to { transform: rotate(360deg); } }
+  @keyframes fabric-3d-fade-in { from { opacity: 0; } to { opacity: 1; } }
+}
