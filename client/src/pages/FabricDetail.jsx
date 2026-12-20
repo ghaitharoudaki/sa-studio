@@ -204,6 +204,13 @@ export default function FabricDetail() {
     setMagnifier(null)
   }
 
+  // Focus goes back to the button even in browsers that don't focus a button
+  // when it's clicked (Safari), where the dialog can't know where it came from.
+  const closeViewer3d = () => {
+    setViewer3dOpen(false)
+    view3dButtonRef.current?.focus()
+  }
+
   const handleViewer3dFail = (error) => {
     console.warn('3D preview: the viewer could not be loaded.', error)
     setViewer3dOpen(false)
@@ -587,13 +594,13 @@ export default function FabricDetail() {
 
       {viewer3dOpen && (
         <Viewer3DBoundary onFail={handleViewer3dFail}>
-          <Suspense fallback={<Viewer3DLoading fabricName={fabric.name} onClose={() => setViewer3dOpen(false)} />}>
+          <Suspense fallback={<Viewer3DLoading fabricName={fabric.name} onClose={closeViewer3d} />}>
             <Fabric3DViewer
               fabric={fabric}
               colors={colors}
               activeColorId={selectedColor?.id ?? null}
               onColorChange={handleViewer3dColor}
-              onClose={() => setViewer3dOpen(false)}
+              onClose={closeViewer3d}
             />
           </Suspense>
         </Viewer3DBoundary>
