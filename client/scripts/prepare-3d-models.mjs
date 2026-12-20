@@ -80,28 +80,6 @@ const MODELS = [
     meshMaterials: { 'Line1789534131.002': 'frame' },
     fabricNormalMap: true,
   },
-  {
-    // sofa_02 by Kirill Sannikov, Poly Haven, CC0: a tufted Chesterfield.
-    name: 'sofa-chesterfield',
-    version: 1,
-    source: 'models-src/sofa_02/sofa_02_1k.gltf',
-    budgetKB: 260,
-    maxTriangles: 4000,
-    keepTextures: true,
-    // The seat cushion is its own mesh; the tufted body and the orange-brown
-    // wood base are one connected piece, told apart triangle by triangle
-    // (the leather is a dark grey, the wood a bright orange-brown).
-    splitFabric: {
-      mesh: 'Plane.001',
-      // Wood is a saturated orange-brown; near-black leather can read as
-      // saturated too, so brightness decides it.
-      isFabric: ({ s, v }) => !(s > 0.45 && v > 0.15),
-      perTriangle: true,
-    },
-    meshMaterials: { 'Mesh.007': 'fabric', 'Plane.001': 'frame' },
-    fabricNormalMap: true,
-    evenFabricScale: true,
-  },
   // Room pieces: Poly Haven, CC0. Loaded only when a visitor turns the room on.
   roomPiece('coffee-table', 'coffee_table_round_01', { budgetKB: 320, maxTriangles: 5000 }),
   // The soil is a 54,000-triangle scan; the room draws a flat soil disc instead.
@@ -194,10 +172,8 @@ function subPrimitive(doc, prim, triangles) {
 }
 
 // Splits one textured primitive into fabric and non-fabric primitives by
-// connected piece of geometry and the piece's average base-colour texel, or,
-// with perTriangle, triangle by triangle (when upholstery and frame are one
-// connected piece).
-async function splitFabricPieces(doc, { mesh: meshName, isFabric, perTriangle = false }, fabricMaterial, label) {
+// connected piece of geometry and the piece's average base-colour texel.
+async function splitFabricPieces(doc, { mesh: meshName, isFabric }, fabricMaterial, label) {
   const mesh = doc.getRoot().listMeshes().find((m) => m.getName() === meshName);
   if (!mesh || mesh.listPrimitives().length !== 1) throw new Error(`${label}: expected one primitive in mesh "${meshName}".`);
   const prim = mesh.listPrimitives()[0];
@@ -247,7 +223,7 @@ async function splitFabricPieces(doc, { mesh: meshName, isFabric, perTriangle = 
 
   const pieces = new Map();
   for (let t = 0; t < triangleCount; t += 1) {
-    const root = perTriangle ? t : find(firstKey[t]);
+    const root = find(firstKey[t]);
     if (!pieces.has(root)) pieces.set(root, { triangles: [], rgb: [0, 0, 0] });
     const piece = pieces.get(root);
     let cu = 0;
@@ -269,9 +245,8 @@ async function splitFabricPieces(doc, { mesh: meshName, isFabric, perTriangle = 
     const hsv = rgbToHsv(rgb);
     const fabric = isFabric(hsv);
     (fabric ? fabricTriangles : otherTriangles).push(...piece.triangles);
-    if (!perTriangle) console.log(`  piece ${String(piece.triangles.length).padStart(5)} tris, rgb ${rgb.join(',')} -> ${fabric ? 'fabric' : 'frame'}`);
+    console.log(`  piece ${String(piece.triangles.length).padStart(5)} tris, rgb ${rgb.join(',')} -> ${fabric ? 'fabric' : 'frame'}`);
   }
-  if (perTriangle) console.log(`  by triangle: ${fabricTriangles.length} fabric, ${otherTriangles.length} frame`);
   if (!fabricTriangles.length) throw new Error(`${label}: no fabric pieces found.`);
 
   const otherPrim = subPrimitive(doc, prim, otherTriangles).setMaterial(prim.getMaterial());
@@ -456,7 +431,6 @@ function measureFabric(doc) {
         }
       }
       results.push({
-        prim,
         mesh: mesh.getName(),
         uvMetresPerUnit: Math.sqrt(worldArea / uvArea),
         upright: uprightArea ? uprightDot / uprightArea : 0,
@@ -467,8 +441,8 @@ function measureFabric(doc) {
   return results;
 }
 
-// Gives the fabric material the model's own normal map (tufting, seams,
-// welts) on a second UV set, TEXCOORD_1: orientFabricIslands then turns
+// Gives the fabric material the model's own normal map (seams, welts) on a
+// second UV set, TEXCOORD_1: orientFabricIslands then turns
 // TEXCOORD_0 for the swatch while the normal map keeps the original layout.
 // Runs after dedup, which would otherwise merge the two identical UV sets.
 function keepFabricNormalMap(doc, fabricMaterial, label) {
@@ -483,23 +457,6 @@ function keepFabricNormalMap(doc, fabricMaterial, label) {
       const uv = prim.getAttribute('TEXCOORD_0');
       const copy = doc.createAccessor().setType('VEC2').setArray(uv.getArray().slice()).setBuffer(buffer);
       prim.setAttribute('TEXCOORD_1', copy);
-    }
-  }
-}
-
-// Scales each fabric part's swatch UVs (TEXCOORD_0) so one UV unit spans as
-// many metres as on the first part: the viewer sets one repeat for all of a
-// model's fabric, so the pattern must come out the same size everywhere.
-function evenFabricScale(measured) {
-  const target = measured[0].uvMetresPerUnit;
-  for (const { prim, uvMetresPerUnit } of measured.slice(1)) {
-    const scale = uvMetresPerUnit / target;
-    if (Math.abs(scale - 1) < 0.01) continue;
-    const uv = prim.getAttribute('TEXCOORD_0');
-    const element = [];
-    for (let i = 0; i < uv.getCount(); i += 1) {
-      uv.getElement(i, element);
-      uv.setElement(i, [element[0] * scale, element[1] * scale]);
     }
   }
 }
@@ -556,11 +513,7 @@ async function prepare(model) {
 
   if (model.fabricNormalMap) keepFabricNormalMap(doc, fabricMaterial, label);
   orientFabricIslands(doc, label);
-  let measured = measureFabric(doc);
-  if (model.evenFabricScale && measured.length > 1) {
-    evenFabricScale(measured);
-    measured = measureFabric(doc);
-  }
+  const measured = measureFabric(doc);
 
   if (model.keepTextures) {
     const size = model.textureSize || 512;

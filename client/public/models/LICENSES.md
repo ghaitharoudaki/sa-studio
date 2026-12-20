@@ -5,8 +5,9 @@ was prepared from the source below with `npm run models`
 (`client/scripts/prepare-3d-models.mjs`). The pillow, pillow trim, curtains,
 curtain rod, window frame, wall, skirting board and floor are built in code
 (`src/components/fabric3d/proceduralGeometry.js`) and are our own work, as
-is the teak sun lounger for outdoor upholstery, its cushions and its wood
-texture (`src/components/fabric3d/sunLounger.js`). So
+are the modern sofa (`src/components/fabric3d/modernSofa.js`) and the teak
+sun lounger for outdoor upholstery, with its cushions and wood texture
+(`src/components/fabric3d/sunLounger.js`). So
 are the optional room view's walls, wall mouldings, skirting boards, garden
 wall, soil and the oak floor, rug and stone paving textures, which are built
 and drawn in code (`src/components/fabric3d/rooms/`).
@@ -52,19 +53,6 @@ and drawn in code (`src/components/fabric3d/rooms/`).
   islands so the swatch runs up the back. Textures shrunk from 1K to 512 px
   and converted to WebP (`EXT_texture_webp`). Geometry quantised with
   `KHR_mesh_quantization`.
-
-## sofa-chesterfield.v1.glb
-
-- **Model:** Sofa 02, https://polyhaven.com/a/sofa_02
-- **Author:** Kirill Sannikov
-- **Licence:** CC0 1.0 Universal (public domain), https://polyhaven.com/license
-- **Changes:** split the tufted body from the wooden base triangle by
-  triangle by colour, and gave it and the seat cushion a plain material (the
-  viewer puts the fabric swatch on them, over the model's own tufting normal
-  map, kept on a second UV set). Turned some UV islands so the swatch runs up
-  the back, and scaled the seat cushion's swatch UVs to match the body.
-  Textures shrunk from 1K to 512 px and converted to WebP
-  (`EXT_texture_webp`). Geometry quantised with `KHR_mesh_quantization`.
 
 The room pieces below come from Poly Haven under CC0 1.0 Universal (public
 domain), https://polyhaven.com/license. For each one the 1K glTF download was

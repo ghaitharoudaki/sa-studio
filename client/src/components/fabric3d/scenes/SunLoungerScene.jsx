@@ -5,9 +5,10 @@ import { useThree } from '@react-three/fiber'
 import { MeshStandardMaterial, Quaternion, Vector3 } from 'three'
 import { uvRepeat } from '../../../lib/swatch'
 import { PROCEDURAL_UV_METRES_PER_UNIT } from '../models'
+import { makeCushionGeometry } from '../proceduralGeometry'
 import { ContactShadow } from '../SceneStage'
 import { disposeAll, useReportReady } from '../sceneUtils'
-import { LOUNGER, loungerBars, makeBarGeometry, makeCushionGeometry, makeTeakTexture } from '../sunLounger'
+import { LOUNGER, loungerBars, makeBarGeometry, makeTeakTexture } from '../sunLounger'
 import { useFabricSurface } from '../useFabricTexture'
 
 const Z_AXIS = new Vector3(0, 0, 1)

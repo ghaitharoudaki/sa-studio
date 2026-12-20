@@ -4,7 +4,7 @@
 // at -z and its foot towards the camera. Cushion UVs are in metres of fabric
 // (glTF convention, v running down the image towards the foot), so the swatch
 // repeat is exact and the pattern's top points to the head.
-import { BoxGeometry, CanvasTexture, MathUtils, RepeatWrapping, SRGBColorSpace, Vector3 } from 'three'
+import { BoxGeometry, CanvasTexture, MathUtils, RepeatWrapping, SRGBColorSpace } from 'three'
 
 export const LOUNGER = {
   railX: 0.325,
@@ -21,45 +21,6 @@ export const LOUNGER = {
 
 // Teak grain runs along u; one tile is 0.6 m along the grain by 0.15 m across.
 const TEAK_TILE = [0.6, 0.15]
-
-// A soft cushion: a box with rounded edges and a slightly swollen top, centred
-// on the origin, `length` along z. UVs: top and bottom (x, z), ends (x, -y),
-// sides (z, -y), all in metres from the cushion's corner.
-export function makeCushionGeometry({ width, thickness, length, radius = 0.03, swell = 0.012 }) {
-  const geometry = new BoxGeometry(width, thickness, length, 28, 6, 56)
-  const position = geometry.getAttribute('position')
-  const normal = geometry.getAttribute('normal')
-  const uv = geometry.getAttribute('uv')
-  const half = [width / 2, thickness / 2, length / 2]
-  const inner = half.map((h) => Math.max(0, h - radius))
-  const point = new Vector3()
-  const core = new Vector3()
-  const direction = new Vector3()
-  const face = new Vector3()
-  for (let i = 0; i < position.count; i += 1) {
-    point.fromBufferAttribute(position, i)
-    face.fromBufferAttribute(normal, i)
-    core.set(
-      MathUtils.clamp(point.x, -inner[0], inner[0]),
-      MathUtils.clamp(point.y, -inner[1], inner[1]),
-      MathUtils.clamp(point.z, -inner[2], inner[2]),
-    )
-    direction.subVectors(point, core)
-    if (direction.lengthSq() < 1e-12) direction.copy(face)
-    else direction.normalize()
-    point.copy(core).addScaledVector(direction, radius)
-    if (direction.y > 0) {
-      point.y += swell * direction.y * (1 - (point.x / half[0]) ** 2) * (1 - (point.z / half[2]) ** 2)
-    }
-    position.setXYZ(i, point.x, point.y, point.z)
-    normal.setXYZ(i, direction.x, direction.y, direction.z)
-    if (Math.abs(face.y) > 0.5) uv.setXY(i, point.x + half[0], point.z + half[2])
-    else if (Math.abs(face.z) > 0.5) uv.setXY(i, point.x + half[0], half[1] - point.y)
-    else uv.setXY(i, point.z + half[2], half[1] - point.y)
-  }
-  geometry.computeBoundingSphere()
-  return geometry
-}
 
 // A wooden bar `length` long along z, its cross-section `width` (x) by
 // `height` (y), with UVs in metres so the grain runs along it.

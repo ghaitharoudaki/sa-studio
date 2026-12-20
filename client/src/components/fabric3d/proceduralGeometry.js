@@ -1,8 +1,8 @@
 // Geometry built in code for the 3D viewer: pillow, pillow trim, curtain
-// panels and flat surfaces. UVs are in metres of real fabric and follow glTF's
+// panels, cushions and flat surfaces. UVs are in metres of real fabric and follow glTF's
 // convention (v runs down the image), so the repeat maths is exact and the
 // swatch's top edge points up.
-import { BufferGeometry, Float32BufferAttribute, PlaneGeometry } from 'three'
+import { BoxGeometry, BufferGeometry, Float32BufferAttribute, MathUtils, PlaneGeometry, Vector3 } from 'three'
 
 function buildGeometry({ positions, uvs, indices, normals }) {
   const geometry = new BufferGeometry()
@@ -175,5 +175,47 @@ export function makeMetreUvPlane(width, height) {
   for (let i = 0; i < position.count; i += 1) {
     uv.setXY(i, position.getX(i) + width / 2, height / 2 - position.getY(i))
   }
+  return geometry
+}
+
+// A soft cushion or upholstered block: a box with rounded edges and a slightly
+// swollen top, centred on the origin, `length` along z, with a vertex about
+// every 2 cm so the edges round smoothly. UVs: top and bottom (x, z), ends
+// (x, -y), sides (z, -y), all in metres from the cushion's corner. Shared by
+// the sun lounger and the modern sofa.
+export function makeCushionGeometry({ width, thickness, length, radius = 0.03, swell = 0.012 }) {
+  const segments = (size) => Math.min(120, Math.max(2, Math.ceil(size / 0.02)))
+  const geometry = new BoxGeometry(width, thickness, length, segments(width), segments(thickness), segments(length))
+  const position = geometry.getAttribute('position')
+  const normal = geometry.getAttribute('normal')
+  const uv = geometry.getAttribute('uv')
+  const half = [width / 2, thickness / 2, length / 2]
+  const inner = half.map((h) => Math.max(0, h - radius))
+  const point = new Vector3()
+  const core = new Vector3()
+  const direction = new Vector3()
+  const face = new Vector3()
+  for (let i = 0; i < position.count; i += 1) {
+    point.fromBufferAttribute(position, i)
+    face.fromBufferAttribute(normal, i)
+    core.set(
+      MathUtils.clamp(point.x, -inner[0], inner[0]),
+      MathUtils.clamp(point.y, -inner[1], inner[1]),
+      MathUtils.clamp(point.z, -inner[2], inner[2]),
+    )
+    direction.subVectors(point, core)
+    if (direction.lengthSq() < 1e-12) direction.copy(face)
+    else direction.normalize()
+    point.copy(core).addScaledVector(direction, radius)
+    if (direction.y > 0) {
+      point.y += swell * direction.y * (1 - (point.x / half[0]) ** 2) * (1 - (point.z / half[2]) ** 2)
+    }
+    position.setXYZ(i, point.x, point.y, point.z)
+    normal.setXYZ(i, direction.x, direction.y, direction.z)
+    if (Math.abs(face.y) > 0.5) uv.setXY(i, point.x + half[0], point.z + half[2])
+    else if (Math.abs(face.z) > 0.5) uv.setXY(i, point.x + half[0], half[1] - point.y)
+    else uv.setXY(i, point.z + half[2], half[1] - point.y)
+  }
+  geometry.computeBoundingSphere()
   return geometry
 }
