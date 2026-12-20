@@ -654,3 +654,27 @@ test('Armani Casa: the h2 names the design, not the maker banner', () => {
   assert.equal(product.name, 'AIDA')
   assert.equal(product.collection, 'PRECIOUS FIBERS 4')
 })
+
+test('Adawall: design name, number, collection and full-size colours', () => {
+  const R = 'https://www.adawall.com.tr/resimler'
+  const html = `<html><body>
+    <h1 class="site-logo"><a href="/en"><img src="/assets/img/adawall-logo.png"></a></h1>
+    <img src="/assets/img/languages/en.svg">
+    <div class="images"><a href="${R}/800/Products/1__10_.jpg" class="kl-store-main-image zoom"><img src="${R}/450/Products/1__10_.jpg"></a>
+    <div class="thumbnails"><a href="${R}/800/Product-Variations/7800-1.jpg" class="zoom"><img data-src="${R}/75/Product-Variations/7800-1.jpg"></a>
+    <a href="${R}/800/Product-Variations/7800-2.jpg" class="zoom"><img data-src="${R}/75/Product-Variations/7800-2.jpg"></a></div></div>
+    <h2 class="product_title entry-title"> 7800 | Branches of Tree in Blossom - flower motif wallpaper </h2>
+    <h2 class="fs-s mb-15"> SEVEN / 7800 | Branches of Tree in Blossom - flower motif wallpaper </h2>
+    <ul><li class="lp-post"><a href="/en/p/x"><img data-src="${R}/50x80/6519/5.jpg"></a></li></ul>
+  </body></html>`
+  const product = extractProduct(html, 'https://www.adawall.com.tr/en/wallpaper-collections/adawall-seven-vol1-wallpaper-collection/product-106', BRANDS.adawall)
+  assert.equal(product.name, 'Branches of Tree in Blossom')
+  assert.equal(product.reference, '7800')
+  assert.equal(product.collection, 'SEVEN')
+  assert.deepEqual(product.colors.map((c) => [c.code, c.image]), [
+    ['7800-1', `${R}/800/Product-Variations/7800-1.jpg`],
+    ['7800-2', `${R}/800/Product-Variations/7800-2.jpg`],
+  ])
+  assert.deepEqual(product.images, [`${R}/800/Product-Variations/7800-1.jpg`])
+  assert.ok(productPattern(BRANDS.adawall).test('/en/wallpaper-collections/adawall-seven-vol1-wallpaper-collection/product-106'))
+})

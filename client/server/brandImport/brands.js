@@ -182,6 +182,32 @@ export const BRANDS = {
     mainImageOnly: true,
     category: upholstery,
   },
+  adawall: {
+    name: 'Adawall',
+    site: 'https://www.adawall.com.tr',
+    hosts: ['www.adawall.com.tr', 'adawall.com.tr'],
+    imageHosts: ['www.adawall.com.tr', 'adawall.com.tr'],
+    adapter: 'html',
+    listing: {
+      // /en/wallpaper-collections lists every collection on one page.
+      collectionIndex: { path: '/en/wallpaper-collections', maxPages: 1, linkPattern: /^\/en\/wallpaper-collections\/[^/]+\/?$/i },
+    },
+    note: 'Type a collection name (like Seven or Fulya) or paste a collection or product link.',
+    productLinkPattern: /\/(wallpaper-collections|koleksiyonlar)\/[^/]+\/product-\d+\/?$/i,
+    // The h2 reads "7800 | Branches of Tree in Blossom - flower motif wallpaper".
+    nameSelector: 'h2.product_title',
+    nameReference: /^([A-Z0-9][A-Z0-9-]*)\s*\|\s*(.+?)(?:\s+-\s+[^-]+)?$/i,
+    collectionSelector: 'h2.fs-s',
+    collectionPattern: /^(.+?)\s*\//,
+    // Colours are /resimler/<size>/Product-Variations/7800-1.jpg; 800 is the
+    // biggest. The main /Products/ picture is often a room shot, so it's left out.
+    swatchPattern: /\/resimler\/[0-9x]+\/Product-Variations\//i,
+    fullSizeImage: (url) => url.replace(/\/resimler\/[0-9x]+\//i, '/resimler/800/'),
+    colorsFromSwatches: true,
+    colorCodePattern: /\/([A-Z0-9]+-[A-Z0-9]+)\.(?:jpe?g|png|webp)/i,
+    mainImageOnly: true,
+    category: wallpaper,
+  },
   jannellivolpi: {
     name: 'Jannelli&Volpi',
     site: 'https://jannellievolpi.it',

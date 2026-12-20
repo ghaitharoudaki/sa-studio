@@ -483,7 +483,9 @@ export function extractProduct(html, pageUrl, brand, { collectionHint = '' } = {
   const name = clean(firstText(ld?.name) || named || h1 || stripSiteName(meta(root, 'og:title') || clean(root.querySelector('title')?.text || ''), brand) || nameFromUrl(pageUrl))
 
   let reference = clean(firstText(ld?.sku) || firstText(ld?.mpn) || specs.Reference || '')
-  const collectionLink = brand.collectionSelector ? root.querySelectorAll(brand.collectionSelector).map((el) => clean(el.text)).find(Boolean) || '' : ''
+  let collectionLink = brand.collectionSelector ? root.querySelectorAll(brand.collectionSelector).map((el) => clean(el.text)).find(Boolean) || '' : ''
+  // Adawall: the tab heading reads "SEVEN / 7800 | ...": the collection is before the slash.
+  if (collectionLink && brand.collectionPattern) collectionLink = clean(collectionLink.match(brand.collectionPattern)?.[1] || '')
   const collection = clean(specs.Collection || collectionLink || collectionHint || '')
 
   let description = decode(firstText(ld?.description) || '')
@@ -592,6 +594,13 @@ export function extractProduct(html, pageUrl, brand, { collectionHint = '' } = {
   let designName = brand.singleColour ? name.replace(/_/g, ' ') : name
   // Agena: "ACHROME / Art. unito-120" is the design ACHROME, article unito-120.
   // Armani Casa: "AIDA N. 9020" is the design AIDA, article 9020.
+  // Adawall: "7800 | Branches of Tree in Blossom - flower motif wallpaper" is
+  // design 7800, named "Branches of Tree in Blossom".
+  const referenced = brand.nameReference ? designName.match(brand.nameReference) : null
+  if (referenced) {
+    designName = clean(referenced[2])
+    reference = clean(referenced[1])
+  }
   const numbered = designName.match(/^(.+?)\s+N\.\s*(\d+)$/i)
   if (numbered) {
     designName = clean(numbered[1])
