@@ -671,7 +671,7 @@ test('Adawall: design name, number, collection and full-size colours', () => {
   assert.equal(product.name, 'Branches of Tree in Blossom')
   assert.equal(product.reference, '7800')
   assert.equal(product.collection, 'SEVEN')
-  assert.deepEqual(product.colors.map((c) => [c.code, c.image]), [
+  assert.deepEqual(product.colors.map((c) => [c.name, c.image]), [
     ['7800-1', `${R}/800/Product-Variations/7800-1.jpg`],
     ['7800-2', `${R}/800/Product-Variations/7800-2.jpg`],
   ])
