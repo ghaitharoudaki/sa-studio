@@ -14,10 +14,11 @@ import { useFabricSurface } from '../useFabricTexture'
 const PILLOW_SIZE = 0.5
 const TILT = MathUtils.degToRad(20)
 
-export default function BorderScene({ scene, swatchUrl, repeatCm, tier, onReady, textureCallbacks }) {
+export default function BorderScene({ scene, swatchUrl, swatchIsPhoto, repeatCm, tier, onReady, textureCallbacks }) {
   const band = MathUtils.clamp(repeatCm / 100, 0.01, 0.2)
   const trim = useFabricSurface({
     url: swatchUrl,
+    photo: swatchIsPhoto,
     scene,
     tier,
     repeatX: uvRepeat(PROCEDURAL_UV_METRES_PER_UNIT, repeatCm),

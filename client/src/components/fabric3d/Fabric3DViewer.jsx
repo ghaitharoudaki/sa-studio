@@ -7,7 +7,7 @@ import { useSite } from '../../context/SiteContext'
 import { useModalBehavior } from '../../hooks/useModalBehavior'
 import { getCategoryTranslationKey } from '../../lib/i18nHelpers'
 import { fabricQuoteMessage, whatsappLink } from '../../lib/quote'
-import { colorHasOwnSwatch, getRepeatCm, getScenesForFabric, swatchForColor } from '../../lib/swatch'
+import { colorHasOwnTexture, getRepeatCm, getScenesForFabric, mainTexture, textureForColor } from '../../lib/swatch'
 import { getDevice3DSupport } from '../../lib/webgl3d'
 import SceneStage from './SceneStage'
 import { MODEL_CREDITS, SCENE_PRESETS } from './models'
@@ -128,17 +128,20 @@ export default function Fabric3DViewer({ fabric, colors = [], activeColorId = nu
   const objectLabel = sceneId ? t(SCENE_LABEL_KEYS[sceneId]) : ''
 
   const selectedColor = colors.find((color) => color.id === activeColorId) || null
-  // A colour whose own swatch failed falls back to the main swatch, so the
-  // note's "shows the main colour" is true. The previous texture stays on
-  // screen until the main swatch has loaded.
-  const mainSwatchUrl = swatchForColor(fabric, null)
-  const colourSwatchUrl = swatchForColor(fabric, selectedColor)
-  const colourSwatchFailed = colourSwatchUrl !== mainSwatchUrl && failedUrls.has(colourSwatchUrl)
-  const swatchUrl = colourSwatchFailed ? mainSwatchUrl : colourSwatchUrl
+  // Each colour shows its 3D swatch or its photo. One whose texture failed
+  // falls back to the main texture, so the note's "shows the main colour" is
+  // true; the previous texture stays on screen until that has loaded.
+  const mainSwatch = mainTexture(fabric)
+  const colourSwatch = textureForColor(fabric, selectedColor)
+  const colourSwatchFailed = Boolean(colourSwatch && mainSwatch)
+    && colourSwatch.url !== mainSwatch.url
+    && failedUrls.has(colourSwatch.url)
+  const swatch = colourSwatchFailed ? mainSwatch : colourSwatch
+  const swatchUrl = swatch?.url || ''
   const unavailable = !SceneComponent || !preset || !swatchUrl
   const shownStatus = unavailable ? 'error' : status
   const colourName = selectedColor?.color_name || t('view3dMainColour')
-  const colourSwatchMissing = Boolean(selectedColor) && (!colorHasOwnSwatch(selectedColor) || colourSwatchFailed)
+  const colourSwatchMissing = Boolean(selectedColor) && (!colorHasOwnTexture(selectedColor) || colourSwatchFailed)
   const colourBusy = shownStatus === 'ready' && shownUrl !== swatchUrl && !failedUrls.has(swatchUrl)
   const repeatCm = getRepeatCm(fabric, current?.category)
   const quoteHref = whatsappLink(fabricQuoteMessage(fabric, { colorName: selectedColor?.color_name || '', language }))
@@ -311,6 +314,7 @@ export default function Fabric3DViewer({ fabric, colors = [], activeColorId = nu
                   <SceneComponent
                     scene={sceneId}
                     swatchUrl={swatchUrl}
+                    swatchIsPhoto={Boolean(swatch?.photo)}
                     repeatCm={repeatCm}
                     tier={tier}
                     onReady={handleReady}

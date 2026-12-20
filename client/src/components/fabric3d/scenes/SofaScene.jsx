@@ -16,10 +16,11 @@ import { useFabricSurface } from '../useFabricTexture'
 const PILLOW_POSITION = [0.58, 0.66, -0.29]
 const PILLOW_ROTATION = [-0.31, -0.28, -0.04]
 
-export default function SofaScene({ scene, swatchUrl, repeatCm, tier, onReady, textureCallbacks }) {
+export default function SofaScene({ scene, swatchUrl, swatchIsPhoto, repeatCm, tier, onReady, textureCallbacks }) {
   const gltf = useModel(MODELS.sofa.url)
   const sofaFabric = useFabricSurface({
     url: swatchUrl,
+    photo: swatchIsPhoto,
     scene,
     tier,
     repeatX: uvRepeat(MODELS.sofa.uvMetresPerUnit, repeatCm),
@@ -27,6 +28,7 @@ export default function SofaScene({ scene, swatchUrl, repeatCm, tier, onReady, t
   })
   const pillowFabric = useFabricSurface({
     url: swatchUrl,
+    photo: swatchIsPhoto,
     scene,
     tier,
     repeatX: uvRepeat(PROCEDURAL_UV_METRES_PER_UNIT, repeatCm),

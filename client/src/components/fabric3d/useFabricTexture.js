@@ -1,22 +1,27 @@
 // Swatch textures for the 3D viewer. Each swatch image is downloaded once per
 // session; every mesh gets its own configured clone (repeat, wrap, colour
 // space, anisotropy), and the previous texture stays on screen until the next
-// one has loaded.
+// one has loaded. A product photo standing in for a swatch is trimmed and
+// cropped to a square first (see lib/photoSwatch.js).
 import { useEffect, useEffectEvent, useMemo, useState } from 'react'
 import { useThree } from '@react-three/fiber'
-import { RepeatWrapping, SRGBColorSpace, TextureLoader } from 'three'
+import { CanvasTexture, RepeatWrapping, SRGBColorSpace, TextureLoader } from 'three'
+import { photoSwatchCanvas } from '../../lib/photoSwatch'
 import { makeFabricMaterial, setFabricMap } from './fabricMaterials'
 
 const swatchLoader = new TextureLoader().setCrossOrigin('anonymous')
 const swatches = new Map()
 
-function loadSwatch(url) {
-  if (!swatches.has(url)) {
-    const promise = swatchLoader.loadAsync(url)
-    promise.catch(() => swatches.delete(url))
-    swatches.set(url, promise)
+function loadSwatch(url, photo) {
+  const key = `${photo ? 'photo' : 'swatch'} ${url}`
+  if (!swatches.has(key)) {
+    const promise = photo
+      ? photoSwatchCanvas(url).then((canvas) => new CanvasTexture(canvas))
+      : swatchLoader.loadAsync(url)
+    promise.catch(() => swatches.delete(key))
+    swatches.set(key, promise)
   }
-  return swatches.get(url)
+  return swatches.get(key)
 }
 
 // All geometry in the viewer uses glTF's UV convention (v runs down the
@@ -33,7 +38,7 @@ function configuredClone(base, repeatX, repeatY, maxAnisotropy) {
   return texture
 }
 
-export function useFabricTexture(url, repeatX, repeatY = repeatX, { onShown, onError } = {}) {
+export function useFabricTexture(url, photo, repeatX, repeatY = repeatX, { onShown, onError } = {}) {
   const gl = useThree((state) => state.gl)
   const invalidate = useThree((state) => state.invalidate)
   const [current, setCurrent] = useState({ texture: null, url: '', error: null })
@@ -43,7 +48,7 @@ export function useFabricTexture(url, repeatX, repeatY = repeatX, { onShown, onE
   useEffect(() => {
     if (!url) return undefined
     let cancelled = false
-    loadSwatch(url).then(
+    loadSwatch(url, photo).then(
       (base) => {
         if (cancelled) return
         const texture = configuredClone(base, repeatX, repeatY, gl.capabilities.getMaxAnisotropy())
@@ -59,7 +64,7 @@ export function useFabricTexture(url, repeatX, repeatY = repeatX, { onShown, onE
     return () => {
       cancelled = true
     }
-  }, [url, repeatX, repeatY, gl])
+  }, [url, photo, repeatX, repeatY, gl])
 
   // Each clone is disposed once it has been replaced, or when the scene closes.
   useEffect(() => {
@@ -75,9 +80,9 @@ export function useFabricTexture(url, repeatX, repeatY = repeatX, { onShown, onE
 
 // A fabric material for one scene, with the swatch on it. Throws (to the
 // scene's error boundary) only if the very first swatch fails to load.
-export function useFabricSurface({ url, scene, tier, repeatX, repeatY = repeatX, callbacks }) {
+export function useFabricSurface({ url, photo = false, scene, tier, repeatX, repeatY = repeatX, callbacks }) {
   const material = useMemo(() => makeFabricMaterial(scene, tier), [scene, tier])
-  const { texture, error } = useFabricTexture(url, repeatX, repeatY, callbacks)
+  const { texture, error } = useFabricTexture(url, photo, repeatX, repeatY, callbacks)
 
   useEffect(() => {
     setFabricMap(material, texture)

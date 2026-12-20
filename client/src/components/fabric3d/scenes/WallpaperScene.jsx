@@ -16,10 +16,11 @@ const SKIRTING = { height: 0.1, depth: 0.018 }
 // The side table is 0.57 × 0.42 m and 0.70 m tall.
 const TABLE_POSITION = [0.95, 0, 0.235]
 
-export default function WallpaperScene({ scene, swatchUrl, repeatCm, tier, onReady, textureCallbacks }) {
+export default function WallpaperScene({ scene, swatchUrl, swatchIsPhoto, repeatCm, tier, onReady, textureCallbacks }) {
   const gltf = useModel(MODELS.sideTable.url)
   const paper = useFabricSurface({
     url: swatchUrl,
+    photo: swatchIsPhoto,
     scene,
     tier,
     repeatX: uvRepeat(PROCEDURAL_UV_METRES_PER_UNIT, repeatCm),

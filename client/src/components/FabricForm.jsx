@@ -525,7 +525,7 @@ export default function FabricForm({ fabric = null, onSubmit, onCancel, isLoadin
                       </button>
                     </span>
                   ) : (
-                    <span>{t('swatch3dUsesMain')}</span>
+                    <span>{t(variant.image ? 'swatch3dUsesPhoto' : 'swatch3dUsesMain')}</span>
                   )}
                 </div>
               </div>

@@ -8,10 +8,11 @@ import { ContactShadow } from '../SceneStage'
 import { cloneModel, useReportReady } from '../sceneUtils'
 import { useFabricSurface } from '../useFabricTexture'
 
-export default function LoungeChairScene({ scene, swatchUrl, repeatCm, tier, onReady, textureCallbacks }) {
+export default function LoungeChairScene({ scene, swatchUrl, swatchIsPhoto, repeatCm, tier, onReady, textureCallbacks }) {
   const gltf = useModel(MODELS.loungeChair.url)
   const fabric = useFabricSurface({
     url: swatchUrl,
+    photo: swatchIsPhoto,
     scene,
     tier,
     repeatX: uvRepeat(MODELS.loungeChair.uvMetresPerUnit, repeatCm),

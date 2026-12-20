@@ -85,12 +85,28 @@ export function isUsableSwatchUrl(url) {
 
 export const colorHasOwnSwatch = (color) => isUsableSwatchUrl(color?.swatch_image)
 
-// The swatch the viewer should show for a colour (null = the main swatch).
-// A colour without a usable swatch of its own falls back to the fabric's.
-export function swatchForColor(fabric, color) {
-  if (colorHasOwnSwatch(color)) return color.swatch_image.trim()
-  return isUsableSwatchUrl(fabric?.swatch_image) ? fabric.swatch_image.trim() : ''
+// A colour shows its own swatch, or else its own photo.
+export const colorHasOwnTexture = (color) => colorHasOwnSwatch(color) || isUsableSwatchUrl(color?.image)
+
+const firstUsable = (...urls) => urls.find(isUsableSwatchUrl)?.trim() || ''
+
+// What the model is covered with: { url, photo }, or null if nothing usable.
+// A 3D swatch from the admin area wins. Without one, the product photo is used
+// (photo: true), which the viewer trims and crops to a square as it loads, so
+// its scale is a guess until someone crops a proper swatch.
+export function mainTexture(fabric) {
+  if (isUsableSwatchUrl(fabric?.swatch_image)) return { url: fabric.swatch_image.trim(), photo: false }
+  const photo = firstUsable(fabric?.image, ...(Array.isArray(fabric?.images) ? fabric.images : []))
+  return photo ? { url: photo, photo: true } : null
 }
 
-// "View in 3D" needs a usable swatch and at least one category with an object.
-export const canShowFabric3D = (fabric) => isUsableSwatchUrl(fabric?.swatch_image) && getScenesForFabric(fabric).length > 0
+// The texture for a colour (null = the main colour): its swatch, else its
+// photo, else the fabric's main texture.
+export function textureForColor(fabric, color) {
+  if (colorHasOwnSwatch(color)) return { url: color.swatch_image.trim(), photo: false }
+  if (isUsableSwatchUrl(color?.image)) return { url: color.image.trim(), photo: true }
+  return mainTexture(fabric)
+}
+
+// "View in 3D" needs a swatch or photo and at least one category with an object.
+export const canShowFabric3D = (fabric) => Boolean(mainTexture(fabric)) && getScenesForFabric(fabric).length > 0

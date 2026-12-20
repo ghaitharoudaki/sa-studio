@@ -38,9 +38,10 @@ const FRAME_BARS = [
   [FRAME_BAR * 0.7, OPENING.height, 0, OPENING.sill + OPENING.height / 2],
 ]
 
-export default function CurtainScene({ scene, swatchUrl, repeatCm, tier, onReady, textureCallbacks }) {
+export default function CurtainScene({ scene, swatchUrl, swatchIsPhoto, repeatCm, tier, onReady, textureCallbacks }) {
   const fabric = useFabricSurface({
     url: swatchUrl,
+    photo: swatchIsPhoto,
     scene,
     tier,
     repeatX: uvRepeat(PROCEDURAL_UV_METRES_PER_UNIT, repeatCm),

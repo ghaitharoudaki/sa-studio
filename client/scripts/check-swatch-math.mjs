@@ -8,9 +8,12 @@ import {
   getRepeatCm,
   getScenesForFabric,
   isUsableSwatchUrl,
-  swatchForColor,
+  mainTexture,
+  textureForColor,
+  colorHasOwnTexture,
   canShowFabric3D,
 } from '../src/lib/swatch.js'
+import { photoContentBox, centreSquare } from '../src/lib/photoSwatch.js'
 import { DEFAULT_SUPABASE_URL } from '../src/lib/supabaseDefaults.js'
 
 const near = (actual, expected, tolerance = 0.001) => {
@@ -53,15 +56,50 @@ assert.equal(isUsableSwatchUrl('https://brand.example/packshot.jpg'), false)
 assert.equal(isUsableSwatchUrl('blob:http://localhost/123'), false)
 assert.equal(isUsableSwatchUrl(''), false)
 
-// Colour swatches fall back to the fabric swatch
-const fabric = { swatch_image: supabaseSwatch, categories: ['Wallpaper'] }
-assert.equal(swatchForColor(fabric, null), supabaseSwatch)
-assert.equal(swatchForColor(fabric, { swatch_image: '' }), supabaseSwatch)
-assert.equal(swatchForColor(fabric, { swatch_image: '/c.webp' }), '/c.webp')
-assert.equal(swatchForColor(fabric, { swatch_image: 'https://brand.example/c.jpg' }), supabaseSwatch)
+// Textures: a 3D swatch wins, then the photo; colours fall back to the fabric
+const supabasePhoto = `${DEFAULT_SUPABASE_URL}/storage/v1/object/public/fabric-images/photo.jpg`
+const colourPhoto = `${DEFAULT_SUPABASE_URL}/storage/v1/object/public/fabric-images/colour.jpg`
+const fabric = { swatch_image: supabaseSwatch, image: supabasePhoto, categories: ['Wallpaper'] }
+const photoOnly = { ...fabric, swatch_image: '' }
+assert.deepEqual(mainTexture(fabric), { url: supabaseSwatch, photo: false })
+assert.deepEqual(mainTexture(photoOnly), { url: supabasePhoto, photo: true })
+assert.deepEqual(mainTexture({ ...photoOnly, image: '', images: ['https://brand.example/x.jpg', '/p.jpg'] }), { url: '/p.jpg', photo: true })
+assert.equal(mainTexture({ ...photoOnly, image: 'https://brand.example/x.jpg' }), null)
+assert.deepEqual(textureForColor(fabric, null), { url: supabaseSwatch, photo: false })
+assert.deepEqual(textureForColor(fabric, { swatch_image: '/c.webp', image: colourPhoto }), { url: '/c.webp', photo: false })
+assert.deepEqual(textureForColor(fabric, { swatch_image: '', image: colourPhoto }), { url: colourPhoto, photo: true })
+assert.deepEqual(textureForColor(photoOnly, { swatch_image: 'https://brand.example/c.jpg', image: '' }), { url: supabasePhoto, photo: true })
+assert.equal(colorHasOwnTexture({ image: colourPhoto }), true)
+assert.equal(colorHasOwnTexture({ image: '', swatch_image: '' }), false)
 assert.equal(canShowFabric3D(fabric), true)
-assert.equal(canShowFabric3D({ ...fabric, swatch_image: '' }), false)
+assert.equal(canShowFabric3D(photoOnly), true)
+assert.equal(canShowFabric3D({ ...photoOnly, image: '', images: [] }), false)
 assert.equal(canShowFabric3D({ ...fabric, categories: ['Fabric'] }), false)
+
+// Photo crops: plain margins are trimmed, then the centre square is kept
+const makeImage = (width, height, pixel) => {
+  const data = new Uint8ClampedArray(width * height * 4)
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) data.set(pixel(x, y), (y * width + x) * 4)
+  }
+  return data
+}
+const white = [255, 255, 255, 255]
+const weave = (x, y) => [60 + ((x * 7 + y * 13) % 40), 70, 90, 255]
+// A trim across a white photo: rows 6–13 of 20 are the trim.
+const trim = makeImage(40, 20, (x, y) => (y >= 6 && y <= 13 ? weave(x, y) : white))
+assert.deepEqual(photoContentBox(trim, 40, 20), { x: 0, y: 7, width: 40, height: 6 })
+assert.deepEqual(centreSquare({ x: 0, y: 7, width: 40, height: 6 }), { x: 17, y: 7, side: 6 })
+// A cut-out on a transparent background.
+const cutout = makeImage(20, 20, (x, y) => (x >= 5 && x <= 14 && y >= 5 && y <= 14 ? weave(x, y) : [0, 0, 0, 0]))
+assert.deepEqual(photoContentBox(cutout, 20, 20), { x: 6, y: 6, width: 8, height: 8 })
+// Fabric to the edges: the corners differ, so nothing is trimmed.
+const fullBleed = makeImage(30, 20, weave)
+assert.deepEqual(photoContentBox(fullBleed, 30, 20), { x: 0, y: 0, width: 30, height: 20 })
+// A plain fabric looks like all margin: keep the whole photo.
+const plain = makeImage(30, 20, () => [200, 180, 150, 255])
+assert.deepEqual(photoContentBox(plain, 30, 20), { x: 0, y: 0, width: 30, height: 20 })
+assert.deepEqual(centreSquare({ x: 0, y: 0, width: 30, height: 20 }), { x: 5, y: 0, side: 20 })
 
 // Every "3D preview" key exists in both English and Arabic
 const source = readFileSync(new URL('../src/context/SiteContext.jsx', import.meta.url), 'utf8')
