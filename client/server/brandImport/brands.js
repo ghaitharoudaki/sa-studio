@@ -325,6 +325,21 @@ export const BRANDS = {
     listing: {},
     note: 'Paste a collection page link (collezione.asp?ID=…). The site lists codes and pictures only, so specs stay empty.',
     imageLinkPattern: /\/parati\/[^/]+\.jpe?g$/i,
+    // The site lists colour codes only, with no design names, so which codes
+    // are colours of one design was read from the pictures. Collection page
+    // ID -> designs, each a list of codes in the order the site shows them.
+    designGroups: {
+      175: [
+        ['RC19001', 'RC19002', 'RC19004', 'RC19005', 'RC19006', 'RC19007', 'RC19008'],
+        ['RC19023', 'RC19026', 'RC19025', 'RC19024', 'RC19027'],
+        ['RC19065', 'RC19066', 'RC19067', 'RC19068', 'RC19069', 'RC19070', 'RC19071', 'RC19072'],
+        ['RC19041', 'RC19042', 'RC19043', 'RC19050', 'RC19044', 'RC19045', 'RC19046', 'RC19047'],
+        ['RC19052', 'RC19053', 'RC19054', 'RC19061', 'RC19055', 'RC19056', 'RC19057'],
+        ['RC19009', 'RC19013', 'RC19012', 'RC19010', 'RC19011', 'RC19014'],
+        ['RC19019', 'RC19018', 'RC19017', 'RC19020', 'RC19021', 'RC19016'],
+        ['RC19040', 'RC19037', 'RC19038', 'RC19039', 'RC19034', 'RC19035', 'RC19036'],
+      ],
+    },
     category: wallpaper,
   },
 }

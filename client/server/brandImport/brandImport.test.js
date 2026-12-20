@@ -700,3 +700,14 @@ test('Adawall: newer design pages with slug links and numbered picture folders',
   assert.ok(productPattern(BRANDS.adawall).test(new URL(url).pathname))
   assert.ok(!productPattern(BRANDS.adawall).test('/en/wallpaper-collections/muse'))
 })
+
+test('Roberto Cavalli N° 8: codes grouped into designs with their colours', async () => {
+  const links = ['rc19001', 'rc19023', 'rc19002', '0rc19023', 'rc19099'].map((c) => `<a href="/parati/${c}.jpg"><img src="/parati/${c}_p.jpg"></a>`).join('')
+  pages['https://robertocavalli.emilianaparati.com/collezione.asp?ID=175'] = { body: `<h1>Collection N° 8</h1>${links}` }
+  const result = await ADAPTERS.imageList.collection(BRANDS.robertocavalli, 'https://robertocavalli.emilianaparati.com/collezione.asp?ID=175')
+  assert.deepEqual(result.products.map((p) => p.name), ['RC19001', 'RC19023', 'RC19099'])
+  const product = await ADAPTERS.imageList.product(BRANDS.robertocavalli, result.products[0].url, 'Collection N° 8')
+  assert.deepEqual(product.colors.map((c) => c.name), ['RC19001', 'RC19002'])
+  assert.equal(product.images[0], 'https://robertocavalli.emilianaparati.com/parati/rc19001.jpg')
+  assert.equal(product.reference, 'RC19001-02')
+})

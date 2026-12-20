@@ -485,6 +485,19 @@ async function imageListCollection(brand, query) {
     products.push({ url: link.href, name: code, collection: heading })
   }
   if (!products.length) throw new ImportError('No pictures found on that page.', 404)
+  // Known collections: one product per design, its codes as colours. The
+  // design's link carries its codes, so the product step needs no fetch.
+  const groups = brand.designGroups?.[url.searchParams.get('ID')]
+  if (groups) {
+    const byCode = new Map(products.map((p) => [p.name, p]))
+    const grouped = groups
+      .map((codes) => codes.filter((code) => byCode.has(code)))
+      .filter((codes) => codes.length)
+      .map((codes) => ({ url: `${byCode.get(codes[0]).url}?colours=${codes.join(',')}`, name: codes[0], collection: heading, colours: codes.length }))
+    const inGroups = new Set(groups.flat())
+    const rest = products.filter((p) => !inGroups.has(p.name) && !p.url.includes('/0rc'))
+    return { collectionUrl: url.href, products: [...grouped, ...rest] }
+  }
   return { collectionUrl: url.href, products }
 }
 
@@ -493,9 +506,15 @@ async function imageListProduct(brand, url, collectionHint) {
   if (!link || !hostMatches(link.hostname, brand.hosts)) throw new ImportError(`That link isn't on ${brand.name}'s site.`)
   const code = link.pathname.split('/').pop().replace(/\.[a-z]+$/i, '').replace(/^1(?=[a-z])/i, '').toUpperCase()
   const category = typeof brand.category === 'function' ? brand.category(link.href) : brand.category
+  // A design link ends in ?colours=RC19001,RC19002,...: each code is a colour.
+  const codes = (link.searchParams.get('colours') || '').split(',').map((c) => c.trim().toUpperCase()).filter((c) => /^[A-Z0-9]+$/.test(c))
+  const imageFor = (c) => new URL(`/parati/${c.toLowerCase()}.jpg`, link.origin).href
+  const colors = codes.length > 1 ? codes.map((c) => ({ name: c, code: c, image: imageFor(c) })) : []
+  const main = colors[0]?.image || `${link.origin}${link.pathname}`
   return {
-    name: code, reference: code, collection: collectionHint || '', categories: [category], description: '',
-    specs: {}, images: [link.href], swatch: link.href, swatchGuessed: false, colors: [], sourceUrl: link.href, externalRef: code, found: [],
+    name: code, reference: codes.length > 1 ? `${codes[0]}-${codes[codes.length - 1].slice(-2)}` : code,
+    collection: collectionHint || '', categories: [category], description: '',
+    specs: {}, images: [main], swatch: main, swatchGuessed: false, colors, sourceUrl: link.href, externalRef: code, found: [],
   }
 }
 
