@@ -34,12 +34,3 @@ curtain rod, window frame, wall, skirting board and floor are built in code
   them). Turned some cushion UV islands by 90° or 180° so the swatch runs up
   the back. Shell and base textures shrunk from 1K to 512 px and converted to
   WebP (`EXT_texture_webp`). Geometry quantised with `KHR_mesh_quantization`.
-
-## side-table.v1.glb
-
-- **Model:** Classic Nightstand 01
-- **Source:** Poly Haven, https://polyhaven.com/a/ClassicNightstand_01
-- **Author:** Kirill Sannikov
-- **Licence:** CC0 1.0 Universal (public domain), https://polyhaven.com/license
-- **Changes:** textures shrunk from 1K to 512 px and converted to WebP
-  (`EXT_texture_webp`). Geometry quantised with `KHR_mesh_quantization`.

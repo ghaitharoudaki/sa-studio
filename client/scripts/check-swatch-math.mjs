@@ -12,6 +12,11 @@ import {
   textureForColor,
   colorHasOwnTexture,
   canShowFabric3D,
+  specLengthCm,
+  panelHeightCm,
+  shortColourName,
+  specRepeatCm,
+  photoTileCm,
 } from '../src/lib/swatch.js'
 import { photoContentBox, centreSquare } from '../src/lib/photoSwatch.js'
 import { DEFAULT_SUPABASE_URL } from '../src/lib/supabaseDefaults.js'
@@ -100,6 +105,38 @@ assert.deepEqual(photoContentBox(fullBleed, 30, 20), { x: 0, y: 0, width: 30, he
 const plain = makeImage(30, 20, () => [200, 180, 150, 255])
 assert.deepEqual(photoContentBox(plain, 30, 20), { x: 0, y: 0, width: 30, height: 20 })
 assert.deepEqual(centreSquare({ x: 0, y: 0, width: 30, height: 20 }), { x: 5, y: 0, side: 20 })
+
+// Spec lengths, as the catalogue writes them
+assert.equal(specLengthCm('3,00 m - 9.84 ft'), 300)
+assert.equal(specLengthCm('400 cm'), 400)
+assert.equal(specLengthCm('Width 120 cm (47.24"), sold by the linear metre/yard'), 120)
+assert.equal(specLengthCm('10.05 x 0.53 m'), 53)
+assert.equal(specLengthCm('7,20 m - 23.616 ft'), 720)
+assert.equal(specLengthCm(undefined), 0)
+
+// Murals and wall panels: a height of about one wall, or "mural" in the name
+assert.equal(panelHeightCm({ specs: { Width: '4,08 m - 13.382 ft', Height: '3,00 m - 9.84 ft' } }), 300)
+assert.equal(panelHeightCm({ specs: { height: '330 cm' } }), 330)
+assert.equal(panelHeightCm({ specs: { Width: '90 cm', Height: '45 cm' } }), 0) // a pattern's height
+assert.equal(panelHeightCm({ specs: { Width: '0,68 m', Height: '7,20 m' } }), 0) // a roll
+assert.equal(panelHeightCm({ specs: { Height: 'Width 90 cm (35.43"), sold by the linear metre/yard' } }), 0)
+assert.equal(panelHeightCm({ name: 'Kaisui', collection: 'JV 201 MURALS DECOR', specs: {} }), 300)
+assert.equal(panelHeightCm({ name: 'Queen Cobra', collection: 'Memento', specs: null }), 0)
+
+// Photo tiles: the default size, but never smaller than a wallpaper's stated repeat
+assert.equal(specRepeatCm({ specs: { Repeat: 'Straight match 90 cm (35.43")' } }), 90)
+assert.equal(specRepeatCm({ specs: { Repeat: '70,00 cm - 27.56 in' } }), 70)
+assert.equal(specRepeatCm({ specs: { Repeat: 'Free match 0 cm' } }), 0)
+assert.equal(specRepeatCm({ specs: { Repeat: '300,00 cm - 118.11 in' } }), 0)
+assert.equal(photoTileCm({ specs: { Repeat: 'Straight match 90 cm (35.43")' } }, 'Wallpaper'), 90)
+assert.equal(photoTileCm({ specs: { Repeat: 'Straight match 30 cm (11.81")' } }, 'Wallpaper'), defaultRepeatCm('Wallpaper'))
+assert.equal(photoTileCm({ specs: { Repeat: '64 cm' } }, 'Upholstery'), defaultRepeatCm('Upholstery'))
+
+// Colour names that are file names show their code; others are kept
+assert.equal(shortColourName('MoooiWallcoveringMementoMoooi_GoldenTiger_MO4040_Flatshot_Web_LR'), 'MO4040')
+assert.equal(shortColourName('Sepia 40430'), 'Sepia 40430')
+assert.equal(shortColourName('Bleu_Nuit'), 'Bleu_Nuit')
+assert.equal(shortColourName(null), '')
 
 // Every "3D preview" key exists in both English and Arabic
 const source = readFileSync(new URL('../src/context/SiteContext.jsx', import.meta.url), 'utf8')

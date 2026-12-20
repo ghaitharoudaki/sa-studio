@@ -58,16 +58,6 @@ const MODELS = [
     // Wood and metal share one texture atlas, so they stay one material.
     meshMaterials: { lounge_chair: 'frame' },
   },
-  {
-    name: 'side-table',
-    version: 1,
-    source: 'models-src/ClassicNightstand_01/ClassicNightstand_01_1k.gltf',
-    budgetKB: 200,
-    maxTriangles: 5000,
-    keepTextures: true,
-    hasFabric: false,
-    meshMaterials: { 'Plane.003': 'wood' },
-  },
 ];
 
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);

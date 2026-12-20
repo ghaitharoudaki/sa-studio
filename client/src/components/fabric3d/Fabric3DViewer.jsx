@@ -7,8 +7,9 @@ import { useSite } from '../../context/SiteContext'
 import { useModalBehavior } from '../../hooks/useModalBehavior'
 import { getCategoryTranslationKey } from '../../lib/i18nHelpers'
 import { fabricQuoteMessage, whatsappLink } from '../../lib/quote'
-import { colorHasOwnTexture, getRepeatCm, getScenesForFabric, mainTexture, textureForColor } from '../../lib/swatch'
+import { colorHasOwnTexture, getRepeatCm, getScenesForFabric, mainTexture, panelHeightCm, photoTileCm, shortColourName, textureForColor } from '../../lib/swatch'
 import { getDevice3DSupport } from '../../lib/webgl3d'
+import { DEFAULT_SHADE, backdropTones, clampShade } from './backdropTones'
 import SceneStage from './SceneStage'
 import { MODEL_CREDITS, SCENE_PRESETS } from './models'
 import { SCENE_COMPONENTS } from './scenes'
@@ -20,6 +21,7 @@ const ORBIT_STEP = 20
 const TILT_STEP = 10
 const ZOOM_IN = 0.85
 const ZOOM_OUT = 1.15
+const SHADE_KEY = 'sa-studio-3d-backdrop-shade'
 
 const SCENE_LABEL_KEYS = {
   sofa: 'view3dSceneSofa',
@@ -27,6 +29,24 @@ const SCENE_LABEL_KEYS = {
   wall: 'view3dSceneWall',
   loungeChair: 'view3dSceneLoungeChair',
   borders: 'view3dSceneBorders',
+}
+
+// The backdrop shade the visitor picked last, kept for their next fabric.
+function readShade() {
+  try {
+    const saved = window.localStorage.getItem(SHADE_KEY)
+    return saved === null ? DEFAULT_SHADE : clampShade(saved)
+  } catch {
+    return DEFAULT_SHADE
+  }
+}
+
+function saveShade(value) {
+  try {
+    window.localStorage.setItem(SHADE_KEY, String(value))
+  } catch {
+    // Private browsing: the shade just isn't remembered.
+  }
 }
 
 function readHintSeen() {
@@ -66,6 +86,11 @@ class SceneErrorBoundary extends Component {
 }
 
 const iconProps = { width: 20, height: 20, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true }
+
+// Half-filled circle: the backdrop shade, from light to dark.
+function ShadeIcon() {
+  return <svg {...iconProps}><circle cx="12" cy="12" r="8" /><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor" stroke="none" /></svg>
+}
 
 function CloseIcon() {
   return <svg {...iconProps}><path d="M6 6l12 12M18 6L6 18" /></svg>
@@ -117,6 +142,7 @@ export default function Fabric3DViewer({ fabric, colors = [], activeColorId = nu
   const [slow, setSlow] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const [shownUrl, setShownUrl] = useState('')
+  const [shade, setShade] = useState(readShade)
   const [failedUrls, setFailedUrls] = useState(() => new Set())
   const [creditsOpen, setCreditsOpen] = useState(false)
   const [hintVisible, setHintVisible] = useState(() => !readHintSeen())
@@ -143,12 +169,15 @@ export default function Fabric3DViewer({ fabric, colors = [], activeColorId = nu
   const colourName = selectedColor?.color_name || t('view3dMainColour')
   const colourSwatchMissing = Boolean(selectedColor) && (!colorHasOwnTexture(selectedColor) || colourSwatchFailed)
   const colourBusy = shownStatus === 'ready' && shownUrl !== swatchUrl && !failedUrls.has(swatchUrl)
-  const repeatCm = getRepeatCm(fabric, current?.category)
+  const repeatCm = swatch?.photo ? photoTileCm(fabric, current?.category) : getRepeatCm(fabric, current?.category)
+  // A mural's photo hangs full height on the wall instead of being tiled.
+  const panelCm = swatch?.photo ? panelHeightCm(fabric) : 0
   const quoteHref = whatsappLink(fabricQuoteMessage(fabric, { colorName: selectedColor?.color_name || '', language }))
   const announcement = shownStatus === 'ready' && shownUrl === swatchUrl
     ? tf('view3dShowing', { object: objectLabel, color: colourName })
     : ''
   const showHint = hintVisible && shownStatus === 'ready'
+  const tones = useMemo(() => backdropTones(shade), [shade])
 
   const textureCallbacks = useMemo(() => ({
     onShown: (url) => setShownUrl(url),
@@ -265,7 +294,7 @@ export default function Fabric3DViewer({ fabric, colors = [], activeColorId = nu
       <header className="fabric-3d-topbar">
         <div className="min-w-0 flex-1">
           <h2 id="fabric-3d-title" className="font-serif text-lg leading-tight truncate">{fabric.name}</h2>
-          <p className="text-sm truncate">{colourName}</p>
+          <p className="text-sm truncate" title={colourName}>{shortColourName(colourName)}</p>
         </div>
         <button
           ref={closeRef}
@@ -279,7 +308,7 @@ export default function Fabric3DViewer({ fabric, colors = [], activeColorId = nu
         </button>
       </header>
 
-      <div className="fabric-3d-stage">
+      <div className="fabric-3d-stage" style={{ backgroundColor: tones.sky }}>
         {shownStatus === 'error' ? (
           <div className="fabric-3d-error" role="alert">
             <p>{t('view3dError')}</p>
@@ -306,6 +335,7 @@ export default function Fabric3DViewer({ fabric, colors = [], activeColorId = nu
               tier={tier}
               reducedMotion={reducedMotion}
               preset={preset}
+              backdrop={tones}
               controlsRef={controlsRef}
               onContextLost={handleContextLost}
             >
@@ -315,6 +345,7 @@ export default function Fabric3DViewer({ fabric, colors = [], activeColorId = nu
                     scene={sceneId}
                     swatchUrl={swatchUrl}
                     swatchIsPhoto={Boolean(swatch?.photo)}
+                    panelCm={panelCm}
                     repeatCm={repeatCm}
                     tier={tier}
                     onReady={handleReady}
@@ -344,6 +375,25 @@ export default function Fabric3DViewer({ fabric, colors = [], activeColorId = nu
         )}
 
         {showHint && <p className="fabric-3d-hint">{t('view3dHint')}</p>}
+
+        {shownStatus !== 'error' && (
+          <label className="fabric-3d-shade" title={t('view3dBackdrop')}>
+            <ShadeIcon />
+            <span className="sr-only">{t('view3dBackdrop')}</span>
+            <input
+              type="range"
+              min="0"
+              max="100"
+              step="5"
+              value={shade}
+              onChange={(event) => {
+                const value = clampShade(event.target.value)
+                setShade(value)
+                saveShade(value)
+              }}
+            />
+          </label>
+        )}
 
         {shownStatus !== 'error' && (
           <div className="fabric-3d-view-controls" role="group" aria-label={t('view3dViewControls')}>
@@ -394,7 +444,7 @@ export default function Fabric3DViewer({ fabric, colors = [], activeColorId = nu
 
         <div className="fabric-3d-actions">
           <div className="fabric-3d-rail" role="group" aria-label={t('view3dColours')}>
-            <figure className={`color-variant-card fabric-3d-chip ${selectedColor ? '' : 'is-active'}`}>
+            <figure className={`fabric-3d-chip ${selectedColor ? '' : 'is-active'}`}>
               <button
                 type="button"
                 onClick={() => onColorChange?.(null)}
@@ -410,7 +460,7 @@ export default function Fabric3DViewer({ fabric, colors = [], activeColorId = nu
             {colors.map((color) => {
               const active = selectedColor?.id === color.id
               return (
-                <figure key={color.id} className={`color-variant-card fabric-3d-chip ${active ? 'is-active' : ''}`}>
+                <figure key={color.id} className={`fabric-3d-chip ${active ? 'is-active' : ''}`}>
                   <button
                     type="button"
                     onClick={() => onColorChange?.(color)}
@@ -421,7 +471,7 @@ export default function Fabric3DViewer({ fabric, colors = [], activeColorId = nu
                   >
                     <img src={color.image} alt="" loading="lazy" decoding="async" />
                   </button>
-                  <figcaption>{color.color_name}</figcaption>
+                  <figcaption>{shortColourName(color.color_name)}</figcaption>
                 </figure>
               )
             })}

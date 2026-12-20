@@ -17,11 +17,11 @@ import {
 } from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
+import { DEFAULT_SHADE, backdropTones } from './backdropTones'
 
-// Warm neutral in both site themes: fabric colour is judged against it.
-const BACKDROP_TOP = '#F3EEE6'
-const BACKDROP_FLOOR = '#E4DDD1'
-const FLOOR_COLOUR = '#D9D2C5'
+// Warm neutrals in both site themes, from light cream to deep grey, picked by
+// the visitor (see backdropTones.js): fabric colour is judged against them.
+const LIGHT_BACKDROP = backdropTones(DEFAULT_SHADE)
 const TWEEN_MS = 350
 
 const toRad = MathUtils.degToRad
@@ -40,11 +40,11 @@ function startSpherical(preset, fov, size) {
 const positionFrom = (spherical, target) => new Vector3().setFromSpherical(spherical).add(target)
 const easeOutCubic = (k) => 1 - (1 - k) ** 3
 
-function Backdrop() {
+function Backdrop({ sky, haze }) {
   const geometry = useMemo(() => {
     const sphere = new SphereGeometry(25, 32, 16)
-    const top = new Color(BACKDROP_TOP)
-    const floor = new Color(BACKDROP_FLOOR)
+    const top = new Color(sky)
+    const floor = new Color(haze)
     const mixed = new Color()
     const position = sphere.getAttribute('position')
     const colours = []
@@ -54,7 +54,7 @@ function Backdrop() {
     }
     sphere.setAttribute('color', new Float32BufferAttribute(colours, 3))
     return sphere
-  }, [])
+  }, [sky, haze])
   useEffect(() => () => geometry.dispose(), [geometry])
   return (
     <mesh geometry={geometry}>
@@ -63,11 +63,11 @@ function Backdrop() {
   )
 }
 
-function Floor() {
+function Floor({ colour }) {
   return (
     <mesh rotation-x={-Math.PI / 2}>
       <circleGeometry args={[14, 64]} />
-      <meshStandardMaterial color={FLOOR_COLOUR} roughness={0.95} metalness={0} />
+      <meshStandardMaterial color={colour} roughness={0.95} metalness={0} />
     </mesh>
   )
 }
@@ -202,7 +202,8 @@ function CameraRig({ preset, reducedMotion, controlsRef }) {
   return null
 }
 
-export default function SceneStage({ tier, reducedMotion, preset, controlsRef, onContextLost, children }) {
+export default function SceneStage({ tier, reducedMotion, preset, backdrop = LIGHT_BACKDROP, controlsRef, onContextLost, children }) {
+  const tones = backdrop
   const glOptions = useMemo(
     () => ({ antialias: tier === 'high', powerPreference: 'default', toneMapping: NeutralToneMapping, toneMappingExposure: 1 }),
     [tier],
@@ -229,7 +230,6 @@ export default function SceneStage({ tier, reducedMotion, preset, controlsRef, o
     environmentRef.current = environment
     scene.environment = environment.texture
     scene.environmentIntensity = 0.8
-    scene.background = new Color(BACKDROP_TOP)
     gl.domElement.addEventListener('webglcontextlost', (event) => {
       event.preventDefault()
       contextLostRef.current?.()
@@ -244,9 +244,10 @@ export default function SceneStage({ tier, reducedMotion, preset, controlsRef, o
       camera={{ fov: 35, near: 0.05, far: 60 }}
       onCreated={handleCreated}
     >
-      <fog attach="fog" args={[BACKDROP_FLOOR, 8, 18]} />
-      <Backdrop />
-      <Floor />
+      <color attach="background" args={[tones.sky]} />
+      <fog attach="fog" args={[tones.haze, 8, 18]} />
+      <Backdrop sky={tones.sky} haze={tones.haze} />
+      <Floor colour={tones.floor} />
       <directionalLight position={[-3, 5, 4]} intensity={1.2} />
       <CameraRig preset={preset} reducedMotion={reducedMotion} controlsRef={controlsRef} />
       {children}

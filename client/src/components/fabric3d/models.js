@@ -16,9 +16,6 @@ export const MODELS = {
     fabricMaterial: 'fabric',
     uvMetresPerUnit: 2.97,
   },
-  sideTable: {
-    url: '/models/side-table.v1.glb',
-  },
 };
 
 export const PROCEDURAL_UV_METRES_PER_UNIT = 1;
@@ -86,5 +83,4 @@ export const SCENE_PRESETS = {
 export const MODEL_CREDITS = [
   'Glam Velvet Sofa © 2021 Wayfair, CC BY 4.0',
   'Mid Century Lounge Chair by Kuutti Siitonen, Poly Haven, CC0',
-  'Classic Nightstand 01 by Kirill Sannikov, Poly Haven, CC0',
 ];

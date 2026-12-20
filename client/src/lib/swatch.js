@@ -51,6 +51,55 @@ export function getRepeatCm(fabric, category) {
   return defaultRepeatCm(category)
 }
 
+// A length in cm from a spec value such as "3,00 m - 9.84 ft" or "300 cm";
+// 0 if there is none.
+export function specLengthCm(value) {
+  const match = String(value ?? '').match(/(\d+(?:[.,]\d+)?)\s*(cm|m)\b/i)
+  if (!match) return 0
+  const number = Number(match[1].replace(',', '.'))
+  return match[2].toLowerCase() === 'm' ? number * 100 : number
+}
+
+const specValue = (fabric, name) => {
+  const specs = fabric?.specs || {}
+  const key = Object.keys(specs).find((candidate) => candidate.trim().toLowerCase() === name)
+  return key ? specs[key] : ''
+}
+
+// Murals and wall panels hang full height from the top of the wall and repeat
+// sideways, instead of being tiled like a roll. Their specs give a height of
+// about one wall: 2.5 to 4 m (a roll's length is 7 m or more, and a pattern's
+// height is under 1.5 m). Returns that height in cm, or 0 for anything else.
+export function panelHeightCm(fabric) {
+  const height = specLengthCm(specValue(fabric, 'height'))
+  if (height >= 250 && height <= 400) return height
+  return /\bmurals?\b|panoram/i.test(`${fabric?.name || ''} ${fabric?.collection || ''}`) ? 300 : 0
+}
+
+// The design repeat the specs state ("Straight match 90 cm", "70,00 cm -
+// 27.56 in"), in cm; 0 if there is none or it's outside 5 to 150 cm.
+export function specRepeatCm(fabric) {
+  const repeat = specLengthCm(specValue(fabric, 'repeat'))
+  return repeat >= 5 && repeat <= 150 ? repeat : 0
+}
+
+// How big a product photo standing in for a swatch is drawn, in cm. A photo's
+// real scale isn't known, so it gets the default size; a wallpaper photo
+// shows at least one repeat, so it is never drawn smaller than the stated one.
+export function photoTileCm(fabric, category) {
+  const fallback = defaultRepeatCm(category)
+  return sceneForCategory(category) === 'wall' ? Math.max(fallback, specRepeatCm(fabric)) : fallback
+}
+
+// Some imported colour names are file names
+// ("Brand_Design_MO4040_Flatshot_Web_LR"); small labels show just their code.
+// Any other name is returned as it is.
+export function shortColourName(name) {
+  const value = String(name || '').trim()
+  if (!value.includes('_') || /\s/.test(value)) return value
+  return value.split('_').find((part) => /^[a-z]{0,4}\d{3,}[a-z0-9-]*$/i.test(part)) || value
+}
+
 // Texture repeat for a mesh whose UVs span uvMetresPerUnit metres per unit,
 // when one swatch covers repeatCm cm: repeat = (M × 100) / S, clamped.
 export function uvRepeat(uvMetresPerUnit, repeatCm) {

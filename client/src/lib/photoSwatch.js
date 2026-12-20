@@ -2,7 +2,9 @@
 // that don't have a real one yet. A photo isn't a clean repeat, so this gets as
 // close as the browser can: plain margins (a studio background, the white
 // around a trim) are trimmed, the centre square is kept, and it's scaled down
-// to a power-of-two size. Used by the 3D viewer and scripts/check-swatch-math.mjs.
+// to a power-of-two size. A mural's photo is used whole: it is a flat shot of
+// the design, and its plain sky or ground is part of it. Used by the 3D viewer
+// and scripts/check-swatch-math.mjs.
 import { loadCroppableImage, swatchOutputSize } from './swatchImage.js'
 
 const ANALYSIS_PX = 160
@@ -10,6 +12,7 @@ const CHANNEL_TOLERANCE = 18
 const MARGIN_SHARE = 0.97
 const MIN_CONTENT_SHARE = 0.2
 export const MAX_PHOTO_SWATCH_PX = 1024
+export const MAX_PHOTO_PANEL_PX = 2048
 
 // The part of an RGBA image that isn't plain margin: { x, y, width, height }.
 // The margin is transparent pixels, or the corners' colour when all four
@@ -73,9 +76,9 @@ export function centreSquare({ x, y, width, height }) {
   return { x: x + (width - side) / 2, y: y + (height - side) / 2, side }
 }
 
-// Loads a photo and returns a square canvas to use as a swatch texture.
+// Loads a photo and finds the part that isn't margin, in source pixels.
 // Rejects if the photo can't be loaded or read (no CORS headers).
-export async function photoSwatchCanvas(src, maxPx = MAX_PHOTO_SWATCH_PX) {
+async function loadTrimmedPhoto(src) {
   const image = await loadCroppableImage(src)
   const width = image.naturalWidth || image.width
   const height = image.naturalHeight || image.height
@@ -93,12 +96,21 @@ export async function photoSwatchCanvas(src, maxPx = MAX_PHOTO_SWATCH_PX) {
 
   const toSourceX = width / probeWidth
   const toSourceY = height / probeHeight
-  const square = centreSquare({
-    x: box.x * toSourceX,
-    y: box.y * toSourceY,
-    width: box.width * toSourceX,
-    height: box.height * toSourceY,
-  })
+  return {
+    image,
+    box: {
+      x: box.x * toSourceX,
+      y: box.y * toSourceY,
+      width: box.width * toSourceX,
+      height: box.height * toSourceY,
+    },
+  }
+}
+
+// A square canvas to use as a swatch texture: the middle of the trimmed photo.
+export async function photoSwatchCanvas(src, maxPx = MAX_PHOTO_SWATCH_PX) {
+  const { image, box } = await loadTrimmedPhoto(src)
+  const square = centreSquare(box)
   const size = Math.min(maxPx, swatchOutputSize(square.side) || Math.max(1, Math.round(square.side)))
 
   const canvas = document.createElement('canvas')
@@ -109,5 +121,23 @@ export async function photoSwatchCanvas(src, maxPx = MAX_PHOTO_SWATCH_PX) {
   context.fillRect(0, 0, size, size)
   context.imageSmoothingQuality = 'high'
   context.drawImage(image, square.x, square.y, square.side, square.side, 0, 0, size, size)
+  return canvas
+}
+
+// A mural or wall panel: the whole photo, uncut, in its own proportions, at
+// most maxPx on its longer side.
+export async function photoPanelCanvas(src, maxPx = MAX_PHOTO_PANEL_PX) {
+  const image = await loadCroppableImage(src)
+  const width = image.naturalWidth || image.width
+  const height = image.naturalHeight || image.height
+  const scale = Math.min(1, maxPx / Math.max(width, height))
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.max(1, Math.round(width * scale))
+  canvas.height = Math.max(1, Math.round(height * scale))
+  const context = canvas.getContext('2d')
+  context.fillStyle = '#ffffff'
+  context.fillRect(0, 0, canvas.width, canvas.height)
+  context.imageSmoothingQuality = 'high'
+  context.drawImage(image, 0, 0, canvas.width, canvas.height)
   return canvas
 }
