@@ -182,6 +182,16 @@ export const BRANDS = {
     mainImageOnly: true,
     category: upholstery,
   },
+  adawall: {
+    name: 'Adawall',
+    site: 'https://www.adawall.com.tr',
+    hosts: ['www.adawall.com.tr', 'adawall.com.tr', 'www.adawall.com', 'adawall.com', 'cdn.adawall.com.tr'],
+    imageHosts: ['www.adawall.com.tr', 'adawall.com.tr', 'www.adawall.com', 'adawall.com', 'cdn.adawall.com.tr'],
+    adapter: 'html',
+    listing: null,
+    note: 'Paste product page links.',
+    category: wallpaper,
+  },
   jannellivolpi: {
     name: 'Jannelli&Volpi',
     site: 'https://jannellievolpi.it',
