@@ -26,10 +26,15 @@ const TWEEN_MS = 350
 
 const toRad = MathUtils.degToRad
 
-function presetSpherical(preset) {
+// The preset's start view, pulled back on narrow canvases so the object's
+// fitWidth stays in frame. The viewing angle stays the preset's.
+function startSpherical(preset, fov, size) {
   const rise = preset.eyeHeight - preset.target[1]
   const phi = Math.acos(MathUtils.clamp(rise / preset.distance, -1, 1))
-  return new Spherical(preset.distance, phi, toRad(preset.azimuthDeg))
+  const aspect = size.width / Math.max(1, size.height)
+  const fitDistance = preset.fitWidth ? preset.fitWidth / 2 / (Math.tan(toRad(fov / 2)) * aspect) : 0
+  const distance = MathUtils.clamp(Math.max(preset.distance, fitDistance), ...preset.distanceRange)
+  return new Spherical(distance, phi, toRad(preset.azimuthDeg))
 }
 
 const positionFrom = (spherical, target) => new Vector3().setFromSpherical(spherical).add(target)
@@ -99,11 +104,15 @@ function CameraRig({ preset, reducedMotion, controlsRef }) {
   const camera = useThree((state) => state.camera)
   const domElement = useThree((state) => state.gl.domElement)
   const invalidate = useThree((state) => state.invalidate)
+  const getState = useThree((state) => state.get)
   const rigRef = useRef(null)
 
   useEffect(() => {
     const target = new Vector3(...preset.target)
-    const start = presetSpherical(preset)
+    // Read the canvas size now (and again on reset) rather than following it:
+    // a phone's address bar resizing the canvas shouldn't move the camera.
+    const startView = () => startSpherical(preset, camera.fov, getState().size)
+    const start = startView()
     const [minPolar, maxPolar] = preset.polar.map(toRad)
     const [minDistance, maxDistance] = preset.distanceRange
     const azimuth = preset.azimuthRange ? preset.azimuthRange.map(toRad) : null
@@ -157,7 +166,7 @@ function CameraRig({ preset, reducedMotion, controlsRef }) {
         moveTo(to)
       },
       reset() {
-        moveTo(start.clone())
+        moveTo(startView())
       },
     }
     invalidate()
@@ -169,7 +178,7 @@ function CameraRig({ preset, reducedMotion, controlsRef }) {
       rigRef.current = null
       controlsRef.current = null
     }
-  }, [camera, domElement, invalidate, preset, reducedMotion, controlsRef])
+  }, [camera, domElement, invalidate, getState, preset, reducedMotion, controlsRef])
 
   useFrame((state) => {
     const rig = rigRef.current

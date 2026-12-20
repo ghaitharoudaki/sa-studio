@@ -24,34 +24,39 @@ export const MODELS = {
 export const PROCEDURAL_UV_METRES_PER_UNIT = 1;
 
 // Camera start and orbit limits per scene. Angles in degrees; polar is
-// measured from straight above (90 = level). azimuth limits are relative to
-// the start view; null means the camera can go all the way round.
+// measured from straight above (90 = level); azimuth is measured from straight
+// in front (0), and a null azimuthRange lets the camera go all the way round.
+// fitWidth is how many metres must stay visible across a narrow (portrait)
+// canvas: the start distance grows to fit it, within distanceRange.
 export const SCENE_PRESETS = {
   sofa: {
     target: [0, 0.42, -0.1],
     azimuthDeg: 28,
     eyeHeight: 1.0,
     distance: 3.4,
+    fitWidth: 2.8,
     polar: [35, 85],
-    distanceRange: [1.4, 5],
+    distanceRange: [1.4, 6],
     azimuthRange: null,
   },
   curtains: {
-    target: [0, 1.3, 0],
+    target: [0, 1.25, 0],
     azimuthDeg: -12,
     eyeHeight: 1.4,
-    distance: 4.2,
+    distance: 5,
+    fitWidth: 3.1,
     polar: [60, 95],
-    distanceRange: [2, 6],
+    distanceRange: [2, 7],
     azimuthRange: [-50, 50],
   },
   wall: {
-    target: [0, 1.25, 0],
+    target: [0, 1.3, 0],
     azimuthDeg: 0,
     eyeHeight: 1.4,
-    distance: 4.5,
+    distance: 5,
+    fitWidth: 3.3,
     polar: [60, 95],
-    distanceRange: [1.5, 6],
+    distanceRange: [1.5, 7],
     azimuthRange: [-45, 45],
   },
   loungeChair: {
@@ -59,8 +64,9 @@ export const SCENE_PRESETS = {
     azimuthDeg: 30,
     eyeHeight: 0.9,
     distance: 2.6,
+    fitWidth: 1.7,
     polar: [35, 85],
-    distanceRange: [1.2, 4],
+    distanceRange: [1.2, 4.5],
     azimuthRange: null,
   },
   borders: {
@@ -68,8 +74,9 @@ export const SCENE_PRESETS = {
     azimuthDeg: 0,
     eyeHeight: 0.55,
     distance: 1.2,
+    fitWidth: 0.85,
     polar: [30, 95],
-    distanceRange: [0.5, 2.2],
+    distanceRange: [0.5, 2.5],
     azimuthRange: [-80, 80],
   },
 };
