@@ -8,7 +8,7 @@ import { useEffect, useEffectEvent, useMemo, useState } from 'react'
 import { useThree } from '@react-three/fiber'
 import { CanvasTexture, RepeatWrapping, SRGBColorSpace, TextureLoader } from 'three'
 import { photoPanelCanvas, photoSwatchCanvas } from '../../lib/photoSwatch'
-import { makeFabricMaterial, setFabricMap } from './fabricMaterials'
+import { makeFabricMaterial, setFabricMap, setFabricNormalMap } from './fabricMaterials'
 
 const swatchLoader = new TextureLoader().setCrossOrigin('anonymous')
 const swatches = new Map()
@@ -47,7 +47,9 @@ function configuredClone(base, { repeatX, repeatY, panelHeightCm, panelCentreM }
   }
   texture.colorSpace = SRGBColorSpace
   texture.flipY = false
-  texture.anisotropy = Math.min(8, maxAnisotropy)
+  // Folds and seats are seen at a slant; full anisotropic filtering keeps the
+  // pattern sharp there.
+  texture.anisotropy = Math.min(16, maxAnisotropy)
   texture.needsUpdate = true
   return texture
 }
@@ -97,13 +99,19 @@ export function useFabricTexture(url, { photo = false, repeatX = 1, repeatY = re
 
 // A fabric material for one scene, with the swatch on it. Throws (to the
 // scene's error boundary) only if the very first swatch fails to load.
-export function useFabricSurface({ url, photo = false, scene, tier, repeatX, repeatY = repeatX, panelHeightCm = 0, panelCentreM = 0, callbacks }) {
+// normalMap is a model's own surface detail (tufting, seams), kept under the
+// swatch on its own UV set.
+export function useFabricSurface({ url, photo = false, scene, tier, repeatX, repeatY = repeatX, panelHeightCm = 0, panelCentreM = 0, normalMap = null, callbacks }) {
   const material = useMemo(() => makeFabricMaterial(scene, tier), [scene, tier])
   const { texture, error } = useFabricTexture(url, { photo, repeatX, repeatY, panelHeightCm, panelCentreM }, callbacks)
 
   useEffect(() => {
     setFabricMap(material, texture)
   }, [material, texture])
+
+  useEffect(() => {
+    setFabricNormalMap(material, normalMap)
+  }, [material, normalMap])
 
   useEffect(() => () => material.dispose(), [material])
 

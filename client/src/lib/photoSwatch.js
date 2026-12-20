@@ -12,6 +12,9 @@ const CHANNEL_TOLERANCE = 18
 const MARGIN_SHARE = 0.97
 const MIN_CONTENT_SHARE = 0.2
 export const MAX_PHOTO_SWATCH_PX = 1024
+// Share of the square cut from each side of a photo tile: a light or shaded
+// edge in the photo would otherwise show as a seam wherever the tile repeats.
+const TILE_INSET = 0.02
 export const MAX_PHOTO_PANEL_PX = 2048
 
 // The part of an RGBA image that isn't plain margin: { x, y, width, height }.
@@ -110,7 +113,9 @@ async function loadTrimmedPhoto(src) {
 // A square canvas to use as a swatch texture: the middle of the trimmed photo.
 export async function photoSwatchCanvas(src, maxPx = MAX_PHOTO_SWATCH_PX) {
   const { image, box } = await loadTrimmedPhoto(src)
-  const square = centreSquare(box)
+  const whole = centreSquare(box)
+  const inset = whole.side * TILE_INSET
+  const square = { x: whole.x + inset, y: whole.y + inset, side: whole.side - inset * 2 }
   const size = Math.min(maxPx, swatchOutputSize(square.side) || Math.max(1, Math.round(square.side)))
 
   const canvas = document.createElement('canvas')

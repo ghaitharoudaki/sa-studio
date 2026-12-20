@@ -17,7 +17,9 @@ const WALL = { width: 3.6, height: 2.8, depth: 0.14 }
 const OPENING = { width: 1.6, height: 1.8, sill: 0.6 }
 const FRAME_BAR = 0.06
 const ROD = { y: 2.5, z: 0.16, length: 3.0, radius: 0.014 }
-const PANEL = { flatWidth: 1.4, gatheredWidth: 0.7, height: 2.45, x: 1.0 }
+// About 1.5 times fullness in a few soft folds, so the pattern reads clearly
+// rather than disappearing into deep pleats.
+const PANEL = { flatWidth: 1.6, gatheredWidth: 1.05, height: 2.45, x: 0.98, folds: 8, depth: 0.03 }
 const DAYLIGHT = '#FBFAF6'
 
 const openingTop = OPENING.sill + OPENING.height
@@ -53,7 +55,7 @@ export default function CurtainScene({ scene, swatchUrl, swatchIsPhoto, repeatCm
   const wall = useMemo(() => makeFixedMaterial('wall'), [])
   const paint = useMemo(() => makeFixedMaterial('paint'), [])
   const panelGeometry = useMemo(
-    () => makeCurtainPanelGeometry({ flatWidth: PANEL.flatWidth, gatheredWidth: PANEL.gatheredWidth, height: PANEL.height }),
+    () => makeCurtainPanelGeometry({ flatWidth: PANEL.flatWidth, gatheredWidth: PANEL.gatheredWidth, height: PANEL.height, folds: PANEL.folds, depth: PANEL.depth }),
     [],
   )
 
@@ -113,7 +115,7 @@ export default function CurtainScene({ scene, swatchUrl, swatchIsPhoto, repeatCm
 
       <ContactShadow width={WALL.width + 0.2} depth={0.4} opacity={0.3} position={[0, 0.002, 0.08]} />
       {[-1, 1].map((side) => (
-        <ContactShadow key={`hem-${side}`} width={0.95} depth={0.35} opacity={0.3} position={[side * PANEL.x, 0.003, ROD.z]} />
+        <ContactShadow key={`hem-${side}`} width={PANEL.gatheredWidth + 0.25} depth={0.35} opacity={0.3} position={[side * PANEL.x, 0.003, ROD.z]} />
       ))}
     </group>
   )

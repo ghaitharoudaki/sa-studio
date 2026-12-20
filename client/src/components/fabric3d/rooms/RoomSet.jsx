@@ -9,8 +9,9 @@ import { Suspense } from 'react'
 import { usePaint, preloadRoomModels } from './roomHooks'
 import { GardenWall, PaintedWall, PendantLamp, Piece, Plant, ReadingChair, RoomFloor, Rug, Skirting } from './RoomParts'
 
-// Sofa: 2.19 wide, 1.02 deep (z -0.62 to 0.40), 0.79 tall.
-function LivingRoom({ paint }) {
+// Sofas: each stands with its back near z = -0.62 (see SOFA_STYLES); the
+// curved one is 2.19 wide, 1.02 deep and 0.79 tall.
+function LivingRoom({ paint, sofaHalfWidth = 1.1 }) {
   const back = -0.72
   const height = 2.9
   return (
@@ -31,20 +32,23 @@ function LivingRoom({ paint }) {
       <PaintedWall width={4.4} height={height} position={[-3.2, 0, back + 2.2]} rotationY={Math.PI / 2} paint={paint} skirting="flat" />
       <PaintedWall width={4.4} height={height} position={[3.2, 0, back + 2.2]} rotationY={-Math.PI / 2} paint={paint} skirting="flat" />
       <Suspense fallback={null}>
-        <LivingRoomFurniture back={back} ceiling={height} />
+        <LivingRoomFurniture back={back} ceiling={height} sofaHalfWidth={sofaHalfWidth} />
       </Suspense>
     </>
   )
 }
 
-function LivingRoomFurniture({ back, ceiling }) {
+// The side table and plant stand either side of whichever sofa is shown.
+function LivingRoomFurniture({ back, ceiling, sofaHalfWidth }) {
+  const tableX = sofaHalfWidth + 0.4
+  const plantX = -(sofaHalfWidth + 0.58)
   preloadRoomModels(['pictureFrame', 'sideTable', 'ceramicVase', 'pottedPlant', 'coffeeTable', 'pendantLamp'])
   return (
     <>
       <Piece model="pictureFrame" position={[0, 1.62, back + 0.001]} />
-      <Piece model="sideTable" position={[1.5, 0, back + 0.34]} shadow={[0.7, 0.6]} />
-      <Piece model="ceramicVase" position={[1.5, 0.55, back + 0.34]} />
-      <Plant position={[-1.68, 0, back + 0.36]} scale={1.3} />
+      <Piece model="sideTable" position={[tableX, 0, back + 0.34]} shadow={[0.7, 0.6]} />
+      <Piece model="ceramicVase" position={[tableX, 0.55, back + 0.34]} />
+      <Plant position={[plantX, 0, back + 0.36]} scale={1.3} />
       <Piece model="coffeeTable" position={[-0.75, 0, 1.2]} scale={0.6} shadow={[1.5, 1.5]} />
       <Piece model="ceramicVase" position={[-0.82, 0.294, 1.16]} scale={0.55} />
       <PendantLamp x={-0.75} z={1.2} ceiling={ceiling} />
@@ -52,7 +56,7 @@ function LivingRoomFurniture({ back, ceiling }) {
   )
 }
 
-// Lounge chair: about 1.0 wide, z -0.66 to 0.53, 1.17 tall.
+// Sun lounger: 0.78 wide with its wheels, z -0.98 to 0.98, backrest 0.86 tall.
 function Terrace({ paint }) {
   const wallFront = -1.35
   return (
@@ -168,8 +172,8 @@ const LAYOUTS = {
   borders: Nook,
 }
 
-export default function RoomSet({ scene, wallColour }) {
+export default function RoomSet({ scene, wallColour, sofaHalfWidth }) {
   const paint = usePaint(wallColour)
   const Layout = LAYOUTS[scene]
-  return Layout ? <Layout paint={paint} /> : null
+  return Layout ? <Layout paint={paint} sofaHalfWidth={sofaHalfWidth} /> : null
 }

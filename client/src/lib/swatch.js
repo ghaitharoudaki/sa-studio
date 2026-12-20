@@ -83,12 +83,18 @@ export function specRepeatCm(fabric) {
   return repeat >= 5 && repeat <= 150 ? repeat : 0
 }
 
+// A curtain photo shows a wide stretch of a drapery fabric, seen from across
+// the room, so it is drawn larger than the 20 cm default for a clear pattern.
+const PHOTO_TILE_CM = { curtains: 32 }
+
 // How big a product photo standing in for a swatch is drawn, in cm. A photo's
-// real scale isn't known, so it gets the default size; a wallpaper photo
-// shows at least one repeat, so it is never drawn smaller than the stated one.
+// real scale isn't known, so it gets the default size (larger on curtains); a
+// wallpaper photo shows at least one repeat, so it is never drawn smaller than
+// the stated one.
 export function photoTileCm(fabric, category) {
-  const fallback = defaultRepeatCm(category)
-  return sceneForCategory(category) === 'wall' ? Math.max(fallback, specRepeatCm(fabric)) : fallback
+  const scene = sceneForCategory(category)
+  const fallback = PHOTO_TILE_CM[scene] ?? defaultRepeatCm(category)
+  return scene === 'wall' ? Math.max(fallback, specRepeatCm(fabric)) : fallback
 }
 
 // Some imported colour names are file names

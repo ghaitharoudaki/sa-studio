@@ -11,7 +11,7 @@ import { colorHasOwnTexture, getRepeatCm, getScenesForFabric, mainTexture, panel
 import { getDevice3DSupport } from '../../lib/webgl3d'
 import { DEFAULT_SHADE, OUTDOOR_SKY, backdropTones, clampShade } from './backdropTones'
 import SceneStage from './SceneStage'
-import { MODEL_CREDITS, ROOM_CAMERA, SCENE_PRESETS } from './models'
+import { MODEL_CREDITS, ROOM_CAMERA, SCENE_PRESETS, SOFA_STYLES } from './models'
 import RoomSet from './rooms/RoomSet'
 import { SCENE_COMPONENTS } from './scenes'
 
@@ -171,6 +171,7 @@ export default function Fabric3DViewer({ fabric, colors = [], activeColorId = nu
   const [shownUrl, setShownUrl] = useState('')
   const [shade, setShade] = useState(readShade)
   const [room, setRoom] = useState(readRoom)
+  const [sofaStyle, setSofaStyle] = useState(SOFA_STYLES[0].id)
   const [failedUrls, setFailedUrls] = useState(() => new Set())
   const [creditsOpen, setCreditsOpen] = useState(false)
   const [hintVisible, setHintVisible] = useState(() => !readHintSeen())
@@ -206,6 +207,7 @@ export default function Fabric3DViewer({ fabric, colors = [], activeColorId = nu
     : ''
   const showHint = hintVisible && shownStatus === 'ready'
   const tones = useMemo(() => backdropTones(shade), [shade])
+  const currentSofa = SOFA_STYLES.find((style) => style.id === sofaStyle) || SOFA_STYLES[0]
   // With the room on, the camera stays inside it, and a terrace gets daylight.
   const showRoom = room && Boolean(preset)
   const stagePreset = useMemo(() => (showRoom ? { ...preset, ...ROOM_CAMERA[sceneId] } : preset), [showRoom, preset, sceneId])
@@ -232,6 +234,13 @@ export default function Fabric3DViewer({ fabric, colors = [], activeColorId = nu
 
   const handleRoomError = (error) => {
     warnOnce(`room:${sceneId}:${error?.message}`, '3D preview: the room could not be loaded.', error)
+  }
+
+  const selectSofaStyle = (id) => {
+    if (id === sofaStyle) return
+    setSofaStyle(id)
+    setStatus('loading')
+    setSlow(false)
   }
 
   const toggleRoom = () => {
@@ -387,7 +396,9 @@ export default function Fabric3DViewer({ fabric, colors = [], activeColorId = nu
               <SceneErrorBoundary key={`${sceneId}-${attempt}`} onError={handleSceneError}>
                 <Suspense fallback={null}>
                   <SceneComponent
+                    key={sceneId === 'sofa' ? sofaStyle : sceneId}
                     scene={sceneId}
+                    sofaStyle={sofaStyle}
                     swatchUrl={swatchUrl}
                     swatchIsPhoto={Boolean(swatch?.photo)}
                     panelCm={panelCm}
@@ -402,7 +413,7 @@ export default function Fabric3DViewer({ fabric, colors = [], activeColorId = nu
               {showRoom && (
                 <SceneErrorBoundary key={`room-${sceneId}-${attempt}`} onError={handleRoomError}>
                   <Suspense fallback={null}>
-                    <RoomSet scene={sceneId} wallColour={tones.wall} />
+                    <RoomSet scene={sceneId} wallColour={tones.wall} sofaHalfWidth={currentSofa.halfWidth} />
                   </Suspense>
                 </SceneErrorBoundary>
               )}
@@ -479,6 +490,23 @@ export default function Fabric3DViewer({ fabric, colors = [], activeColorId = nu
       </div>
 
       <div className="fabric-3d-panel">
+        <p className="fabric-3d-guide">
+          <span className="fabric-3d-desktop-tip">{t('view3dDesktopTip')} </span>
+          {t('view3dDisclaimer')}{' '}
+          <button
+            type="button"
+            className="fabric-3d-credits-toggle"
+            aria-expanded={creditsOpen}
+            aria-controls="fabric-3d-credits"
+            onClick={() => setCreditsOpen((open) => !open)}
+          >
+            {t('view3dCredits')}
+          </button>
+        </p>
+        <ul id="fabric-3d-credits" className="fabric-3d-credits" lang="en" dir="ltr" hidden={!creditsOpen}>
+          {MODEL_CREDITS.map((credit) => <li key={credit}>{credit}</li>)}
+        </ul>
+
         {scenes.length > 1 && (
           <div className="fabric-3d-tabs" role="tablist" aria-label={t('view3dObjects')}>
             {scenes.map((entry, index) => (
@@ -498,6 +526,22 @@ export default function Fabric3DViewer({ fabric, colors = [], activeColorId = nu
                 onKeyDown={(event) => handleTabKeyDown(event, index)}
               >
                 {t(getCategoryTranslationKey(entry.category))}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {sceneId === 'sofa' && (
+          <div className="fabric-3d-styles" role="group" aria-label={t('view3dSofaStyle')}>
+            {SOFA_STYLES.map((style) => (
+              <button
+                key={style.id}
+                type="button"
+                className="fabric-3d-style"
+                aria-pressed={style.id === sofaStyle}
+                onClick={() => selectSofaStyle(style.id)}
+              >
+                {t(style.labelKey)}
               </button>
             ))}
           </div>
@@ -545,24 +589,6 @@ export default function Fabric3DViewer({ fabric, colors = [], activeColorId = nu
             <WhatsAppIcon />
             {t('view3dAskAbout')}
           </a>
-        </div>
-
-        <div className="fabric-3d-footer">
-          <p>
-            {t('view3dDisclaimer')}{' '}
-            <button
-              type="button"
-              className="fabric-3d-credits-toggle"
-              aria-expanded={creditsOpen}
-              aria-controls="fabric-3d-credits"
-              onClick={() => setCreditsOpen((open) => !open)}
-            >
-              {t('view3dCredits')}
-            </button>
-          </p>
-          <ul id="fabric-3d-credits" className="fabric-3d-credits" lang="en" dir="ltr" hidden={!creditsOpen}>
-            {MODEL_CREDITS.map((credit) => <li key={credit}>{credit}</li>)}
-          </ul>
         </div>
 
         <p className="sr-only" aria-live="polite">{announcement}</p>

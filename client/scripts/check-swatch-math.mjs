@@ -131,6 +131,7 @@ assert.equal(specRepeatCm({ specs: { Repeat: '300,00 cm - 118.11 in' } }), 0)
 assert.equal(photoTileCm({ specs: { Repeat: 'Straight match 90 cm (35.43")' } }, 'Wallpaper'), 90)
 assert.equal(photoTileCm({ specs: { Repeat: 'Straight match 30 cm (11.81")' } }, 'Wallpaper'), defaultRepeatCm('Wallpaper'))
 assert.equal(photoTileCm({ specs: { Repeat: '64 cm' } }, 'Upholstery'), defaultRepeatCm('Upholstery'))
+assert.equal(photoTileCm({}, 'Curtains'), 32)
 
 // Colour names that are file names show their code; others are kept
 assert.equal(shortColourName('MoooiWallcoveringMementoMoooi_GoldenTiger_MO4040_Flatshot_Web_LR'), 'MO4040')

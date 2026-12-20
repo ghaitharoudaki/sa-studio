@@ -4,17 +4,12 @@ The fabric page's "View in 3D" viewer uses the models in this folder. Each one
 was prepared from the source below with `npm run models`
 (`client/scripts/prepare-3d-models.mjs`). The pillow, pillow trim, curtains,
 curtain rod, window frame, wall, skirting board and floor are built in code
-(`src/components/fabric3d/proceduralGeometry.js`) and are our own work. So
+(`src/components/fabric3d/proceduralGeometry.js`) and are our own work, as
+is the teak sun lounger for outdoor upholstery, its cushions and its wood
+texture (`src/components/fabric3d/sunLounger.js`). So
 are the optional room view's walls, wall mouldings, skirting boards, garden
 wall, soil and the oak floor, rug and stone paving textures, which are built
 and drawn in code (`src/components/fabric3d/rooms/`).
-
-The room pieces below come from Poly Haven under CC0 1.0 Universal (public
-domain), https://polyhaven.com/license. For each one the 1K glTF download was
-prepared with `npm run models`: textures shrunk to 512 px (256 px where
-noted) and converted to WebP (`EXT_texture_webp`), geometry quantised with
-`KHR_mesh_quantization`. Other changes are listed per file. They are loaded
-only when a visitor turns the room view on.
 
 ## sofa.v1.glb
 
@@ -40,10 +35,43 @@ only when a visitor turns the room view on.
 - **Author:** Kuutti Siitonen
 - **Licence:** CC0 1.0 Universal (public domain), https://polyhaven.com/license
 - **Changes:** split the cushions from the wooden shells and metal base, and
-  gave the cushions a plain material (the viewer puts the fabric swatch on
-  them). Turned some cushion UV islands by 90° or 180° so the swatch runs up
-  the back. Shell and base textures shrunk from 1K to 512 px and converted to
-  WebP (`EXT_texture_webp`). Geometry quantised with `KHR_mesh_quantization`.
+  gave the cushions a plain material. Turned some cushion UV islands by 90° or
+  180° so the swatch runs up the back. Shell and base textures shrunk from 1K
+  to 512 px and converted to WebP (`EXT_texture_webp`). Geometry quantised
+  with `KHR_mesh_quantization`. The viewer now uses it as a reading chair in
+  the room view, with cognac leather cushions.
+
+## sofa-classic.v1.glb
+
+- **Model:** Sofa 01, https://polyhaven.com/a/Sofa_01
+- **Author:** Kirill Sannikov
+- **Licence:** CC0 1.0 Universal (public domain), https://polyhaven.com/license
+- **Changes:** split the upholstery from the carved wooden frame by colour and
+  gave it a plain material (the viewer puts the fabric swatch on it, over the
+  model's own normal map, kept on a second UV set). Turned some upholstery UV
+  islands so the swatch runs up the back. Textures shrunk from 1K to 512 px
+  and converted to WebP (`EXT_texture_webp`). Geometry quantised with
+  `KHR_mesh_quantization`.
+
+## sofa-chesterfield.v1.glb
+
+- **Model:** Sofa 02, https://polyhaven.com/a/sofa_02
+- **Author:** Kirill Sannikov
+- **Licence:** CC0 1.0 Universal (public domain), https://polyhaven.com/license
+- **Changes:** split the tufted body from the wooden base triangle by
+  triangle by colour, and gave it and the seat cushion a plain material (the
+  viewer puts the fabric swatch on them, over the model's own tufting normal
+  map, kept on a second UV set). Turned some UV islands so the swatch runs up
+  the back, and scaled the seat cushion's swatch UVs to match the body.
+  Textures shrunk from 1K to 512 px and converted to WebP
+  (`EXT_texture_webp`). Geometry quantised with `KHR_mesh_quantization`.
+
+The room pieces below come from Poly Haven under CC0 1.0 Universal (public
+domain), https://polyhaven.com/license. For each one the 1K glTF download was
+prepared with `npm run models`: textures shrunk to 512 px (256 px where
+noted) and converted to WebP (`EXT_texture_webp`), geometry quantised with
+`KHR_mesh_quantization`. Other changes are listed per file. They are loaded
+only when a visitor turns the room view on.
 
 ## coffee-table.v1.glb
 

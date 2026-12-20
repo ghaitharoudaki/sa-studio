@@ -49,6 +49,14 @@ export const makeFixedMaterial = (kind) => new MeshStandardMaterial({ ...FIXED_L
 
 // Puts a swatch texture on a material in place. The shader only needs
 // recompiling when the material goes from no map to a map (or back).
+// Puts a model's own normal map (tufting, seams) under the swatch, or takes
+// it off for a model without one.
+export function setFabricNormalMap(material, normalMap) {
+  if (material.normalMap === normalMap) return
+  material.normalMap = normalMap || null
+  material.needsUpdate = true
+}
+
 export function setFabricMap(material, texture) {
   if (material.map === texture) return
   const hadMap = Boolean(material.map)

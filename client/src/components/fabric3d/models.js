@@ -11,6 +11,20 @@ export const MODELS = {
     fabricMaterial: 'fabric',
     uvMetresPerUnit: 3.28,
   },
+  // A classic French sofa and a tufted Chesterfield: their fabric keeps the
+  // model's own normal map (seams, tufting) on a second UV set.
+  sofaClassic: {
+    url: '/models/sofa-classic.v1.glb',
+    fabricMaterial: 'fabric',
+    uvMetresPerUnit: 2.4,
+  },
+  sofaChesterfield: {
+    url: '/models/sofa-chesterfield.v1.glb',
+    fabricMaterial: 'fabric',
+    uvMetresPerUnit: 3.21,
+  },
+  // No longer an upholstery scene of its own (outdoor upholstery shows on a
+  // sun lounger built in code); the room view uses it as a reading chair.
   loungeChair: {
     url: '/models/lounge-chair.v1.glb',
     fabricMaterial: 'fabric',
@@ -19,6 +33,16 @@ export const MODELS = {
 };
 
 export const PROCEDURAL_UV_METRES_PER_UNIT = 1;
+
+// The sofas a visitor can pick for upholstery, in the order shown. Each sits
+// with its back near z = -0.62, in front of the room view's back wall
+// (offsetZ moves it there); halfWidth places the room's side table and plant.
+// shadow is in the sofa's own coordinates.
+export const SOFA_STYLES = [
+  { id: 'curved', model: 'sofa', labelKey: 'view3dSofaCurved', halfWidth: 1.1, offsetZ: 0, pillow: true, shadow: { width: 2.7, depth: 1.5, z: -0.12 } },
+  { id: 'classic', model: 'sofaClassic', labelKey: 'view3dSofaClassic', halfWidth: 0.79, offsetZ: -0.25, pillow: false, shadow: { width: 2.0, depth: 1.1, z: -0.03 } },
+  { id: 'chesterfield', model: 'sofaChesterfield', labelKey: 'view3dSofaChesterfield', halfWidth: 0.9, offsetZ: -0.14, pillow: false, shadow: { width: 2.3, depth: 1.25, z: -0.06 } },
+];
 
 // Furniture and decor for the optional room view, loaded only when a visitor
 // turns the room on. Real sizes in metres; the room layouts place them.
@@ -37,7 +61,7 @@ export const ROOM_MODELS = {
 // camera stays in front of the back wall and over the room's floor.
 export const ROOM_CAMERA = {
   sofa: { azimuthRange: [-70, 70], distanceRange: [1.4, 5] },
-  loungeChair: { azimuthRange: [-75, 75], distanceRange: [1.2, 4.5] },
+  loungeChair: { azimuthRange: [-75, 75], distanceRange: [1.2, 4.8] },
   curtains: { distanceRange: [2, 5.5] },
   wall: { distanceRange: [1.5, 5.5] },
   borders: { azimuthRange: [-70, 70] },
@@ -63,8 +87,8 @@ export const SCENE_PRESETS = {
     target: [0, 1.25, 0],
     azimuthDeg: -12,
     eyeHeight: 1.4,
-    distance: 5,
-    fitWidth: 3.1,
+    distance: 4.6,
+    fitWidth: 3.4,
     polar: [60, 95],
     distanceRange: [2, 7],
     azimuthRange: [-50, 50],
@@ -79,14 +103,15 @@ export const SCENE_PRESETS = {
     distanceRange: [1.5, 7],
     azimuthRange: [-45, 45],
   },
+  // Outdoor upholstery: the sun lounger, about 2 m long.
   loungeChair: {
-    target: [0, 0.5, 0],
-    azimuthDeg: 30,
-    eyeHeight: 0.9,
-    distance: 2.6,
-    fitWidth: 1.7,
+    target: [0, 0.35, 0.05],
+    azimuthDeg: 35,
+    eyeHeight: 1.1,
+    distance: 3.0,
+    fitWidth: 2.3,
     polar: [35, 85],
-    distanceRange: [1.2, 4.5],
+    distanceRange: [1.2, 5],
     azimuthRange: null,
   },
   borders: {
@@ -105,6 +130,8 @@ export const SCENE_PRESETS = {
 // licence names are not translated.
 export const MODEL_CREDITS = [
   'Glam Velvet Sofa © 2021 Wayfair, CC BY 4.0',
+  'Sofa 01 by Kirill Sannikov, Poly Haven, CC0',
+  'Sofa 02 by Kirill Sannikov, Poly Haven, CC0',
   'Mid Century Lounge Chair by Kuutti Siitonen, Poly Haven, CC0',
   'Coffee Table Round 01 by Ulan Cabanilla, Poly Haven, CC0',
   'Potted Plant 02 by Rico Cilliers, Poly Haven, CC0',
