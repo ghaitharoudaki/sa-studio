@@ -217,9 +217,15 @@ export const BRANDS = {
     searchExample: '"Ribot" or "Volterra"',
     note: 'Type a design name such as "Ribot", or paste a design link.',
     productLinkPattern: /\/dettaglio-(disegno|parato)\//i,
-    swatchPattern: /FILE_/i,
+    // Design pages have no h1: the name is the h2, the collection the breadcrumb.
+    nameSelector: 'h2',
+    collectionSelector: 'a[href*="/collezioni/?c="]',
+    // Colours show as THUMB_RR_00001; FILE_RR_00001 is the full-size picture.
+    swatchPattern: /\/(FILE|THUMB)_/i,
+    fullSizeImage: (url) => url.replace('/THUMB_', '/FILE_'),
     colorsFromSwatches: true,
-    colorCodePattern: /FILE_([A-Z0-9]+)\./i,
+    colorCodePattern: /(?:FILE|THUMB)_(?:[A-Z]+_)?([A-Z0-9]+)\./i,
+    mainImageOnly: true,
     category: wallpaper,
   },
   armanicasawall: {
@@ -230,6 +236,10 @@ export const BRANDS = {
     adapter: 'html',
     listing: null,
     note: 'Made by Jannelli&Volpi. Paste product page links.',
+    // The h1 is the maker's banner; the design name is the h2.
+    nameSelector: 'h2',
+    collectionSelector: 'a[href*="/collezione/"]',
+    // Colour pages (dettaglio-parato) are colours of one design, not designs.
     productLinkPattern: /\/dettaglio-disegno\//i,
     swatchPattern: /SCAN_/i,
     colorsFromSwatches: true,
