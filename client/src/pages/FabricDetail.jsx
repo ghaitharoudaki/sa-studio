@@ -1,6 +1,6 @@
 import { useParams, Link, useNavigate } from 'react-router-dom'
 import { SHOWROOMS, fetchFabricById, fetchFabricColors, getWebpSource } from '../data/fabrics'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef, lazy, Suspense } from 'react'
 import { useSite } from '../context/SiteContext'
 import { getCategoryTranslationKey, getSpecTranslationKey } from '../lib/i18nHelpers'
 import { formatComposition, tidyDescription } from '../lib/fabricFacets'
@@ -10,6 +10,11 @@ import { fabricTitle, fabricDescription } from '../seo/siteMeta'
 import { useFavorites } from '../hooks/useFavorites'
 import CompleteTheLook from '../components/CompleteTheLook'
 import Lightbox from '../components/Lightbox'
+import View3DButton from '../components/fabric3d/View3DButton'
+import Viewer3DBoundary, { Viewer3DLoading } from '../components/fabric3d/Viewer3DBoundary'
+
+// three.js and the scenes only download when someone opens the 3D view.
+const Fabric3DViewer = lazy(() => import('../components/fabric3d/Fabric3DViewer'))
 
 function HeartIcon({ filled = false }) {
   return (
@@ -87,6 +92,9 @@ export default function FabricDetail() {
   const [activeColor, setActiveColor] = useState(null)
   const [lightboxOpen, setLightboxOpen] = useState(false)
   const [lightboxIndex, setLightboxIndex] = useState(0)
+  const [viewer3dOpen, setViewer3dOpen] = useState(false)
+  const [viewer3dFailed, setViewer3dFailed] = useState(false)
+  const view3dButtonRef = useRef(null)
   const [touchStart, setTouchStart] = useState(null)
   // A shared fabric link loads that one fabric first instead of waiting for the whole catalogue.
   const [directFabric, setDirectFabric] = useState(null)
@@ -103,7 +111,16 @@ export default function FabricDetail() {
     setActiveImage('')
     setMagnifier(null)
     setLightboxOpen(false)
+    setViewer3dOpen(false)
+    setViewer3dFailed(false)
   }
+
+  // The "couldn't load" note under the gallery goes away after 6 seconds.
+  useEffect(() => {
+    if (!viewer3dFailed) return undefined
+    const timer = window.setTimeout(() => setViewer3dFailed(false), 6000)
+    return () => window.clearTimeout(timer)
+  }, [viewer3dFailed])
 
   useEffect(() => {
     if (!id) return undefined
@@ -169,6 +186,29 @@ export default function FabricDetail() {
   const openLightbox = (image = displayedImage) => {
     setLightboxIndex(Math.max(0, galleryImages.indexOf(image)))
     setLightboxOpen(true)
+  }
+
+  // The 3D view and the lightbox are never open together.
+  const openViewer3d = () => {
+    setLightboxOpen(false)
+    setMagnifier(null)
+    setViewer3dFailed(false)
+    setViewer3dOpen(true)
+  }
+
+  // A colour picked in the 3D view becomes the page's colour too, exactly as
+  // if its card had been clicked; null means the main swatch and photo.
+  const handleViewer3dColor = (color) => {
+    setActiveColor(color)
+    setActiveImage(color?.image || '')
+    setMagnifier(null)
+  }
+
+  const handleViewer3dFail = (error) => {
+    console.warn('3D preview: the viewer could not be loaded.', error)
+    setViewer3dOpen(false)
+    setViewer3dFailed(true)
+    view3dButtonRef.current?.focus()
   }
 
   const handleBack = () => {
@@ -334,7 +374,13 @@ export default function FabricDetail() {
                 <button type="button" onClick={() => selectGalleryImage(1)} aria-label={t('nextImage')}><span aria-hidden="true" className="gallery-arrow">→</span></button>
               </div>
             )}
+
+            {displayedImage && <View3DButton ref={view3dButtonRef} fabric={fabric} onOpen={openViewer3d} />}
           </div>
+
+          <p role="status" className={viewer3dFailed ? 'fabric-3d-page-note' : 'sr-only'}>
+            {viewer3dFailed ? t('view3dError') : ''}
+          </p>
 
           {imageUrls.length > 1 && (
             <div className="fabric-gallery-thumbs">
@@ -537,6 +583,20 @@ export default function FabricDetail() {
           fabricName={fabric.name}
           fabricCollection={fabric.collection}
         />
+      )}
+
+      {viewer3dOpen && (
+        <Viewer3DBoundary onFail={handleViewer3dFail}>
+          <Suspense fallback={<Viewer3DLoading fabricName={fabric.name} onClose={() => setViewer3dOpen(false)} />}>
+            <Fabric3DViewer
+              fabric={fabric}
+              colors={colors}
+              activeColorId={selectedColor?.id ?? null}
+              onColorChange={handleViewer3dColor}
+              onClose={() => setViewer3dOpen(false)}
+            />
+          </Suspense>
+        </Viewer3DBoundary>
       )}
     </div>
   )
