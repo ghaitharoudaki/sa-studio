@@ -6,6 +6,11 @@
 // geometry (KHR_mesh_quantization, no decoder needed) and names materials
 // `fabric`, `wood` or `frame`. It prints each fabric part's uvMetresPerUnit
 // for src/components/fabric3d/models.js and fails if a file is over budget.
+// Room pieces (furniture and decor for the optional room view) keep their own
+// textures and have no fabric.
+//
+// `npm run models` prepares every model; `npm run models -- coffee-table`
+// prepares only the ones named, leaving the other GLBs untouched.
 //
 // Bump a model's version whenever its output changes: the service worker and
 // Vercel cache /models/ files forever.
@@ -58,7 +63,36 @@ const MODELS = [
     // Wood and metal share one texture atlas, so they stay one material.
     meshMaterials: { lounge_chair: 'frame' },
   },
+  // Room pieces: Poly Haven, CC0. Loaded only when a visitor turns the room on.
+  roomPiece('coffee-table', 'coffee_table_round_01', { budgetKB: 320, maxTriangles: 5000 }),
+  // The soil is a 54,000-triangle scan; the room draws a flat soil disc instead.
+  roomPiece('potted-plant', 'potted_plant_02', { budgetKB: 450, maxTriangles: 17000, dropNodes: ['potted_plant_02_dirt'] }),
+  roomPiece('ceramic-vase', 'ceramic_vase_01', { budgetKB: 200, maxTriangles: 11000, textureSize: 256 }),
+  // Its "glass" reuses the frame's opaque wood texture and hides the picture.
+  roomPiece('picture-frame', 'hanging_picture_frame_02', { budgetKB: 320, maxTriangles: 4000, dropMaterials: ['hanging_picture_frame_02_glass'] }),
+  // v2: v1 was a different table, removed from the wallpaper scene.
+  roomPiece('side-table', 'side_table_01', { version: 2, budgetKB: 260, maxTriangles: 3000 }),
+  roomPiece('planter-box', 'planter_box_01', { budgetKB: 320, maxTriangles: 9000 }),
+  // Its glass is an opaque JPEG that renders black, so the frame stays open.
+  roomPiece('lantern', 'wooden_lantern_01', { budgetKB: 240, maxTriangles: 9000, textureSize: 256, dropMaterials: ['wooden_lantern_01_glass'] }),
+  roomPiece('pendant-lamp', 'modern_ceiling_lamp_01', { budgetKB: 200, maxTriangles: 6000, textureSize: 256 }),
 ];
+
+function roomPiece(name, id, { version = 1, budgetKB, maxTriangles, textureSize, dropNodes, dropMaterials } = {}) {
+  return {
+    name,
+    version,
+    source: `models-src/${id}/${id}_1k.gltf`,
+    budgetKB,
+    maxTriangles,
+    keepTextures: true,
+    textureSize,
+    dropNodes,
+    dropMaterials,
+    hasFabric: false,
+    meshMaterials: {},
+  };
+}
 
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
 
@@ -411,6 +445,20 @@ async function prepare(model) {
     if (DROPPED_EXTENSIONS.includes(extension.extensionName)) extension.dispose();
   }
 
+  for (const name of model.dropNodes || []) {
+    const node = root.listNodes().find((n) => n.getName() === name);
+    if (!node) throw new Error(`${label}: no node "${name}" to drop.`);
+    node.getMesh()?.dispose();
+    node.dispose();
+  }
+  for (const mesh of root.listMeshes()) {
+    for (const prim of mesh.listPrimitives()) {
+      if (!model.dropMaterials?.includes(prim.getMaterial()?.getName())) continue;
+      mesh.removePrimitive(prim);
+      prim.dispose();
+    }
+  }
+
   const fabricMaterial = plainMaterial(doc, 'fabric');
   if (model.splitFabric) await splitFabricPieces(doc, model.splitFabric, fabricMaterial, label);
   applyMaterials(doc, model, fabricMaterial);
@@ -430,9 +478,10 @@ async function prepare(model) {
   const measured = measureFabric(doc);
 
   if (model.keepTextures) {
+    const size = model.textureSize || 512;
     await doc.transform(
-      textureCompress({ encoder: sharp, targetFormat: 'webp', resize: [512, 512], quality: 80, slots: /^(?!normalTexture).*$/ }),
-      textureCompress({ encoder: sharp, targetFormat: 'webp', resize: [512, 512], quality: 88, slots: /^normalTexture$/ }),
+      textureCompress({ encoder: sharp, targetFormat: 'webp', resize: [size, size], quality: 80, slots: /^(?!normalTexture).*$/ }),
+      textureCompress({ encoder: sharp, targetFormat: 'webp', resize: [size, size], quality: 88, slots: /^normalTexture$/ }),
     );
   }
   await doc.transform(quantize());
@@ -461,8 +510,17 @@ async function prepare(model) {
   return problems;
 }
 
+const only = process.argv.slice(2);
+const unknown = only.filter((name) => !MODELS.some((model) => model.name === name));
+if (unknown.length) {
+  console.error(`Unknown model name(s): ${unknown.join(', ')}`);
+  process.exit(1);
+}
 const problems = [];
-for (const model of MODELS) problems.push(...(await prepare(model)));
+for (const model of MODELS) {
+  if (only.length && !only.includes(model.name)) continue;
+  problems.push(...(await prepare(model)));
+}
 if (problems.length) {
   console.error(`\n${problems.join('\n')}`);
   process.exit(1);

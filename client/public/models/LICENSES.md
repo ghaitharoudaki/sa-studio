@@ -4,7 +4,17 @@ The fabric page's "View in 3D" viewer uses the models in this folder. Each one
 was prepared from the source below with `npm run models`
 (`client/scripts/prepare-3d-models.mjs`). The pillow, pillow trim, curtains,
 curtain rod, window frame, wall, skirting board and floor are built in code
-(`src/components/fabric3d/proceduralGeometry.js`) and are our own work.
+(`src/components/fabric3d/proceduralGeometry.js`) and are our own work. So
+are the optional room view's walls, wall mouldings, skirting boards, garden
+wall, soil and the oak floor, rug and stone paving textures, which are built
+and drawn in code (`src/components/fabric3d/rooms/`).
+
+The room pieces below come from Poly Haven under CC0 1.0 Universal (public
+domain), https://polyhaven.com/license. For each one the 1K glTF download was
+prepared with `npm run models`: textures shrunk to 512 px (256 px where
+noted) and converted to WebP (`EXT_texture_webp`), geometry quantised with
+`KHR_mesh_quantization`. Other changes are listed per file. They are loaded
+only when a visitor turns the room view on.
 
 ## sofa.v1.glb
 
@@ -34,3 +44,62 @@ curtain rod, window frame, wall, skirting board and floor are built in code
   them). Turned some cushion UV islands by 90° or 180° so the swatch runs up
   the back. Shell and base textures shrunk from 1K to 512 px and converted to
   WebP (`EXT_texture_webp`). Geometry quantised with `KHR_mesh_quantization`.
+
+## coffee-table.v1.glb
+
+- **Model:** Coffee Table Round 01, https://polyhaven.com/a/coffee_table_round_01
+- **Author:** Ulan Cabanilla
+- **Licence:** CC0 1.0 Universal
+- **Changes:** none beyond the preparation above.
+
+## potted-plant.v1.glb
+
+- **Model:** Potted Plant 02, https://polyhaven.com/a/potted_plant_02
+- **Author:** Rico Cilliers
+- **Licence:** CC0 1.0 Universal
+- **Changes:** removed the scanned soil (about 54,000 triangles); the viewer
+  draws a flat soil disc in the pot instead.
+
+## ceramic-vase.v1.glb
+
+- **Model:** Ceramic Vase 01, https://polyhaven.com/a/ceramic_vase_01
+- **Author:** James Ray Cock
+- **Licence:** CC0 1.0 Universal
+- **Changes:** textures at 256 px.
+
+## picture-frame.v1.glb
+
+- **Model:** Hanging Picture Frame 02, https://polyhaven.com/a/hanging_picture_frame_02
+- **Author:** James Ray Cock
+- **Licence:** CC0 1.0 Universal
+- **Changes:** removed the glass pane, whose opaque texture hid the picture.
+
+## side-table.v2.glb
+
+- **Model:** Side Table 01, https://polyhaven.com/a/side_table_01
+- **Author:** James Ray Cock
+- **Licence:** CC0 1.0 Universal
+- **Changes:** none beyond the preparation above. (Version 2: an earlier,
+  different side table used this name and was removed.)
+
+## planter-box.v1.glb
+
+- **Model:** Planter Box 01, https://polyhaven.com/a/planter_box_01
+- **Author:** James Ray Cock
+- **Licence:** CC0 1.0 Universal
+- **Changes:** none beyond the preparation above.
+
+## lantern.v1.glb
+
+- **Model:** Wooden Lantern 01, https://polyhaven.com/a/wooden_lantern_01
+- **Author:** James Ray Cock
+- **Licence:** CC0 1.0 Universal
+- **Changes:** textures at 256 px; removed the glass panes, whose opaque
+  texture rendered black.
+
+## pendant-lamp.v1.glb
+
+- **Model:** Modern Ceiling Lamp 01, https://polyhaven.com/a/modern_ceiling_lamp_01
+- **Author:** James Ray Cock
+- **Licence:** CC0 1.0 Universal
+- **Changes:** textures at 256 px.

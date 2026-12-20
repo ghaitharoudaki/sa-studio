@@ -20,6 +20,29 @@ export const MODELS = {
 
 export const PROCEDURAL_UV_METRES_PER_UNIT = 1;
 
+// Furniture and decor for the optional room view, loaded only when a visitor
+// turns the room on. Real sizes in metres; the room layouts place them.
+export const ROOM_MODELS = {
+  coffeeTable: '/models/coffee-table.v1.glb', // 1.30 × 0.49 m round
+  pottedPlant: '/models/potted-plant.v1.glb', // 0.70 wide, 0.84 tall
+  ceramicVase: '/models/ceramic-vase.v1.glb', // 0.20 × 0.40 m
+  pictureFrame: '/models/picture-frame.v1.glb', // 0.75 × 0.50 m, centred
+  sideTable: '/models/side-table.v2.glb', // 0.55 × 0.46, 0.55 tall
+  planterBox: '/models/planter-box.v1.glb', // 0.91 × 0.42, 0.42 tall
+  lantern: '/models/lantern.v1.glb', // 0.22 wide, 0.53 tall
+  pendantLamp: '/models/pendant-lamp.v1.glb', // 0.43 wide, hangs 0.22-1.17 m
+};
+
+// Camera limits while the room is shown, merged over SCENE_PRESETS: the
+// camera stays in front of the back wall and over the room's floor.
+export const ROOM_CAMERA = {
+  sofa: { azimuthRange: [-70, 70], distanceRange: [1.4, 5] },
+  loungeChair: { azimuthRange: [-75, 75], distanceRange: [1.2, 4.5] },
+  curtains: { distanceRange: [2, 5.5] },
+  wall: { distanceRange: [1.5, 5.5] },
+  borders: { azimuthRange: [-70, 70] },
+};
+
 // Camera start and orbit limits per scene. Angles in degrees; polar is
 // measured from straight above (90 = level); azimuth is measured from straight
 // in front (0), and a null azimuthRange lets the camera go all the way round.
@@ -83,4 +106,12 @@ export const SCENE_PRESETS = {
 export const MODEL_CREDITS = [
   'Glam Velvet Sofa © 2021 Wayfair, CC BY 4.0',
   'Mid Century Lounge Chair by Kuutti Siitonen, Poly Haven, CC0',
+  'Coffee Table Round 01 by Ulan Cabanilla, Poly Haven, CC0',
+  'Potted Plant 02 by Rico Cilliers, Poly Haven, CC0',
+  'Ceramic Vase 01 by James Ray Cock, Poly Haven, CC0',
+  'Hanging Picture Frame 02 by James Ray Cock, Poly Haven, CC0',
+  'Side Table 01 by James Ray Cock, Poly Haven, CC0',
+  'Planter Box 01 by James Ray Cock, Poly Haven, CC0',
+  'Wooden Lantern 01 by James Ray Cock, Poly Haven, CC0',
+  'Modern Ceiling Lamp 01 by James Ray Cock, Poly Haven, CC0',
 ];

@@ -202,7 +202,8 @@ function CameraRig({ preset, reducedMotion, controlsRef }) {
   return null
 }
 
-export default function SceneStage({ tier, reducedMotion, preset, backdrop = LIGHT_BACKDROP, controlsRef, onContextLost, children }) {
+// showFloor is off while the room view lays its own floor over the studio's.
+export default function SceneStage({ tier, reducedMotion, preset, backdrop = LIGHT_BACKDROP, showFloor = true, controlsRef, onContextLost, children }) {
   const tones = backdrop
   const glOptions = useMemo(
     () => ({ antialias: tier === 'high', powerPreference: 'default', toneMapping: NeutralToneMapping, toneMappingExposure: 1 }),
@@ -247,7 +248,7 @@ export default function SceneStage({ tier, reducedMotion, preset, backdrop = LIG
       <color attach="background" args={[tones.sky]} />
       <fog attach="fog" args={[tones.haze, 8, 18]} />
       <Backdrop sky={tones.sky} haze={tones.haze} />
-      <Floor colour={tones.floor} />
+      {showFloor && <Floor colour={tones.floor} />}
       <directionalLight position={[-3, 5, 4]} intensity={1.2} />
       <CameraRig preset={preset} reducedMotion={reducedMotion} controlsRef={controlsRef} />
       {children}

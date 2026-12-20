@@ -9,9 +9,10 @@ import { getCategoryTranslationKey } from '../../lib/i18nHelpers'
 import { fabricQuoteMessage, whatsappLink } from '../../lib/quote'
 import { colorHasOwnTexture, getRepeatCm, getScenesForFabric, mainTexture, panelHeightCm, photoTileCm, shortColourName, textureForColor } from '../../lib/swatch'
 import { getDevice3DSupport } from '../../lib/webgl3d'
-import { DEFAULT_SHADE, backdropTones, clampShade } from './backdropTones'
+import { DEFAULT_SHADE, OUTDOOR_SKY, backdropTones, clampShade } from './backdropTones'
 import SceneStage from './SceneStage'
-import { MODEL_CREDITS, SCENE_PRESETS } from './models'
+import { MODEL_CREDITS, ROOM_CAMERA, SCENE_PRESETS } from './models'
+import RoomSet from './rooms/RoomSet'
 import { SCENE_COMPONENTS } from './scenes'
 
 const HINT_KEY = 'sa-studio-3d-hint-seen'
@@ -22,6 +23,9 @@ const TILT_STEP = 10
 const ZOOM_IN = 0.85
 const ZOOM_OUT = 1.15
 const SHADE_KEY = 'sa-studio-3d-backdrop-shade'
+const ROOM_KEY = 'sa-studio-3d-room'
+// Scenes whose room view is outdoors, under a daylight sky.
+const OUTDOOR_ROOMS = new Set(['loungeChair'])
 
 const SCENE_LABEL_KEYS = {
   sofa: 'view3dSceneSofa',
@@ -46,6 +50,24 @@ function saveShade(value) {
     window.localStorage.setItem(SHADE_KEY, String(value))
   } catch {
     // Private browsing: the shade just isn't remembered.
+  }
+}
+
+// Whether the visitor last chose to see the object in a furnished room. Off
+// (the plain studio) until they turn it on.
+function readRoom() {
+  try {
+    return window.localStorage.getItem(ROOM_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
+function saveRoom(on) {
+  try {
+    window.localStorage.setItem(ROOM_KEY, on ? '1' : '0')
+  } catch {
+    // Private browsing: the choice just isn't remembered.
   }
 }
 
@@ -90,6 +112,11 @@ const iconProps = { width: 20, height: 20, viewBox: '0 0 24 24', fill: 'none', s
 // Half-filled circle: the backdrop shade, from light to dark.
 function ShadeIcon() {
   return <svg {...iconProps}><circle cx="12" cy="12" r="8" /><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor" stroke="none" /></svg>
+}
+
+// An armchair: the room view.
+function RoomIcon() {
+  return <svg {...iconProps}><path d="M5 11V8a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v3" /><path d="M3 13a2 2 0 0 1 4 0v2h10v-2a2 2 0 0 1 4 0v4H3z" /><path d="M6 17v2M18 17v2" /></svg>
 }
 
 function CloseIcon() {
@@ -143,6 +170,7 @@ export default function Fabric3DViewer({ fabric, colors = [], activeColorId = nu
   const [attempt, setAttempt] = useState(0)
   const [shownUrl, setShownUrl] = useState('')
   const [shade, setShade] = useState(readShade)
+  const [room, setRoom] = useState(readRoom)
   const [failedUrls, setFailedUrls] = useState(() => new Set())
   const [creditsOpen, setCreditsOpen] = useState(false)
   const [hintVisible, setHintVisible] = useState(() => !readHintSeen())
@@ -178,6 +206,11 @@ export default function Fabric3DViewer({ fabric, colors = [], activeColorId = nu
     : ''
   const showHint = hintVisible && shownStatus === 'ready'
   const tones = useMemo(() => backdropTones(shade), [shade])
+  // With the room on, the camera stays inside it, and a terrace gets daylight.
+  const showRoom = room && Boolean(preset)
+  const stagePreset = useMemo(() => (showRoom ? { ...preset, ...ROOM_CAMERA[sceneId] } : preset), [showRoom, preset, sceneId])
+  const outdoor = showRoom && OUTDOOR_ROOMS.has(sceneId)
+  const stageTones = useMemo(() => (outdoor ? { ...tones, ...OUTDOOR_SKY } : tones), [outdoor, tones])
 
   const textureCallbacks = useMemo(() => ({
     onShown: (url) => setShownUrl(url),
@@ -195,6 +228,17 @@ export default function Fabric3DViewer({ fabric, colors = [], activeColorId = nu
   const handleSceneError = (error) => {
     warnOnce(`scene:${sceneId}:${error?.message}`, '3D preview: the scene could not be loaded.', error)
     setStatus('error')
+  }
+
+  const handleRoomError = (error) => {
+    warnOnce(`room:${sceneId}:${error?.message}`, '3D preview: the room could not be loaded.', error)
+  }
+
+  const toggleRoom = () => {
+    const next = !room
+    setRoom(next)
+    saveRoom(next)
+    dismissHint()
   }
 
   const handleContextLost = () => {
@@ -308,7 +352,7 @@ export default function Fabric3DViewer({ fabric, colors = [], activeColorId = nu
         </button>
       </header>
 
-      <div className="fabric-3d-stage" style={{ backgroundColor: tones.sky }}>
+      <div className="fabric-3d-stage" style={{ backgroundColor: stageTones.sky }}>
         {shownStatus === 'error' ? (
           <div className="fabric-3d-error" role="alert">
             <p>{t('view3dError')}</p>
@@ -334,8 +378,9 @@ export default function Fabric3DViewer({ fabric, colors = [], activeColorId = nu
               key={attempt}
               tier={tier}
               reducedMotion={reducedMotion}
-              preset={preset}
-              backdrop={tones}
+              preset={stagePreset}
+              backdrop={stageTones}
+              showFloor={!showRoom}
               controlsRef={controlsRef}
               onContextLost={handleContextLost}
             >
@@ -347,12 +392,20 @@ export default function Fabric3DViewer({ fabric, colors = [], activeColorId = nu
                     swatchIsPhoto={Boolean(swatch?.photo)}
                     panelCm={panelCm}
                     repeatCm={repeatCm}
+                    wallTone={tones.wall}
                     tier={tier}
                     onReady={handleReady}
                     textureCallbacks={textureCallbacks}
                   />
                 </Suspense>
               </SceneErrorBoundary>
+              {showRoom && (
+                <SceneErrorBoundary key={`room-${sceneId}-${attempt}`} onError={handleRoomError}>
+                  <Suspense fallback={null}>
+                    <RoomSet scene={sceneId} wallColour={tones.wall} />
+                  </Suspense>
+                </SceneErrorBoundary>
+              )}
             </SceneStage>
           </div>
         )}
@@ -377,22 +430,34 @@ export default function Fabric3DViewer({ fabric, colors = [], activeColorId = nu
         {showHint && <p className="fabric-3d-hint">{t('view3dHint')}</p>}
 
         {shownStatus !== 'error' && (
-          <label className="fabric-3d-shade" title={t('view3dBackdrop')}>
-            <ShadeIcon />
-            <span className="sr-only">{t('view3dBackdrop')}</span>
-            <input
-              type="range"
-              min="0"
-              max="100"
-              step="5"
-              value={shade}
-              onChange={(event) => {
-                const value = clampShade(event.target.value)
-                setShade(value)
-                saveShade(value)
-              }}
-            />
-          </label>
+          <div className="fabric-3d-stage-tools">
+            <label className="fabric-3d-shade" title={t('view3dBackdrop')}>
+              <ShadeIcon />
+              <span className="sr-only">{t('view3dBackdrop')}</span>
+              <input
+                type="range"
+                min="0"
+                max="100"
+                step="5"
+                value={shade}
+                onChange={(event) => {
+                  const value = clampShade(event.target.value)
+                  setShade(value)
+                  saveShade(value)
+                }}
+              />
+            </label>
+            <button
+              type="button"
+              className="fabric-3d-room-toggle"
+              aria-pressed={room}
+              onClick={toggleRoom}
+              title={t('view3dRoomHint')}
+            >
+              <RoomIcon />
+              <span>{t('view3dRoom')}</span>
+            </button>
+          </div>
         )}
 
         {shownStatus !== 'error' && (

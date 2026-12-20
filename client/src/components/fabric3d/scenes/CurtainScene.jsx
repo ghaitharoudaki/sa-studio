@@ -1,7 +1,9 @@
 // Curtains: two pleated panels on a rod, gathered at either side of a window
 // set in a wall section. A soft bright plane behind the opening reads as
-// daylight without any extra lights.
+// daylight without any extra lights. The wall takes the paint colour of the
+// backdrop shade slider (wallTone), so light curtains can stand out.
 import { useEffect, useMemo } from 'react'
+import { useThree } from '@react-three/fiber'
 import { uvRepeat } from '../../../lib/swatch'
 import { makeFixedMaterial } from '../fabricMaterials'
 import { PROCEDURAL_UV_METRES_PER_UNIT } from '../models'
@@ -38,7 +40,8 @@ const FRAME_BARS = [
   [FRAME_BAR * 0.7, OPENING.height, 0, OPENING.sill + OPENING.height / 2],
 ]
 
-export default function CurtainScene({ scene, swatchUrl, swatchIsPhoto, repeatCm, tier, onReady, textureCallbacks }) {
+export default function CurtainScene({ scene, swatchUrl, swatchIsPhoto, repeatCm, wallTone, tier, onReady, textureCallbacks }) {
+  const invalidate = useThree((state) => state.invalidate)
   const fabric = useFabricSurface({
     url: swatchUrl,
     photo: swatchIsPhoto,
@@ -55,6 +58,11 @@ export default function CurtainScene({ scene, swatchUrl, swatchIsPhoto, repeatCm
   )
 
   useEffect(() => () => disposeAll(wall, paint, panelGeometry), [wall, paint, panelGeometry])
+  useEffect(() => {
+    if (!wallTone) return
+    wall.color.set(wallTone)
+    invalidate()
+  }, [wall, wallTone, invalidate])
   useReportReady(fabric.ready, onReady)
 
   // Panels hang from just under the rod to just above the floor.
