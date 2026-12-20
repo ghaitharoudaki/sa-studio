@@ -128,11 +128,17 @@ export default function Fabric3DViewer({ fabric, colors = [], activeColorId = nu
   const objectLabel = sceneId ? t(SCENE_LABEL_KEYS[sceneId]) : ''
 
   const selectedColor = colors.find((color) => color.id === activeColorId) || null
-  const swatchUrl = swatchForColor(fabric, selectedColor)
+  // A colour whose own swatch failed falls back to the main swatch, so the
+  // note's "shows the main colour" is true. The previous texture stays on
+  // screen until the main swatch has loaded.
+  const mainSwatchUrl = swatchForColor(fabric, null)
+  const colourSwatchUrl = swatchForColor(fabric, selectedColor)
+  const colourSwatchFailed = colourSwatchUrl !== mainSwatchUrl && failedUrls.has(colourSwatchUrl)
+  const swatchUrl = colourSwatchFailed ? mainSwatchUrl : colourSwatchUrl
   const unavailable = !SceneComponent || !preset || !swatchUrl
   const shownStatus = unavailable ? 'error' : status
   const colourName = selectedColor?.color_name || t('view3dMainColour')
-  const colourSwatchMissing = Boolean(selectedColor) && (!colorHasOwnSwatch(selectedColor) || failedUrls.has(swatchUrl))
+  const colourSwatchMissing = Boolean(selectedColor) && (!colorHasOwnSwatch(selectedColor) || colourSwatchFailed)
   const colourBusy = shownStatus === 'ready' && shownUrl !== swatchUrl && !failedUrls.has(swatchUrl)
   const repeatCm = getRepeatCm(fabric, current?.category)
   const quoteHref = whatsappLink(fabricQuoteMessage(fabric, { colorName: selectedColor?.color_name || '', language }))
