@@ -189,8 +189,11 @@ async function htmlCollection(brand, query) {
       return { collectionUrl: '', products: dedupeByVariant(brand, all) }
     }
     const slug = url.pathname.split('/').filter(Boolean).pop()?.replace(/\.html?$/, '') || ''
-    const products = await linksFromListing(brand, url.href, productPattern(brand, slug))
-    return { collectionUrl: url.href, products: dedupeByVariant(brand, products.length ? products : await linksFromListing(brand, url.href, pattern)) }
+    const listed = await linksFromListing(brand, url.href, productPattern(brand, slug))
+    const products = dedupeByVariant(brand, listed.length ? listed : await linksFromListing(brand, url.href, pattern))
+    // Say so, rather than show an empty list with no word.
+    if (!products.length) throw new ImportError(`No ${brand.name} products were found on that page. Paste a collection or product link from ${brand.site}.`, 404)
+    return { collectionUrl: url.href, products }
   }
 
   const slug = slugify(query)
@@ -230,8 +233,9 @@ async function htmlCollection(brand, query) {
   if (brand.listing?.collectionIndex) {
     const found = await findInCollectionIndex(brand, query)
     if (!found) throw new ImportError(`No ${brand.name} collection called "${query}" is on its current collection list. Older collections may be gone; paste the collection link if you have it.`, 404)
-    const products = await linksFromListing(brand, found, pattern)
-    return { collectionUrl: found, products: dedupeByVariant(brand, products) }
+    const products = dedupeByVariant(brand, await linksFromListing(brand, found, pattern))
+    if (!products.length) throw new ImportError(`The ${brand.name} collection "${query}" was found, but no products could be read from it. Paste a product link instead.`, 404)
+    return { collectionUrl: found, products }
   }
 
   const templates = brand.listing?.urlTemplates || []

@@ -193,18 +193,21 @@ export const BRANDS = {
       collectionIndex: { path: '/en/wallpaper-collections', maxPages: 1, linkPattern: /^\/en\/wallpaper-collections\/[^/]+\/?$/i },
     },
     note: 'Type a collection name (like Seven or Fulya) or paste a collection or product link.',
-    productLinkPattern: /\/(wallpaper-collections|koleksiyonlar)\/[^/]+\/product-\d+\/?$/i,
+    // Older pages end in /product-106, newer ones in a slug like /25101-series-urban-still.
+    productLinkPattern: /\/(wallpaper-collections|koleksiyonlar)\/[^/]+\/[^/]+\/?$/i,
     // The h2 reads "7800 | Branches of Tree in Blossom - flower motif wallpaper".
     nameSelector: 'h2.product_title',
-    nameReference: /^([A-Z0-9][A-Z0-9-]*)\s*\|\s*(.+?)(?:\s+-\s+[^-]+)?$/i,
+    // Newer pages: "25101 Series | Urban Still Design Wallpaper".
+    nameReference: /^([A-Z0-9][A-Z0-9-]*)(?:\s+series)?\s*\|\s*(.+?)(?:\s+design)?(?:\s+wallpaper)?(?:\s+-\s+[^-]+)?$/i,
     collectionSelector: 'h2.fs-s',
     collectionPattern: /^(.+?)\s*\//,
-    // Colours are /resimler/<size>/Product-Variations/7800-1.jpg; 800 is the
-    // biggest. The main /Products/ picture is often a room shot, so it's left out.
-    swatchPattern: /\/resimler\/[0-9x]+\/Product-Variations\//i,
+    // Colours are /resimler/<size>/Product-Variations/7800-1.jpg (older) or
+    // /resimler/<size>/12643/25101-1-.jpg (newer); 800 is the biggest. Room
+    // shots (25101-1-int2.jpg, /Products/1__10_.jpg) don't match.
+    swatchPattern: /\/resimler\/[0-9x]+\/(?:Product-Variations|\d+)\/[A-Z0-9]+-\d+-?\.(?:jpe?g|png|webp)$/i,
     fullSizeImage: (url) => url.replace(/\/resimler\/[0-9x]+\//i, '/resimler/800/'),
     colorsFromSwatches: true,
-    colorCodePattern: /\/([A-Z0-9]+-[A-Z0-9]+)\.(?:jpe?g|png|webp)/i,
+    colorCodePattern: /\/([A-Z0-9]+-\d+)-?\.(?:jpe?g|png|webp)$/i,
     mainImageOnly: true,
     category: wallpaper,
   },

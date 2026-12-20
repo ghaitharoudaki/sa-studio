@@ -678,3 +678,25 @@ test('Adawall: design name, number, collection and full-size colours', () => {
   assert.deepEqual(product.images, [`${R}/800/Product-Variations/7800-1.jpg`])
   assert.ok(productPattern(BRANDS.adawall).test('/en/wallpaper-collections/adawall-seven-vol1-wallpaper-collection/product-106'))
 })
+
+test('Adawall: newer design pages with slug links and numbered picture folders', () => {
+  const R = 'https://www.adawall.com.tr/resimler'
+  const html = `<html><body>
+    <div class="images"><a href="${R}/800/12642/25101-1-int2.jpg" class="kl-store-main-image zoom"><img src="${R}/450/12642/25101-1-int2.jpg"></a>
+    <div class="thumbnails"><a href="${R}/800/12643/25101-1-.jpg" class="zoom"><img data-src="${R}/75/12643/25101-1-.jpg"></a>
+    <a href="${R}/800/12644/25101-2-.jpg" class="zoom"><img data-src="${R}/75/12644/25101-2-.jpg"></a></div></div>
+    <h2 class="product_title entry-title"> 25101 Series | Urban Still Design Wallpaper </h2>
+    <h2 class="fs-s mb-15"> MUSE / 25101 Series | Urban Still Design Wallpaper </h2>
+  </body></html>`
+  const url = 'https://www.adawall.com.tr/en/wallpaper-collections/muse/25101-series-urban-still-design-wallpaper'
+  const product = extractProduct(html, url, BRANDS.adawall)
+  assert.equal(product.name, 'Urban Still')
+  assert.equal(product.reference, '25101')
+  assert.equal(product.collection, 'MUSE')
+  assert.deepEqual(product.colors.map((c) => [c.name, c.image]), [
+    ['25101-1', `${R}/800/12643/25101-1-.jpg`],
+    ['25101-2', `${R}/800/12644/25101-2-.jpg`],
+  ])
+  assert.ok(productPattern(BRANDS.adawall).test(new URL(url).pathname))
+  assert.ok(!productPattern(BRANDS.adawall).test('/en/wallpaper-collections/muse'))
+})
