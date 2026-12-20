@@ -213,6 +213,9 @@ export default function Fabric3DViewer({ fabric, colors = [], activeColorId = nu
   const stagePreset = useMemo(() => (showRoom ? { ...preset, ...ROOM_CAMERA[sceneId] } : preset), [showRoom, preset, sceneId])
   const outdoor = showRoom && OUTDOOR_ROOMS.has(sceneId)
   const stageTones = useMemo(() => (outdoor ? { ...tones, ...OUTDOOR_SKY } : tones), [outdoor, tones])
+  // From halfway down the shade slider the controls over the view turn to
+  // smoky glass with light ink; the terrace's daylight sky stays light.
+  const darkStage = !outdoor && shade >= 50
 
   const textureCallbacks = useMemo(() => ({
     onShown: (url) => setShownUrl(url),
@@ -361,7 +364,7 @@ export default function Fabric3DViewer({ fabric, colors = [], activeColorId = nu
         </button>
       </header>
 
-      <div className="fabric-3d-stage" style={{ backgroundColor: stageTones.sky }}>
+      <div className="fabric-3d-stage" data-tone={darkStage ? 'dark' : 'light'} style={{ backgroundColor: stageTones.sky }}>
         {shownStatus === 'error' ? (
           <div className="fabric-3d-error" role="alert">
             <p>{t('view3dError')}</p>

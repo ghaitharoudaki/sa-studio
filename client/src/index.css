@@ -1073,27 +1073,47 @@ body[data-admin-page] .site-footer { display: none; }
   .fabric-3d-loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 16px; pointer-events: none; }
   .fabric-3d-pill { max-width: 22rem; padding: 10px 16px; border-radius: 16px; background: rgba(250, 248, 243, 0.94); color: #2A2620; font-size: 14px; text-align: center; box-shadow: 0 4px 18px rgba(40, 30, 20, 0.12); pointer-events: auto; }
   .fabric-3d-spinner { flex: 0 0 16px; width: 16px; height: 16px; border: 2px solid rgba(42, 38, 32, 0.25); border-top-color: #1F3D2E; border-radius: 50%; animation: fabric-3d-spin 0.9s linear infinite; }
-  .fabric-3d-hint { position: absolute; top: 64px; left: 50%; max-width: calc(100% - 24px); padding: 8px 14px; border-radius: 999px; background: rgba(20, 18, 15, 0.75); color: #fff; font-size: 13px; text-align: center; transform: translateX(-50%); pointer-events: none; animation: fabric-3d-fade-in 300ms ease-out; }
-  .fabric-3d-view-controls { position: absolute; bottom: 12px; inset-inline-end: 12px; display: flex; gap: 6px; }
-  .fabric-3d-view-button { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; background: rgba(0, 0, 0, 0.6); color: #fff; transition: background-color 150ms ease; }
-  .fabric-3d-view-button:hover { background: rgba(0, 0, 0, 0.8); }
-  .fabric-3d-view-button,
+  /* Everything drawn over the 3D view is frosted glass: pale glass and dark
+     ink on a light backdrop, smoky glass and light ink once the visitor
+     darkens the shade (data-tone="dark" on the stage). */
+  .fabric-3d-stage { --glass-bg: rgba(255, 255, 255, 0.32); --glass-bg-strong: rgba(255, 255, 255, 0.52); --glass-hover: rgba(255, 255, 255, 0.5); --glass-border: rgba(255, 255, 255, 0.6); --glass-ink: #1C1815; --glass-shadow: 0 8px 24px rgba(28, 22, 16, 0.14); --glass-focus: #1F3D2E; }
+  .fabric-3d-stage[data-tone='dark'] { --glass-bg: rgba(24, 21, 18, 0.4); --glass-bg-strong: rgba(24, 21, 18, 0.58); --glass-hover: rgba(255, 255, 255, 0.14); --glass-border: rgba(255, 255, 255, 0.22); --glass-ink: #FAF8F3; --glass-shadow: 0 8px 24px rgba(0, 0, 0, 0.3); --glass-focus: #FAF8F3; }
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .fabric-3d-stage { --glass-bg: rgba(250, 248, 243, 0.9); --glass-bg-strong: rgba(250, 248, 243, 0.97); }
+    .fabric-3d-stage[data-tone='dark'] { --glass-bg: rgba(30, 27, 23, 0.88); --glass-bg-strong: rgba(30, 27, 23, 0.95); }
+  }
+  .fabric-3d-hint,
   .fabric-3d-shade,
-  .fabric-3d-room-toggle { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.22); }
+  .fabric-3d-room-toggle,
+  .fabric-3d-view-controls,
+  .fabric-3d-text-button:not(.is-primary) { border: 1px solid var(--glass-border); border-radius: 14px; background: var(--glass-bg); color: var(--glass-ink); box-shadow: var(--glass-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.35); -webkit-backdrop-filter: blur(14px) saturate(150%); backdrop-filter: blur(14px) saturate(150%); }
+  .fabric-3d-hint { position: absolute; top: 64px; left: 50%; max-width: calc(100% - 24px); padding: 8px 14px; border-radius: 999px; font-size: 13px; text-align: center; transform: translateX(-50%); pointer-events: none; animation: fabric-3d-fade-in 300ms ease-out; }
+  /* The view buttons share one glass bar. */
+  .fabric-3d-view-controls { position: absolute; bottom: 12px; inset-inline-end: 12px; display: flex; gap: 2px; padding: 3px; border-radius: 16px; }
+  .fabric-3d-view-button { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 12px; background: transparent; color: inherit; transition: background-color 150ms ease; }
+  .fabric-3d-view-button:hover { background: var(--glass-hover); }
+  .fabric-3d-view-button:focus-visible { outline: 3px solid var(--glass-focus); outline-offset: -1px; }
   /* Backdrop shade slider and room switch, top corner of the stage. */
   .fabric-3d-stage-tools { position: absolute; top: 12px; inset-inline-start: 12px; display: flex; flex-wrap: wrap; gap: 8px; max-width: calc(100% - 24px); }
-  .fabric-3d-shade { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 12px; background: rgba(0, 0, 0, 0.6); color: #fff; cursor: pointer; }
-  .fabric-3d-shade input { width: 112px; height: 44px; accent-color: #FAF8F3; cursor: pointer; }
-  .fabric-3d-shade:focus-within { outline: 3px solid #FAF8F3; outline-offset: 2px; }
-  .fabric-3d-room-toggle { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 14px; background: rgba(0, 0, 0, 0.6); color: #fff; font-size: 14px; font-weight: 500; transition: background-color 150ms ease, color 150ms ease; }
-  .fabric-3d-room-toggle:hover { background: rgba(0, 0, 0, 0.8); }
-  .fabric-3d-room-toggle[aria-pressed="true"] { background: #FAF8F3; color: #1F3D2E; }
-  .fabric-3d-room-toggle:focus-visible { outline: 3px solid #FAF8F3; outline-offset: 2px; }
-  .fabric-3d-view-button:focus-visible,
+  .fabric-3d-shade { display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 14px; cursor: pointer; }
+  .fabric-3d-shade:focus-within { outline: 3px solid var(--glass-focus); outline-offset: 2px; }
+  /* The track shows the range itself, light cream to deep grey (reversed in
+     Arabic, where the slider runs right to left); the thumb is a ringed dot. */
+  .fabric-3d-shade input { width: 112px; height: 44px; margin: 0; background: transparent; cursor: pointer; -webkit-appearance: none; appearance: none; }
+  .fabric-3d-shade input::-webkit-slider-runnable-track { height: 8px; border-radius: 999px; background: linear-gradient(to right, #F3EEE6, #45403A); box-shadow: inset 0 0 0 1px rgba(28, 24, 21, 0.2); }
+  .fabric-3d-shade input::-moz-range-track { height: 8px; border-radius: 999px; background: linear-gradient(to right, #F3EEE6, #45403A); box-shadow: inset 0 0 0 1px rgba(28, 24, 21, 0.2); }
+  [dir='rtl'] .fabric-3d-shade input::-webkit-slider-runnable-track { background: linear-gradient(to left, #F3EEE6, #45403A); }
+  [dir='rtl'] .fabric-3d-shade input::-moz-range-track { background: linear-gradient(to left, #F3EEE6, #45403A); }
+  .fabric-3d-shade input::-webkit-slider-thumb { width: 20px; height: 20px; margin-top: -6px; border: 3px solid #FFFFFF; border-radius: 50%; background: #1F3D2E; box-shadow: 0 1px 5px rgba(0, 0, 0, 0.35); -webkit-appearance: none; appearance: none; }
+  .fabric-3d-shade input::-moz-range-thumb { width: 14px; height: 14px; border: 3px solid #FFFFFF; border-radius: 50%; background: #1F3D2E; box-shadow: 0 1px 5px rgba(0, 0, 0, 0.35); }
+  .fabric-3d-room-toggle { display: inline-flex; align-items: center; gap: 8px; height: 46px; padding: 0 16px; font-size: 14px; font-weight: 600; transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease; }
+  .fabric-3d-room-toggle:hover { background: var(--glass-bg-strong); }
+  .fabric-3d-room-toggle[aria-pressed="true"] { border-color: rgba(31, 61, 46, 0.35); background: rgba(250, 248, 243, 0.86); color: #1F3D2E; }
+  .fabric-3d-room-toggle:focus-visible { outline: 3px solid var(--glass-focus); outline-offset: 2px; }
   .fabric-3d-text-button:focus-visible { outline-color: #1F3D2E; }
   .fabric-3d-error { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 24px; color: #2A2620; font-size: 15px; text-align: center; }
-  .fabric-3d-text-button { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; border: 1px solid #8C8272; background: rgba(250, 248, 243, 0.9); color: #2A2620; font-size: 14px; font-weight: 600; }
-  .fabric-3d-text-button.is-primary { border-color: #1F3D2E; background: #1F3D2E; color: #FAF8F3; }
+  .fabric-3d-text-button { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; border-radius: 14px; font-size: 14px; font-weight: 600; }
+  .fabric-3d-text-button.is-primary { border: 1px solid #1F3D2E; background: #1F3D2E; color: #FAF8F3; }
   .fabric-3d-panel { padding: 8px 16px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--border); background: var(--surface); }
   /* Two small notes right under the 3D view: a tip to use a computer (phones
      and tablets only) and that the preview is a guide, with model credits. */
@@ -1140,10 +1160,10 @@ body[data-admin-page] .site-footer { display: none; }
     .fabric-3d-chip { flex-basis: 64px; width: 64px; font-size: 11px; }
     .fabric-3d-chip button { width: 64px; height: 64px; }
     .fabric-3d-stage-tools { top: 8px; inset-inline-start: 8px; gap: 6px; }
-    .fabric-3d-shade { padding: 0 10px; }
+    .fabric-3d-shade { gap: 8px; padding: 0 12px; }
     .fabric-3d-shade input { width: 92px; }
     .fabric-3d-room-toggle { padding: 0 12px; }
-    .fabric-3d-view-controls { bottom: 8px; inset-inline-end: 8px; gap: 4px; }
+    .fabric-3d-view-controls { bottom: 8px; inset-inline-end: 8px; gap: 0; }
     .fabric-3d-hint { top: 58px; font-size: 12px; }
   }
   /* Phones held sideways: the model on the left, the panel scrolling beside it. */
