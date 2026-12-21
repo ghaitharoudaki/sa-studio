@@ -1,6 +1,7 @@
 // Wallpaper: a 3.0 × 2.7 m papered wall with a 10 cm skirting board. Paper is
-// hung from the top, as it is in a room. A mural or wall panel (panelCm > 0,
-// its real height) hangs full height and repeats sideways, centred on the wall.
+// hung from the top, as it is in a room. A product photo standing in for a
+// swatch (panelCm > 0: a mural's real height, else the wall's) hangs full
+// height and repeats sideways, mirrored, centred on the wall.
 import { useEffect, useMemo } from 'react'
 import { uvRepeat } from '../../../lib/swatch'
 import { makeFixedMaterial } from '../fabricMaterials'
