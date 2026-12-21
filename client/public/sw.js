@@ -1,5 +1,5 @@
-const CACHE_NAME = 'sa-studio-v4'
-const APP_SHELL = ['/', '/favicon.svg']
+const CACHE_NAME = 'sa-studio-v5'
+const APP_SHELL = ['/', '/favicon.ico']
 
 // Pages are fetched network-first so a new deploy (including security fixes)
 // reaches returning visitors straight away; the cached shell is only an
