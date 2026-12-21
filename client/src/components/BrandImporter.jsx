@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSite } from '../context/SiteContext'
 import { fill, getCategoryTranslationKey } from '../lib/i18nHelpers'
 import { findProducts, importProduct, listBrands, mapLimit, previewProduct } from '../lib/brandImport'
 import { findImportedFabrics } from '../data/fabrics'
+import { buildCatalogueIndex, findInCatalogue } from '../lib/catalogueMatch'
 
 const CATEGORY_OPTIONS = ['', 'Upholstery', 'Curtains', 'Wallpaper', 'Borders', 'Outdoor Upholstery']
 const inputClass = 'w-full min-h-[44px] border border-cream-dark bg-white px-4 py-3 text-sm text-charcoal focus:outline-none focus:border-forest'
@@ -13,7 +14,17 @@ const PREVIEW_WORKERS = 3
 const FIND_WORKERS = 3
 const IMPORT_WORKERS = 2
 
-export default function BrandImporter({ onImported }) {
+export default function BrandImporter({ onImported, catalogue = [] }) {
+  // Every fabric already on the site, imported or typed in by hand.
+  const catalogueIndex = useMemo(() => buildCatalogueIndex(catalogue), [catalogue])
+  const inCatalogue = (item) => {
+    const hit = findInCatalogue(catalogueIndex, item)
+    if (!hit) return null
+    const label = [hit.fabric.name, hit.fabric.collection].filter(Boolean).join(' · ')
+    return hit.sure
+      ? { selected: false, message: fill(t('importInList'), { name: label }) }
+      : { message: fill(t('importMaybeInList'), { name: label }) }
+  }
   const { t } = useSite()
   const [brands, setBrands] = useState([])
   const [brandsError, setBrandsError] = useState('')
@@ -85,7 +96,8 @@ export default function BrandImporter({ onImported }) {
             continue
           }
           keys.forEach((key) => seen.set(key, row.url))
-          updateRow(row.url, { preview: 'ready', product, imageUrl, name: product.name || row.name })
+          const listed = inCatalogue({ name: product.name || row.name, reference: product.reference, collection: product.collection || row.collection })
+          updateRow(row.url, { preview: 'ready', product, imageUrl, name: product.name || row.name, ...(listed || {}) })
           // The design's own page may already be imported under its canonical link.
           if (product.sourceUrl && product.sourceUrl !== row.url) {
             findImportedFabrics([product.sourceUrl]).then((already) => {
@@ -143,7 +155,11 @@ export default function BrandImporter({ onImported }) {
         errors.push(err.message)
         return new Map()
       })
-      const nextRows = found.map((row) => (already.has(row.url) ? { ...row, selected: false, state: 'exists', message: t('importAlready') } : row))
+      const nextRows = found.map((row) => {
+        if (already.has(row.url)) return { ...row, selected: false, state: 'exists', message: t('importAlready') }
+        const listed = row.name ? inCatalogue(row) : null
+        return listed ? { ...row, ...listed } : row
+      })
       setRows(nextRows)
       setCollectionName(names[0] || '')
       if (errors.length) setError(errors.join('\n'))

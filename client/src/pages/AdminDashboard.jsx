@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { fetchFabrics, deleteFabric, updateFabric, bulkUpdateFeatured, bulkDeleteFabrics, setFabricsPublished } from '../data/fabrics'
 import FabricForm from '../components/FabricForm'
 import BrandImporter from '../components/BrandImporter'
+import { findRepeats } from '../lib/catalogueMatch'
 import { useSite } from '../context/SiteContext'
 import { fill, getCategoryTranslationKey } from '../lib/i18nHelpers'
 
@@ -150,7 +151,13 @@ export default function AdminDashboard() {
   const draftCount = fabrics.filter((fabric) => fabric.published === false).length
   const featuredCount = fabrics.filter((fabric) => fabric.featured).length
   const query = searchTerm.trim().toLowerCase()
-  const filteredFabrics = fabrics.filter((fabric) => !showDrafts || fabric.published === false).filter(
+  // showDrafts: false (all), true (drafts) or 'repeats' (same fabric entered twice).
+  const repeatGroups = findRepeats(fabrics)
+  const repeatOrder = new Map(repeatGroups.flatMap((group, g) => group.map((fabric, i) => [fabric.id, g * 1000 + i])))
+  const shownFabrics = showDrafts === 'repeats'
+    ? fabrics.filter((fabric) => repeatOrder.has(fabric.id)).sort((a, b) => repeatOrder.get(a.id) - repeatOrder.get(b.id))
+    : fabrics.filter((fabric) => !showDrafts || fabric.published === false)
+  const filteredFabrics = shownFabrics.filter(
     (fabric) => !query
       || fabric.name.toLowerCase().includes(query)
       || fabric.collection.toLowerCase().includes(query)
@@ -305,7 +312,7 @@ export default function AdminDashboard() {
       )}
 
       {view === 'import' ? (
-        <BrandImporter onImported={handleImported} />
+        <BrandImporter onImported={handleImported} catalogue={fabrics} />
       ) : view === 'list' || view === 'featured' ? (
         <div>
           <div className="mb-4 space-y-3 border-b border-cream-dark pb-3">
@@ -322,7 +329,7 @@ export default function AdminDashboard() {
               </div>
               {view === 'list' && (
                 <div className="flex" role="group" aria-label={t('draftsFilter')}>
-                  {[false, true].map((drafts) => (
+                  {[false, true, 'repeats'].map((drafts) => (
                     <button
                       key={String(drafts)}
                       type="button"
@@ -330,7 +337,9 @@ export default function AdminDashboard() {
                       onClick={() => { setShowDrafts(drafts); setSelectedIds([]) }}
                       className={`min-h-[44px] px-4 text-xs uppercase tracking-[0.1em] border ${drafts ? 'border-s-0' : ''} ${showDrafts === drafts ? 'border-forest bg-forest text-white' : 'border-cream-dark bg-white text-charcoal'}`}
                     >
-                      {drafts ? `${t('draftsFilter')} (${draftCount})` : `${t('allFilter')} (${fabrics.length})`}
+                      {drafts === 'repeats'
+                        ? `${t('repeatsFilter')} (${repeatGroups.reduce((sum, group) => sum + group.length, 0)})`
+                        : drafts ? `${t('draftsFilter')} (${draftCount})` : `${t('allFilter')} (${fabrics.length})`}
                     </button>
                   ))}
                 </div>
