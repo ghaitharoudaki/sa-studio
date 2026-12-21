@@ -12,7 +12,7 @@ export default async function handler(req, res) {
   try {
     if (req.query.find) {
       const found = await ADAPTERS[brand.adapter].collection(brand, String(req.query.find))
-      return res.status(200).json({ count: found.length, first: found.slice(0, 5) })
+      return res.status(200).json({ count: found.products.length, first: found.products.slice(0, 4) })
     }
     if (req.query.extract) {
       const product = await ADAPTERS[brand.adapter].product(brand, target)
