@@ -6,7 +6,7 @@
 // height (see lib/photoSwatch.js).
 import { useEffect, useEffectEvent, useMemo, useState } from 'react'
 import { useThree } from '@react-three/fiber'
-import { CanvasTexture, RepeatWrapping, SRGBColorSpace, TextureLoader } from 'three'
+import { CanvasTexture, MirroredRepeatWrapping, RepeatWrapping, SRGBColorSpace, TextureLoader } from 'three'
 import { photoPanelCanvas, photoSwatchCanvas } from '../../lib/photoSwatch'
 import { makeFabricMaterial, setFabricMap, setFabricNormalMap } from './fabricMaterials'
 
@@ -32,10 +32,13 @@ function loadSwatch(url, mode) {
 // repeatY times per UV unit. A mural or wall panel (panelHeightCm > 0) is that
 // many cm tall in real life, keeps its proportions, hangs from the top (v = 0)
 // and is centred on u = panelCentreM; it only goes on meshes with UVs in metres.
-function configuredClone(base, { repeatX, repeatY, panelHeightCm, panelCentreM }, maxAnisotropy) {
+// A photo standing in for a swatch isn't a clean repeat, so it is mirrored at
+// each edge instead: neighbouring copies meet without a hard seam or band.
+function configuredClone(base, { repeatX, repeatY, panelHeightCm, panelCentreM, mirrored }, maxAnisotropy) {
   const texture = base.clone()
-  texture.wrapS = RepeatWrapping
-  texture.wrapT = RepeatWrapping
+  const wrap = mirrored ? MirroredRepeatWrapping : RepeatWrapping
+  texture.wrapS = wrap
+  texture.wrapT = wrap
   if (panelHeightCm > 0) {
     const { width = 1, height = 1 } = base.image || {}
     const perMetreY = 100 / panelHeightCm
@@ -69,7 +72,7 @@ export function useFabricTexture(url, { photo = false, repeatX = 1, repeatY = re
     loadSwatch(url, mode).then(
       (base) => {
         if (cancelled) return
-        const layout = { repeatX, repeatY, panelHeightCm: mode === 'panel' ? panelHeightCm : 0, panelCentreM }
+        const layout = { repeatX, repeatY, panelHeightCm: mode === 'panel' ? panelHeightCm : 0, panelCentreM, mirrored: mode !== 'swatch' }
         const texture = configuredClone(base, layout, gl.capabilities.getMaxAnisotropy())
         setCurrent({ texture, url, error: null })
       },

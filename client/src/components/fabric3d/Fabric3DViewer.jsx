@@ -7,7 +7,7 @@ import { useSite } from '../../context/SiteContext'
 import { useModalBehavior } from '../../hooks/useModalBehavior'
 import { getCategoryTranslationKey } from '../../lib/i18nHelpers'
 import { fabricQuoteMessage, whatsappLink } from '../../lib/quote'
-import { colorHasOwnTexture, getRepeatCm, getScenesForFabric, mainTexture, panelHeightCm, photoTileCm, shortColourName, textureForColor } from '../../lib/swatch'
+import { colorHasOwnTexture, getRepeatCm, getScenesForFabric, mainTexture, photoPanelCm, photoTileCm, shortColourName, textureForColor } from '../../lib/swatch'
 import { getDevice3DSupport } from '../../lib/webgl3d'
 import { DEFAULT_SHADE, OUTDOOR_SKY, backdropTones, clampShade } from './backdropTones'
 import SceneStage from './SceneStage'
@@ -199,8 +199,9 @@ export default function Fabric3DViewer({ fabric, colors = [], activeColorId = nu
   const colourSwatchMissing = Boolean(selectedColor) && (!colorHasOwnTexture(selectedColor) || colourSwatchFailed)
   const colourBusy = shownStatus === 'ready' && shownUrl !== swatchUrl && !failedUrls.has(swatchUrl)
   const repeatCm = swatch?.photo ? photoTileCm(fabric, current?.category) : getRepeatCm(fabric, current?.category)
-  // A mural's photo hangs full height on the wall instead of being tiled.
-  const panelCm = swatch?.photo ? panelHeightCm(fabric) : 0
+  // A wallpaper's photo hangs full height on the wall instead of being tiled
+  // (only the wall scene uses this).
+  const panelCm = swatch?.photo ? photoPanelCm(fabric) : 0
   const quoteHref = whatsappLink(fabricQuoteMessage(fabric, { colorName: selectedColor?.color_name || '', language }))
   const announcement = shownStatus === 'ready' && shownUrl === swatchUrl
     ? tf('view3dShowing', { object: objectLabel, color: colourName })

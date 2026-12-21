@@ -14,6 +14,7 @@ import {
   canShowFabric3D,
   specLengthCm,
   panelHeightCm,
+  photoPanelCm,
   shortColourName,
   specRepeatCm,
   photoTileCm,
@@ -122,6 +123,8 @@ assert.equal(panelHeightCm({ specs: { Width: '0,68 m', Height: '7,20 m' } }), 0)
 assert.equal(panelHeightCm({ specs: { Height: 'Width 90 cm (35.43"), sold by the linear metre/yard' } }), 0)
 assert.equal(panelHeightCm({ name: 'Kaisui', collection: 'JV 201 MURALS DECOR', specs: {} }), 300)
 assert.equal(panelHeightCm({ name: 'Queen Cobra', collection: 'Memento', specs: null }), 0)
+assert.equal(photoPanelCm({ name: 'Queen Cobra', collection: 'Memento', specs: null }), 270) // any photo hangs full height
+assert.equal(photoPanelCm({ specs: { height: '330 cm' } }), 330)
 
 // Photo tiles: the default size, but never smaller than a wallpaper's stated repeat
 assert.equal(specRepeatCm({ specs: { Repeat: 'Straight match 90 cm (35.43")' } }), 90)

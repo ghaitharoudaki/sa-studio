@@ -76,6 +76,13 @@ export function panelHeightCm(fabric) {
   return /\bmurals?\b|panoram/i.test(`${fabric?.name || ''} ${fabric?.collection || ''}`) ? 300 : 0
 }
 
+// How tall a wallpaper's product photo hangs on the wall, in cm, when there is
+// no 3D swatch. A photo isn't a clean repeat: tiled as a small square it shows
+// as stacked bands or a grid. So it always hangs full height, like a mural: a
+// mural or panel at its stated height, anything else at the wall's height.
+export const WALL_PHOTO_HEIGHT_CM = 270
+export const photoPanelCm = (fabric) => panelHeightCm(fabric) || WALL_PHOTO_HEIGHT_CM
+
 // The design repeat the specs state ("Straight match 90 cm", "70,00 cm -
 // 27.56 in"), in cm; 0 if there is none or it's outside 5 to 150 cm.
 export function specRepeatCm(fabric) {
