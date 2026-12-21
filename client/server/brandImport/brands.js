@@ -76,7 +76,9 @@ export const BRANDS = {
     adapter: 'html',
     listing: { urlTemplates: ['/en/{slug}'] },
     // A collection lists its patterns; each pattern page lists its colours.
-    productLinkPattern: /^\/en\/[a-z0-9-]+\/[a-z0-9-]+-pattern\/?$/i,
+    // Older collections link patterns as "/en/stone/stone-pattern", newer ones
+    // as "/en/kata/shiru"; colour pages ("/en/kata/ka307") are left out.
+    productLinkPattern: /^\/en\/[a-z0-9-]+\/(?![a-z]{1,4}\d{2,6}\/?$)[a-z0-9-]+\/?$/i,
     colourLinkPattern: /^\/en\/[a-z0-9-]+\/[a-z]{1,4}\d{2,6}\/?$/i,
     swatchPattern: /\/[A-Z]{1,4}\d{2,6}\.(jpe?g|png|webp)$/i,
     category: wallpaper,

@@ -711,3 +711,11 @@ test('Roberto Cavalli N° 8: codes grouped into designs with their colours', asy
   assert.equal(product.images[0], 'https://robertocavalli.emilianaparati.com/parati/rc19001.jpg')
   assert.equal(product.reference, 'RC19001-02')
 })
+
+test('Texam: newer collections link patterns without "-pattern" (Kata)', () => {
+  const re = productPattern(BRANDS.texam, 'kata')
+  assert.ok(re.test('/en/kata/shiru'))
+  assert.ok(re.test('/en/stone/stone-pattern'))
+  assert.ok(!re.test('/en/kata/ka307'))
+  assert.ok(!re.test('/en/kata'))
+})
