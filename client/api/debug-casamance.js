@@ -10,6 +10,10 @@ export default async function handler(req, res) {
   if (!brand) return res.status(400).json({ error: 'brand' })
   const target = req.query.url ? String(req.query.url) : `https://www.casamance.com/en/catalog/product/view/id/${String(req.query.id || '').replace(/\D/g, '')}/`
   try {
+    if (req.query.find) {
+      const found = await ADAPTERS[brand.adapter].collection(brand, String(req.query.find))
+      return res.status(200).json({ count: found.length, first: found.slice(0, 5) })
+    }
     if (req.query.extract) {
       const product = await ADAPTERS[brand.adapter].product(brand, target)
       return res.status(200).json({ name: product.name, reference: product.reference, images: product.images, colors: product.colors, specs: product.specs })
