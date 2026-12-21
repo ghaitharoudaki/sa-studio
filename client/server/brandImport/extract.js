@@ -205,13 +205,17 @@ function colourLinks(root, baseUrl, brand) {
   for (const a of root.querySelectorAll('a[href]')) {
     const url = toUrl(a.getAttribute('href'), baseUrl)
     if (!url || !hostMatches(url.hostname, brand.hosts) || !brand.colourLinkPattern.test(url.pathname)) continue
+    // Palazzo: other designs' cards on the page link their colours too; keep
+    // only the colours under this design's own address.
+    if (brand.colourLinksUnderPage && !url.pathname.startsWith(new URL(baseUrl).pathname)) continue
     if (seen.has(url.pathname)) continue
     const img = a.querySelector('img')
     const bg = (a.innerHTML.match(/background-image:\s*url\(['"]?([^'")]+)['"]?\)/i) || [])[1]
-    const image = toUrl(img?.getAttribute('data-src') || img?.getAttribute('src') || bg || '', baseUrl)?.href || ''
+    const raw = toUrl(a.getAttribute('data-image') || img?.getAttribute('data-src') || img?.getAttribute('src') || bg || '', baseUrl)?.href || ''
+    const image = raw && brand.fullSizeImage ? brand.fullSizeImage(raw) : raw
     if (!image) continue
     seen.add(url.pathname)
-    const code = clean(a.querySelector('b')?.text || '') || url.pathname.split('/').filter(Boolean).pop().toUpperCase()
+    const code = clean(a.getAttribute('data-name') || a.querySelector('b')?.text || '') || url.pathname.split('/').filter(Boolean).pop().toUpperCase()
     out.push({ name: code, code, image })
   }
   return out

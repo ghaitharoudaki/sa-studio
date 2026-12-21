@@ -259,6 +259,24 @@ export const BRANDS = {
     mainImageOnly: true,
     category: wallpaper,
   },
+  palazzo: {
+    name: 'Palazzo Fabric',
+    site: 'https://www.palazzofabric.com',
+    hosts: ['www.palazzofabric.com', 'palazzofabric.com'],
+    imageHosts: ['www.palazzofabric.com', 'palazzofabric.com'],
+    adapter: 'html',
+    // Collections are product categories ("Design Studio"); each card is one
+    // design whose colours sit under it ("/product/arezzo/arezzo-05/").
+    listing: { urlTemplates: ['/product-category/{slug}/'], pageParam: 'page' },
+    note: 'Type a collection name (like Design Studio) or paste a collection or design link.',
+    productLinkPattern: /^\/product\/[a-z0-9-]+\/?$/i,
+    colourLinkPattern: /^\/product\/[a-z0-9-]+\/[a-z0-9-]+\/?$/i,
+    colourLinksUnderPage: true,
+    swatchPattern: /\/uploads\/products\/\d+\/(main|variation)/i,
+    // "variation-21616-600x708.webp" is a resized copy of "variation-21616.jpg".
+    fullSizeImage: (url) => url.replace(/-\d+x\d+\.(webp|jpe?g|avif)$/i, '.jpg'),
+    category: byPath([[/curtain|perde/, 'Curtains'], [/outdoor/, 'Outdoor Upholstery']], 'Upholstery'),
+  },
   armanicasawall: {
     name: 'Armani Casa wallcoverings',
     site: 'https://www.armanicasa-wallcoverings.com',

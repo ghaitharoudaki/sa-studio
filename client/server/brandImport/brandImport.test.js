@@ -719,3 +719,20 @@ test('Texam: newer collections link patterns without "-pattern" (Kata)', () => {
   assert.ok(!re.test('/en/kata/ka307'))
   assert.ok(!re.test('/en/kata'))
 })
+
+test('Palazzo: a design page gives its own colours, not other designs\' colours', () => {
+  const html = `<html><body><h1>Arezzo</h1>
+  <div class="palazzo-pdp__swatches">
+    <a href="/product/arezzo/arezzo-05/" data-name="Arezzo-05" data-image="/uploads/products/21601/variation-21616-600x708.webp"></a>
+    <a href="/product/arezzo/arezzo-04/" data-name="Arezzo-04" data-image="/uploads/products/21601/variation-21617-600x708.webp"></a>
+  </div>
+  <section><a href="/product/ancona/">Ancona</a>
+    <a href="/product/ancona/6/"><img src="/uploads/products/30001/variation-30002-150x177.webp"></a></section>
+  </body></html>`
+  const product = extractProduct(html, 'https://www.palazzofabric.com/product/arezzo/', BRANDS.palazzo)
+  assert.equal(product.name, 'Arezzo')
+  assert.deepEqual(product.colors.map((c) => c.name), ['Arezzo-05', 'Arezzo-04'])
+  assert.equal(product.colors[0].image, 'https://www.palazzofabric.com/uploads/products/21601/variation-21616.jpg')
+  assert.ok(productPattern(BRANDS.palazzo).test('/product/arezzo/'))
+  assert.ok(!productPattern(BRANDS.palazzo).test('/product/arezzo/arezzo-05/'))
+})
