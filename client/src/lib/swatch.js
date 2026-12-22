@@ -52,15 +52,15 @@ export function getRepeatCm(fabric, category) {
 }
 
 // A length in cm from a spec value such as "3,00 m - 9.84 ft" or "300 cm";
-// 0 if there is none.
+// 0 if there is none. "90/45 cm" (a drop match) is the full repeat, 90.
 export function specLengthCm(value) {
-  const match = String(value ?? '').match(/(\d+(?:[.,]\d+)?)\s*(cm|m)\b/i)
+  const match = String(value ?? '').match(/(\d+(?:[.,]\d+)?)(?:\/\d+(?:[.,]\d+)?)?\s*(cm|m)\b/i)
   if (!match) return 0
   const number = Number(match[1].replace(',', '.'))
   return match[2].toLowerCase() === 'm' ? number * 100 : number
 }
 
-const specValue = (fabric, name) => {
+export const specValue = (fabric, name) => {
   const specs = fabric?.specs || {}
   const key = Object.keys(specs).find((candidate) => candidate.trim().toLowerCase() === name)
   return key ? specs[key] : ''

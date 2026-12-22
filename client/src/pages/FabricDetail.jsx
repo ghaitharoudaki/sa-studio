@@ -6,11 +6,14 @@ import { getCategoryTranslationKey, getSpecTranslationKey } from '../lib/i18nHel
 import { cardPhoto } from '../lib/colourGroups'
 import { collectionKey, formatComposition, readListParam, tidyDescription } from '../lib/fabricFacets'
 import { fabricBookingMessage, whatsappLink } from '../lib/booking'
+import { quantityBasis } from '../lib/quantity'
 import { fabricDetailCopy } from '../lib/fabricDetailCopy'
 import SEO from '../components/SEO'
 import { fabricTitle, fabricDescription } from '../seo/siteMeta'
 import { useFavorites } from '../hooks/useFavorites'
 import Lightbox from '../components/Lightbox'
+import QuantityCalculator from '../components/QuantityCalculator'
+import ShareButton from '../components/ShareButton'
 import View3DButton from '../components/fabric3d/View3DButton'
 import Viewer3DBoundary, { Viewer3DLoading } from '../components/fabric3d/Viewer3DBoundary'
 import './FabricDetail.css'
@@ -357,6 +360,7 @@ export default function FabricDetail() {
   const swatchHeading = colors.length || ownViews.length < 2 ? d('allColours') : d('allViews')
   const viewName = selectedColor?.color_name || fabric.name
   const viewDetail = selectedColor ? fabric.name : (fabric.reference || '')
+  const basis = quantityBasis(fabric)
 
   return (
     <div className="fd-page fabric-detail-page">
@@ -431,6 +435,7 @@ export default function FabricDetail() {
           >
             <HeartIcon filled={favorite} />
           </button>
+          <ShareButton key={fabric.id} fabric={fabric} language={language} />
         </div>
         {colors.length > 0 && !selectedColor && (
           <p className="fd-hint">{t('chooseColourHint')}</p>
@@ -610,6 +615,9 @@ export default function FabricDetail() {
           </dl>
         </section>
       )}
+
+      {/* Hidden when the specs don't give a usable width. The typed size stays while browsing designs. */}
+      {basis && <QuantityCalculator key={basis.use} fabric={fabric} colorName={selectedColor?.color_name} basis={basis} language={language} />}
 
       {related.length > 0 && (
         <section className="fd-more" aria-labelledby="fd-more-title">

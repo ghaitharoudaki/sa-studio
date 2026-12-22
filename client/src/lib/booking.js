@@ -39,6 +39,14 @@ export const favoritesBookingMessage = (fabrics = [], language = 'en') => {
   return `${intro}\n\n${lines.join('\n\n')}`
 }
 
+// Sizes typed into "How much do I need?", asking the studio for the real quantity.
+export const quantityMessage = (fabric, { sizes, estimate = '', colorName = '', language = 'en' }) => {
+  const lines = language === 'ar'
+    ? [`مرحباً، أرغب بمعرفة الكمية التي أحتاجها من ${describeFabric(fabric, colorName, language)}.`, sizes, estimate && `${estimate} (تقدير من الموقع)`, 'هل يمكنكم تأكيد الكمية الفعلية؟']
+    : [`Hello, I'd like to know how much I need of ${describeFabric(fabric, colorName, language)}.`, sizes, estimate && `${estimate} (website estimate)`, 'Could you confirm the real quantity?']
+  return [...lines, fabricPageUrl(fabric, language)].filter(Boolean).join('\n')
+}
+
 export const genericBookingMessage = (language = 'en') => (language === 'ar'
   ? 'مرحباً، أرغب بحجز جلسة في صالة عرض SA Studio.'
   : "Hello, I'd like to book a session at the SA Studio showroom.")

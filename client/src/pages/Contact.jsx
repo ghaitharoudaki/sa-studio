@@ -7,6 +7,7 @@ import ShowroomStatus from '../components/ShowroomStatus'
 import { ChevronIcon, MailIcon, PhoneIcon, WhatsAppIcon } from '../components/home/Icons'
 import { BLOCK_BODY, BLOCK_H2, BLOCK_TEXT, BLOCK_Y, BODY, CONTAINER, H2, ISOLATE, PRIMARY_PILL, SECONDARY_PILL, UNDERLINE_LINK } from '../components/home/ui'
 import { genericBookingMessage, whatsappLink } from '../lib/booking'
+import { countWhatsApp } from '../lib/visits'
 import { CONTACT_RATE_LIMIT_KEY, CONTACT_RATE_LIMIT_MS } from '../lib/contactValidation'
 
 const TOPICS = ['topicVisit', 'topicFabric', 'topicProject', 'topicTrade', 'topicOther']
@@ -132,6 +133,7 @@ function MessageBuilder() {
     }
 
     window.open(whatsappLink(buildMessage()), '_blank', 'noopener,noreferrer')
+    countWhatsApp()
     try { window.localStorage.setItem(CONTACT_RATE_LIMIT_KEY, String(Date.now())) } catch { /* storage off */ }
     // No "sent" screen: we can't know if it was sent. The typed text stays in the fields.
     setNotice('sent')
