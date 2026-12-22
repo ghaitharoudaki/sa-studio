@@ -113,6 +113,7 @@ assert.equal(specLengthCm('400 cm'), 400)
 assert.equal(specLengthCm('Width 120 cm (47.24"), sold by the linear metre/yard'), 120)
 assert.equal(specLengthCm('10.05 x 0.53 m'), 53)
 assert.equal(specLengthCm('7,20 m - 23.616 ft'), 720)
+assert.equal(specLengthCm('Drop match 90/45 cm (35.43"/17.72")'), 90)
 assert.equal(specLengthCm(undefined), 0)
 
 // Murals and wall panels: a height of about one wall, or "mural" in the name

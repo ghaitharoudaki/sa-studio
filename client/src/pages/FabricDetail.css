@@ -108,7 +108,8 @@
 }
 .fd-actions .fabric-booking-button { display: inline-flex; }
 .fd-showroom > span { display: flex; flex-direction: column; align-items: flex-start; }
-.fd-heart {
+.fd-heart,
+.fd-share {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -117,8 +118,13 @@
   border: 1px solid var(--border-strong);
   color: var(--text-primary);
 }
-.fd-heart svg { width: 22px; height: 22px; }
-.fd-heart:hover { border-color: var(--green); }
+.fd-heart svg,
+.fd-share svg { width: 22px; height: 22px; }
+.fd-heart:hover,
+.fd-share:hover { border-color: var(--green); }
+.fd-share-note { align-self: center; color: var(--text-secondary); font-size: 0.875rem; overflow-wrap: anywhere; }
+/* Out of the row but still rendered, or screen readers may miss the message when it arrives */
+.fd-share-note:empty { position: absolute; }
 .fd-heart.is-on { color: var(--burgundy-text); }
 .fd-hint { margin-top: 12px; color: var(--text-secondary); font-size: 0.875rem; }
 
@@ -357,6 +363,36 @@
 :root[dir='rtl'] .fd-card-copy small { font-weight: 400; }
 .fd-card:hover .fd-card-copy strong { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
 
+/* ---- How much do I need? ---- */
+.fd-quantity { max-width: 760px; margin-top: 72px; padding-inline: clamp(0px, 3vw, 38px); font-size: 0.9375rem; line-height: 1.6; }
+.fd-quantity h2 { margin-bottom: 8px; font-family: var(--fd-font); font-size: 1.375rem; font-weight: 500; line-height: 1.3; }
+.fd-quantity-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 240px)); gap: 16px; margin: 20px 0; }
+.fd-quantity-field label { display: block; margin-bottom: 6px; font-weight: 500; }
+.fd-quantity-field input {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text-primary);
+  font-size: 1rem;
+}
+:root[dir='rtl'] .fd-quantity-field input { text-align: right; }
+.fd-quantity-field input:focus-visible { outline: 2px solid var(--fd-focus); outline-offset: 1px; }
+.fd-quantity-error { margin-top: 6px; color: var(--burgundy-text); font-size: 0.875rem; }
+.fd-quantity-amount { font-size: 1.25rem; font-weight: 600; }
+.fd-quantity-note { margin-top: 16px; padding: 14px 16px; border-inline-start: 3px solid var(--green); background: var(--surface-muted); }
+.fd-quantity-send {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  margin-top: 16px;
+  padding: 0 24px;
+  border: 1px solid var(--border-strong);
+  font-weight: 500;
+}
+.fd-quantity-send:hover { border-color: var(--green); color: var(--green-text); }
+
 /* ---- Tablet ---- */
 @media (max-width: 1023px) {
   .fd-colours { grid-template-columns: minmax(0, 300px) minmax(0, 1fr); }
@@ -417,6 +453,9 @@
     padding: 24px 20px 28px;
   }
   .fd-spec-row { grid-template-columns: minmax(0, 1fr); gap: 2px; padding: 8px 0; }
+
+  .fd-quantity { margin-top: 40px; }
+  .fd-quantity h2 { font-size: 1.1875rem; }
 
   .fd-more { margin-top: 48px; }
   .fd-more h2 { margin-bottom: 20px; font-size: 1.1875rem; }

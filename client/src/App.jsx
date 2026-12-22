@@ -1,9 +1,10 @@
-import { lazy, Suspense } from 'react'
-import { Routes, Route } from 'react-router-dom'
+import { lazy, Suspense, useEffect } from 'react'
+import { Routes, Route, useLocation } from 'react-router-dom'
 import Navbar from './components/Navbar'
 import Footer from './components/Footer'
 import ScrollToTop from './util/ScrollToTop'
 import { useSite } from './context/SiteContext'
+import { countVisit } from './lib/visits'
 
 const Home = lazy(() => import('./pages/Home'))
 const Collections = lazy(() => import('./pages/Collections'))
@@ -17,6 +18,8 @@ const HiddenAdminGate = lazy(() => import('./components/HiddenAdminGate'))
 
 export default function App() {
   const { t } = useSite()
+  const { pathname } = useLocation()
+  useEffect(countVisit, [pathname])
   return (
     <div className="min-h-screen flex flex-col bg-page text-charcoal">
       <a href="#main-content" className="skip-link">{t('skipToContent')}</a>
