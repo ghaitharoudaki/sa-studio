@@ -125,13 +125,15 @@ function DiningChair({ item, tier, lookFor, onPartFail }) {
   )
 }
 
-// Back row first, then two in front of it.
+// Back row first, then the row in front of it. A single bed has one in each.
 const BED_PILLOW_SPOTS = [[-0.39, 0.7, -0.76], [0.39, 0.7, -0.76], [-0.36, 0.69, -0.52], [0.36, 0.69, -0.52]]
-const bedPillowSpots = (count) => (
-  count === 1 ? [{ position: [0, 0.7, -0.76], rotation: [-0.75, 0, 0] }] : BED_PILLOW_SPOTS.map((position) => ({ position, rotation: [-0.75, 0, 0] }))
+const SINGLE_BED_PILLOW_SPOTS = [[0, 0.7, -0.76], [0, 0.69, -0.52]]
+const bedPillowSpots = (type, count) => (
+  (type === 'bedSingle' || count === 1 ? SINGLE_BED_PILLOW_SPOTS : BED_PILLOW_SPOTS).map((position) => ({ position, rotation: [-0.75, 0, 0] }))
 )
 
 function Bed({ item, tier, lookFor, onPartFail }) {
+  const { width } = PIECES[item.type]
   const walnut = useFixedMaterial(WALNUT, 0.6)
   const cotton = useFixedMaterial(COTTON, 0.95)
   const pillow = once('bed pillow', () => makePillowGeometry({ width: 0.66, height: 0.42, bulge: 0.085 }))
@@ -140,16 +142,16 @@ function Bed({ item, tier, lookFor, onPartFail }) {
       <Covered look={lookFor(item.cover)} target="couch" tier={tier} onPartFail={onPartFail}>
         {(material) => (
           <>
-            <mesh geometry={cushion(1.64, 1.02, 0.1, 0.04, 0)} material={material} position={[0, 0.59, -1.01]} dispose={null} />
-            <mesh geometry={cushion(1.64, 0.26, 2.02, 0.03, 0)} material={material} position={[0, 0.21, 0.05]} dispose={null} />
+            <mesh geometry={cushion(width, 1.02, 0.1, 0.04, 0)} material={material} position={[0, 0.59, -1.01]} dispose={null} />
+            <mesh geometry={cushion(width, 0.26, 2.02, 0.03, 0)} material={material} position={[0, 0.21, 0.05]} dispose={null} />
           </>
         )}
       </Covered>
-      <mesh geometry={cushion(1.56, 0.2, 1.96, 0.07, 0.02)} material={cotton} position={[0, 0.43, 0.05]} dispose={null} />
-      <mesh geometry={cushion(1.63, 0.14, 1.34, 0.06, 0.03)} material={cotton} position={[0, 0.51, 0.39]} dispose={null} />
-      <Pillows item={item} spots={bedPillowSpots(item.pillows.length)} geometry={pillow} material={cotton} tier={tier} lookFor={lookFor} onPartFail={onPartFail} />
-      <Legs x={0.74} z={0.96} height={0.09} material={walnut} />
-      <ContactShadow width={2} depth={2.5} position={[0, 0.002, 0]} />
+      <mesh geometry={cushion(width - 0.08, 0.2, 1.96, 0.07, 0.02)} material={cotton} position={[0, 0.43, 0.05]} dispose={null} />
+      <mesh geometry={cushion(width - 0.01, 0.14, 1.34, 0.06, 0.03)} material={cotton} position={[0, 0.51, 0.39]} dispose={null} />
+      <Pillows item={item} spots={bedPillowSpots(item.type, item.pillows.length)} geometry={pillow} material={cotton} tier={tier} lookFor={lookFor} onPartFail={onPartFail} />
+      <Legs x={width / 2 - 0.08} z={0.96} height={0.09} material={walnut} />
+      <ContactShadow width={width + 0.36} depth={2.5} position={[0, 0.002, 0]} />
     </>
   )
 }
@@ -162,6 +164,44 @@ function DiningTable() {
       <Box size={[1.36, 0.06, 0.66]} position={[0, 0.68, 0]} material={walnut} />
       <Legs x={0.7} z={0.36} height={0.71} radius={0.03} material={walnut} />
       <ContactShadow width={1.9} depth={1.2} opacity={0.35} position={[0, 0.002, 0]} />
+    </>
+  )
+}
+
+// A leg on the left, drawers on the right, used from the +z side.
+function Desk() {
+  const oak = useFixedMaterial(OAK, 0.6)
+  const front = useFixedMaterial('#C39C6E', 0.6)
+  const metal = useFixedMaterial(METAL, 0.5)
+  return (
+    <>
+      <mesh geometry={cushion(1.2, 0.035, 0.6, 0.01, 0)} material={oak} position-y={0.7325} dispose={null} />
+      <Box size={[0.38, 0.62, 0.52]} position={[0.38, 0.4, 0]} material={oak} />
+      {[0.195, 0.4, 0.605].map((y) => <Box key={y} size={[0.36, 0.19, 0.012]} position={[0.38, y, 0.264]} material={front} />)}
+      {[0.195, 0.4, 0.605].map((y) => <Box key={y} size={[0.12, 0.012, 0.018]} position={[0.38, y + 0.05, 0.276]} material={metal} />)}
+      {[[-0.55, -0.24], [-0.55, 0.24]].map(([x, z]) => <Box key={z} size={[0.04, 0.715, 0.04]} position={[x, 0.3575, z]} material={metal} />)}
+      {[-0.2, 0.2].map((z) => <Box key={z} size={[0.32, 0.09, 0.04]} position={[0.38, 0.045, z]} material={metal} />)}
+      <Box size={[0.74, 0.3, 0.015]} position={[-0.18, 0.56, -0.24]} material={oak} />
+      <ContactShadow width={1.5} depth={0.9} opacity={0.35} position={[0, 0.002, 0]} />
+    </>
+  )
+}
+
+function Closet() {
+  const oak = useFixedMaterial(OAK, 0.6)
+  const front = useFixedMaterial('#C39C6E', 0.6)
+  const metal = useFixedMaterial(METAL, 0.45)
+  return (
+    <>
+      <Box size={[1.14, 0.07, 0.5]} position={[0, 0.035, -0.02]} material={metal} />
+      <Box size={[1.2, 2.03, 0.575]} position={[0, 1.085, -0.0125]} material={oak} />
+      {[-1, 1].map((side) => (
+        <group key={side}>
+          <Box size={[0.578, 1.98, 0.02]} position={[side * 0.293, 1.085, 0.285]} material={front} />
+          <Box size={[0.014, 0.32, 0.022]} position={[side * 0.045, 1.05, 0.303]} material={metal} />
+        </group>
+      ))}
+      <ContactShadow width={1.5} depth={0.9} position={[0, 0.002, 0]} />
     </>
   )
 }
@@ -264,10 +304,13 @@ const SHAPES = {
   couch3: Couch,
   ottoman: Ottoman,
   diningChair: DiningChair,
+  bedSingle: Bed,
   bed: Bed,
   diningTable: DiningTable,
   tvUnit: TvUnit,
   bookcase: Bookcase,
+  closet: Closet,
+  desk: Desk,
   floorLamp: FloorLamp,
   planter: Planter,
   plant: () => <Plant position={ORIGIN} scale={1.15} />,

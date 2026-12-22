@@ -152,7 +152,7 @@
   }
   .site-nav-desktop-tools { margin-inline-start: auto; }
   .site-nav-language,
-  .site-nav-quotation {
+  .site-nav-booking {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -187,7 +187,7 @@
   }
   .site-nav-lang-switch:hover span:not(.is-current) { color: var(--nav-accent); }
   .site-nav-lang-divider { width: 1px; height: 12px; background: var(--border-strong); }
-  .site-nav-quotation {
+  .site-nav-booking {
     padding: 0 17px;
     border: 1px solid var(--nav-accent);
     border-radius: 999px;
@@ -195,7 +195,7 @@
     letter-spacing: 0.14em;
     transition: background-color 180ms ease, color 180ms ease;
   }
-  .site-nav-quotation:hover { border-color: var(--green); background: var(--green); color: var(--text-on-accent); }
+  .site-nav-booking:hover { border-color: var(--green); background: var(--green); color: var(--text-on-accent); }
   .site-nav-row {
     max-height: 0;
     overflow: hidden;
@@ -299,10 +299,10 @@
   .comparison-product img, .comparison-product-placeholder { width: 100%; aspect-ratio: 1.2; object-fit: cover; background: var(--surface-muted); }
   .comparison-product strong { font-family: var(--font-display); font-size: 1.3rem; font-weight: 400; }
   .comparison-product button { align-self: flex-start; min-height: 44px; color: var(--burgundy-text); font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; text-decoration: underline; }
-  .comparison-quote-link { display: inline-flex; min-height: 44px; align-items: center; padding: 8px 12px; background: var(--green); color: var(--text-on-accent); font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; }
+  .comparison-booking-link { display: inline-flex; min-height: 44px; align-items: center; padding: 8px 12px; background: var(--green); color: var(--text-on-accent); font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; }
   .comparison-mobile-products,
   .comparison-mobile-details { display: none; }
-  /* Phones: a 60px bar like Arte's (logo, quote, favourites, menu), flat with a hairline */
+  /* Phones: a 60px bar like Arte's (logo, booking, favourites, menu), flat with a hairline */
   @media (max-width: 767px) {
     .site-nav { box-shadow: none; }
     .site-nav-top { min-height: 60px; padding-block: 0; }
@@ -317,7 +317,7 @@
     .site-nav-chevron { display: none; }
     .site-nav-mobile-tools { display: flex; flex: 0 1 auto; align-items: center; gap: 0; min-width: 0; margin-inline-start: auto; }
     /* 44px tall tap target; the visible pill inside is 30px, like Arte's slim controls */
-    .site-nav-quotation--compact {
+    .site-nav-booking--compact {
       min-width: 0;
       min-height: 44px;
       padding: 0 6px;
@@ -325,7 +325,7 @@
       border-radius: 0;
       background: transparent !important;
     }
-    .site-nav-quotation--compact span {
+    .site-nav-booking--compact span {
       display: inline-flex;
       align-items: center;
       max-width: 112px;
@@ -339,8 +339,8 @@
       text-overflow: ellipsis;
       transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease;
     }
-    .site-nav-quotation--compact:hover span { border-color: var(--green); background: var(--green); color: var(--text-on-accent); }
-    .site-nav-quotation--compact:focus-visible { outline-offset: -4px; }
+    .site-nav-booking--compact:hover span { border-color: var(--green); background: var(--green); color: var(--text-on-accent); }
+    .site-nav-booking--compact:focus-visible { outline-offset: -4px; }
     .site-nav-mobile-tools .site-nav-favorites svg { width: 20px; height: 20px; }
     .site-nav-mobile-tools .site-nav-favorites b { top: 6px; inset-inline-end: 4px; }
     .site-nav-hamburger {
@@ -457,7 +457,7 @@
   }
 
   @media (max-width: 360px) {
-    .site-nav-quotation--compact span { max-width: 92px; padding-inline: 10px; }
+    .site-nav-booking--compact span { max-width: 92px; padding-inline: 10px; }
   }
 
   @media (max-width: 767px) {
@@ -937,8 +937,8 @@
 
 /* -------- Fabric page: actions near the name, phone action bar -------- */
 @layer components {
-  .fabric-quote-button,
-  .fabric-action-bar-quote {
+  .fabric-booking-button,
+  .fabric-action-bar-booking {
     align-items: center;
     justify-content: center;
     gap: 10px;
@@ -950,8 +950,8 @@
     font-weight: 600;
     transition: background-color 150ms ease;
   }
-  .fabric-quote-button:hover,
-  .fabric-action-bar-quote:hover { background: var(--primary-hover); }
+  .fabric-booking-button:hover,
+  .fabric-action-bar-booking:hover { background: var(--primary-hover); }
   .fabric-showroom-button {
     display: inline-flex;
     align-items: center;
@@ -993,7 +993,7 @@
     }
     .fabric-action-bar-heart svg { width: 22px; height: 22px; }
     .fabric-action-bar-heart.is-favorite { color: var(--burgundy-text); }
-    .fabric-action-bar-quote { display: inline-flex; flex: 1 1 auto; min-height: 44px; font-size: 14px; }
+    .fabric-action-bar-booking { display: inline-flex; flex: 1 1 auto; min-height: 44px; font-size: 14px; }
     .fabric-action-bar-heart svg { width: 20px; height: 20px; }
   }
 }
@@ -1009,7 +1009,7 @@
 
 @layer components {
   .favorites-summary { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-top: 16px; }
-  .favorites-ask-button {
+  .favorites-book-button {
     display: inline-flex;
     align-items: center;
     min-height: 48px;
@@ -1019,7 +1019,7 @@
     font-size: 15px;
     font-weight: 600;
   }
-  .favorites-ask-button:hover { background: var(--primary-hover); }
+  .favorites-book-button:hover { background: var(--primary-hover); }
   [dir='rtl'] .home-arrow { display: inline-block; transform: scaleX(-1); }
 }
 
@@ -1140,13 +1140,13 @@ body[data-admin-page] .site-footer { display: none; }
   .fabric-3d-chip figcaption { overflow: hidden; padding-top: 4px; text-overflow: ellipsis; white-space: nowrap; }
   .fabric-3d-chip.is-active figcaption { color: var(--text-primary); font-weight: 600; }
   .fabric-3d-chip button[aria-busy='true']::after { content: ''; position: absolute; top: 6px; inset-inline-end: 6px; width: 14px; height: 14px; border: 2px solid rgba(255, 255, 255, 0.5); border-top-color: #fff; border-radius: 50%; animation: fabric-3d-spin 0.9s linear infinite; }
-  .fabric-3d-quote { display: flex; width: 100%; }
+  .fabric-3d-booking { display: flex; width: 100%; }
   .fabric-3d-credits-toggle { display: inline-flex; align-items: center; min-height: 24px; padding: 0 4px; color: inherit; font-weight: 600; text-decoration: underline; }
   .fabric-3d-credits { margin-bottom: 8px; padding-inline-start: 18px; color: var(--text-secondary); font-size: 12px; list-style: disc; }
   @media (min-width: 768px) {
     .fabric-3d-actions { flex-direction: row; align-items: center; }
     .fabric-3d-rail { flex: 1 1 auto; min-width: 0; }
-    .fabric-3d-quote { flex: 0 0 auto; width: auto; }
+    .fabric-3d-booking { flex: 0 0 auto; width: auto; }
   }
   /* Phones: smaller chips and tighter spacing leave more room for the model. */
   @media (max-width: 767px) {
@@ -1173,7 +1173,7 @@ body[data-admin-page] .site-footer { display: none; }
     .fabric-3d-stage { grid-column: 1; grid-row: 2; }
     .fabric-3d-panel { grid-column: 2; grid-row: 2; overflow-y: auto; overscroll-behavior: contain; border-top: 0; border-inline-start: 1px solid var(--border); padding-inline-end: calc(12px + env(safe-area-inset-right)); }
     .fabric-3d-actions { flex-direction: column; align-items: stretch; }
-    .fabric-3d-quote { width: 100%; }
+    .fabric-3d-booking { width: 100%; }
   }
   /* On the fabric page's photo, styled like its expand button in the other top corner. */
   .fabric-3d-open { position: absolute; z-index: 2; top: 14px; inset-inline-start: 14px; display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 14px; border-radius: 8px; background: #FAF8F3; color: #1C1815; font-size: 14px; font-weight: 600; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18); }

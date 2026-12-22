@@ -10,9 +10,10 @@ import RoomIcon from './icons'
 import { WALL_LABELS } from './wallLabels'
 
 const FURNITURE = [
-  ['groupSeating', ['couch1', 'couch2', 'couch3', 'ottoman']],
-  ['groupTables', ['coffeeTable', 'sideTable', 'tvUnit', 'bookcase']],
-  ['groupDining', ['diningTable', 'diningChair', 'bed']],
+  ['groupSeating', ['couch1', 'couch2', 'couch3', 'ottoman', 'diningChair']],
+  ['groupTables', ['coffeeTable', 'sideTable', 'diningTable', 'desk']],
+  ['groupBedroom', ['bedSingle', 'bed', 'closet']],
+  ['groupStorage', ['tvUnit', 'bookcase']],
   ['groupDecor', ['rug', 'plant', 'planter', 'floorLamp', 'lamp']],
 ]
 const WALL_PIECES = Object.keys(PIECES).filter(hangsOnWall)

@@ -1,0 +1,44 @@
+import { fabricPageUrl } from './fabricUrl'
+
+const describeFabric = (fabric, colorName, language) => {
+  const name = fabric.name
+  if (language === 'ar') {
+    let text = `قماش ${name}`
+    if (colorName) text += ` بلون ${colorName}`
+    if (fabric.collection) text += ` من مجموعة ${fabric.collection}`
+    return text
+  }
+  let text = name
+  if (colorName) text += ` in ${colorName}`
+  if (fabric.collection) text += ` (${fabric.collection} collection)`
+  return text
+}
+
+// WhatsApp messages asking to book a session at the showroom.
+//
+// "Hello, I'd like to book a session at your showroom to see VALARTA in Noir
+// (Linefolia collection). <link>"
+export const fabricBookingMessage = (fabric, { colorName = '', language = 'en' } = {}) => {
+  const url = fabricPageUrl(fabric, language)
+  if (language === 'ar') {
+    return `مرحباً، أرغب بحجز جلسة في صالة العرض لرؤية ${describeFabric(fabric, colorName, language)}.\n${url}`
+  }
+  return `Hello, I'd like to book a session at your showroom to see ${describeFabric(fabric, colorName, language)}.\n${url}`
+}
+
+// One message for a saved list: each fabric's name, collection and link.
+export const favoritesBookingMessage = (fabrics = [], language = 'en') => {
+  const lines = fabrics.map((fabric, index) => `${index + 1}. ${describeFabric(fabric, '', language)}\n${fabricPageUrl(fabric, language)}`)
+  const single = fabrics.length === 1
+  const intro = language === 'ar'
+    ? (single ? 'مرحباً، أرغب بحجز جلسة في صالة العرض لرؤية هذا القماش:' : `مرحباً، أرغب بحجز جلسة في صالة العرض لرؤية هذه الأقمشة (${fabrics.length}):`)
+    : (single ? "Hello, I'd like to book a session at your showroom to see this fabric:" : `Hello, I'd like to book a session at your showroom to see these ${fabrics.length} fabrics:`)
+  return `${intro}\n\n${lines.join('\n\n')}`
+}
+
+export const genericBookingMessage = (language = 'en') => (language === 'ar'
+  ? 'مرحباً، أرغب بحجز جلسة في صالة عرض SA Studio.'
+  : "Hello, I'd like to book a session at the SA Studio showroom.")
+
+export { fabricPageUrl }
+export { whatsappLink } from './whatsapp'

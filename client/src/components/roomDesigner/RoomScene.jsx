@@ -57,7 +57,8 @@ function Camera({ captureRef }) {
 
 // lookFor(cover): see lib/roomColours.js. onMovePiece(id, place): place is
 // { x, z } on the floor or { wall, along, up } on a wall.
-export default function RoomScene({ room, lookFor, selection, tier, dark, reducedMotion, controlsRef, captureRef, onSelect, onMovePiece, onPartFail, onContextLost }) {
+// locked: pieces stay put when dragged, and the view turns instead.
+export default function RoomScene({ room, lookFor, selection, locked, tier, dark, reducedMotion, controlsRef, captureRef, onSelect, onMovePiece, onPartFail, onContextLost }) {
   const { width, length, height } = room.size
   const preset = useMemo(() => presetFor({ width, length, height }), [width, length, height])
   const backdrop = useMemo(() => backdropTones(dark ? SHADE.dark : SHADE.light), [dark])
@@ -92,6 +93,7 @@ export default function RoomScene({ room, lookFor, selection, tier, dark, reduce
           item,
           size: room.size,
           selected: selection?.kind === 'item' && selection.id === item.id,
+          locked,
           tier,
           lookFor,
           controlsRef,

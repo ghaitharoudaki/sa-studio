@@ -30,7 +30,7 @@ function PieceMark({ width, depth }) {
   )
 }
 
-export default function RoomPiece({ item, size, selected, tier, lookFor, controlsRef, onSelect, onMove, onPartFail }) {
+export default function RoomPiece({ item, size, selected, locked, tier, lookFor, controlsRef, onSelect, onMove, onPartFail }) {
   const groupRef = useRef(null)
   const { width, depth, height, layer } = PIECES[item.type]
   const hanging = layer === 'ceiling'
@@ -44,19 +44,23 @@ export default function RoomPiece({ item, size, selected, tier, lookFor, control
   // was picked up, so it stays under the finger.
   const startDrag = usePieceDrag({
     controlsRef,
+    selected,
+    locked,
     onSelect,
     begin: (event) => {
       const plane = new Plane(new Vector3(0, 1, 0), -event.point.y)
       const grab = { x: event.point.x - item.x, z: event.point.z - item.z }
       const hit = new Vector3()
       let spot = null
+      const show = ({ x, z }) => groupRef.current?.position.set(x, LIFT[layer], z)
       return {
         follow(ray) {
           if (!ray.intersectPlane(plane, hit)) return
           spot = clampPosition(size, item, hit.x - grab.x, hit.z - grab.z)
-          groupRef.current?.position.set(spot.x, LIFT[layer], spot.z)
+          show(spot)
         },
         drop: () => spot && onMove(spot.x, spot.z),
+        cancel: () => show(item),
       }
     },
   })

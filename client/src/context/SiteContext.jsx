@@ -28,8 +28,8 @@ const translations = {
     home: 'Home',
     collections: 'Collections',
     about: 'About',
-    requestQuotation: 'Request Quotation',
-    requestQuotationShort: 'Quote',
+    bookSession: 'Book your session',
+    bookSessionShort: 'Book',
     heroBrandHeading: 'SA Studio · Luxury Fabrics & Wallpaper in Damascus',
     sortBy: 'Sort by',
     justIn: 'Just in',
@@ -131,7 +131,6 @@ const translations = {
     removeFavorite: 'Remove from favorites',
     fabricNotFound: 'Fabric not found',
     backCollections: 'Back to Collections',
-    requestFabricQuote: 'Request a Quotation',
     showroomLabel: 'Showroom',
     moreInCollection: 'More in',
     dashboard: 'Dashboard',
@@ -226,9 +225,9 @@ const translations = {
     compareDescription: 'Description',
     compareCollection: 'Collection',
     compareColorVariants: 'Color variants',
-    compareQuote: 'Request a quote',
+    compareBook: 'Book your session',
     compareRemove: 'Remove',
-    compareViewQuote: 'View & quote',
+    compareViewBook: 'View & book',
     compareGalleryAvailable: 'Gallery available',
     compareUnavailable: 'Unavailable',
     compare: 'Compare',
@@ -267,10 +266,9 @@ const translations = {
     resultsFew: '{n} results',
     resultsMany: '{n} results',
     resultsOther: '{n} results',
-    // Quotes
-    askForQuote: 'Ask for a quote',
-    askAboutOne: 'Ask about this fabric',
-    askAboutAll: 'Ask about all {n} fabrics',
+    // Booking
+    bookForOne: 'Book a session for this fabric',
+    bookForAll: 'Book a session for all {n} fabrics',
     chooseColourHint: 'Pick a colour from the swatches and it goes into your message.',
     visitShowroomNamed: 'Visit Abou Rummaneh',
     showroomHoursShort: 'Sat–Thu, 11:00–19:00',
@@ -358,8 +356,8 @@ const translations = {
     builderTitle: 'Send us a message on WhatsApp',
     builderIntro: 'Pick a topic and add a note if you like. WhatsApp opens with your message ready to send.',
     builderTopic: 'What can we help with?',
-    topicQuote: 'A quote for a project',
-    topicVisit: 'Book a showroom visit',
+    topicProject: 'Help with a project',
+    topicVisit: 'Book a showroom session',
     topicFabric: 'A question about a fabric',
     topicTrade: "I'm a designer or architect",
     topicOther: 'Something else',
@@ -441,7 +439,6 @@ const translations = {
     view3dMainColour: 'Main colour',
     view3dNoColourSwatch: "{color} can't be shown in 3D yet, so the model shows the main colour.",
     view3dShowing: 'Showing {object}, {color}',
-    view3dAskAbout: 'Ask about this fabric',
     view3dRotateLeft: 'Rotate left',
     view3dRotateRight: 'Rotate right',
     view3dZoomIn: 'Zoom in',
@@ -490,8 +487,8 @@ const translations = {
     home: 'الرئيسية',
     collections: 'المجموعات',
     about: 'من نحن',
-    requestQuotation: 'طلب عرض سعر',
-    requestQuotationShort: 'عرض سعر',
+    bookSession: 'احجز جلستك',
+    bookSessionShort: 'احجز جلستك',
     heroBrandHeading: 'SA Studio · استوديو SA للأقمشة الفاخرة وورق الجدران في دمشق',
     sortBy: 'ترتيب حسب',
     justIn: 'وصل حديثاً',
@@ -593,7 +590,6 @@ const translations = {
     removeFavorite: 'أزل من المفضلة',
     fabricNotFound: 'القماش غير موجود',
     backCollections: 'العودة إلى المجموعات',
-    requestFabricQuote: 'طلب عرض سعر',
     showroomLabel: 'صالة العرض',
     moreInCollection: 'المزيد من',
     dashboard: 'لوحة التحكم',
@@ -688,9 +684,9 @@ const translations = {
     compareDescription: 'الوصف',
     compareCollection: 'المجموعة',
     compareColorVariants: 'تدرجات الألوان',
-    compareQuote: 'طلب عرض سعر',
+    compareBook: 'احجز جلستك',
     compareRemove: 'إزالة',
-    compareViewQuote: 'عرض وطلب سعر',
+    compareViewBook: 'عرض وحجز',
     compareGalleryAvailable: 'المعرض متاح',
     compareUnavailable: 'غير متاح',
     compare: 'مقارنة',
@@ -729,10 +725,9 @@ const translations = {
     resultsFew: '{n} نتائج',
     resultsMany: '{n} نتيجة',
     resultsOther: '{n} نتيجة',
-    // Quotes
-    askForQuote: 'اطلب عرض سعر',
-    askAboutOne: 'اسأل عن هذا القماش',
-    askAboutAll: 'اسأل عن كل الأقمشة المحفوظة ({n})',
+    // Booking
+    bookForOne: 'احجز جلسة لهذا القماش',
+    bookForAll: 'احجز جلسة لكل الأقمشة المحفوظة ({n})',
     chooseColourHint: 'اختر لوناً من العينات ليُضاف إلى رسالتك.',
     visitShowroomNamed: 'زيارة صالة أبو رمانة',
     showroomHoursShort: 'السبت–الخميس، 11:00–19:00',
@@ -820,8 +815,8 @@ const translations = {
     builderTitle: 'أرسل لنا رسالة عبر واتساب',
     builderIntro: 'اختر موضوعاً وأضف ملاحظة إن أردت. يُفتح واتساب ورسالتك جاهزة للإرسال.',
     builderTopic: 'كيف يمكننا مساعدتك؟',
-    topicQuote: 'عرض سعر لمشروع',
-    topicVisit: 'حجز زيارة لصالة العرض',
+    topicProject: 'مساعدة في مشروع',
+    topicVisit: 'حجز جلسة في صالة العرض',
     topicFabric: 'سؤال عن قماش',
     topicTrade: 'أنا مصمم أو مهندس معماري',
     topicOther: 'أمر آخر',
@@ -903,7 +898,6 @@ const translations = {
     view3dMainColour: 'اللون الأساسي',
     view3dNoColourSwatch: 'لا يمكن عرض اللون {color} بتقنية ثلاثية الأبعاد بعد، لذلك يظهر النموذج باللون الأساسي.',
     view3dShowing: 'يُعرض الآن: {object}، {color}',
-    view3dAskAbout: 'اسأل عن هذا القماش',
     view3dRotateLeft: 'تدوير لليسار',
     view3dRotateRight: 'تدوير لليمين',
     view3dZoomIn: 'تكبير',
@@ -960,9 +954,9 @@ export function SiteProvider({ children, language = 'en' }) {
   const [fabrics, setFabrics] = useState([])
   const [isLoadingFabrics, setIsLoadingFabrics] = useState(true)
   const [fabricsError, setFabricsError] = useState(false)
-  // The fabric (and colour) the visitor is looking at, so the header's quote
-  // button can send the same detailed message as the fabric page.
-  const [quoteTarget, setQuoteTarget] = useState(null)
+  // What the header's booking button sends while a page has something more
+  // specific than a plain request: the fabric being viewed, or the room designed.
+  const [bookingMessage, setBookingMessage] = useState('')
 
   const requestFabrics = useCallback(() => fetchFabrics({ throwOnError: true })
     .then((data) => {
@@ -1018,8 +1012,8 @@ export function SiteProvider({ children, language = 'en' }) {
     isLoadingFabrics,
     fabricsError,
     reloadFabrics,
-    quoteTarget,
-    setQuoteTarget,
+    bookingMessage,
+    setBookingMessage,
     toggleTheme: () => setTheme((current) => {
       const next = current === 'light' ? 'dark' : 'light'
       writePreference(THEME_KEY, next)

@@ -21,7 +21,7 @@ export const SIZE_LIMITS = {
 // looks for a free spot among its own kind. turn: degrees per rotate press.
 // takesFabric: can be covered in a catalogue fabric. pillows: how many it can
 // hold and how many it starts with; pillowsMatch: a pillow without a fabric of
-// its own takes the piece's fabric.
+// its own takes the piece's fabric (on beds it stays white).
 //
 // The 'wall' layer hangs on a wall instead: up is the height of its lower edge,
 // and resize gives the limits of what the visitor can change.
@@ -31,12 +31,15 @@ export const PIECES = {
   couch3: { width: 2.3, depth: 0.92, height: 0.86, layer: 'floor', turn: 45, takesFabric: true, pillows: { max: 5, start: 2 }, pillowsMatch: true, place: 'wall' },
   ottoman: { width: 0.7, depth: 0.55, height: 0.42, layer: 'floor', turn: 45, takesFabric: true, place: 'centre' },
   diningChair: { width: 0.48, depth: 0.56, height: 0.88, layer: 'floor', turn: 45, takesFabric: true, place: 'centre' },
+  bedSingle: { width: 0.98, depth: 2.12, height: 1.1, layer: 'floor', turn: 90, takesFabric: true, pillows: { max: 2, start: 1 }, place: 'wall' },
   bed: { width: 1.64, depth: 2.12, height: 1.1, layer: 'floor', turn: 90, takesFabric: true, pillows: { max: 4, start: 2 }, place: 'wall' },
   coffeeTable: { width: 1.04, depth: 1.04, height: 0.4, layer: 'floor', turn: 45, place: 'centre' },
   sideTable: { width: 0.56, depth: 0.47, height: 0.55, layer: 'floor', turn: 45, place: 'wall' },
   diningTable: { width: 1.6, depth: 0.9, height: 0.75, layer: 'floor', turn: 45, place: 'centre' },
   tvUnit: { width: 1.6, depth: 0.4, height: 1.26, layer: 'floor', turn: 45, place: 'wall' },
   bookcase: { width: 0.9, depth: 0.32, height: 1.9, layer: 'floor', turn: 45, place: 'wall' },
+  closet: { width: 1.2, depth: 0.6, height: 2.1, layer: 'floor', turn: 45, place: 'wall' },
+  desk: { width: 1.2, depth: 0.6, height: 0.75, layer: 'floor', turn: 45, place: 'wall' },
   plant: { width: 0.8, depth: 0.8, height: 0.97, layer: 'floor', turn: 45, place: 'corner' },
   planter: { width: 0.92, depth: 0.58, height: 0.86, layer: 'floor', turn: 45, place: 'corner' },
   floorLamp: { width: 0.42, depth: 0.42, height: 1.6, layer: 'floor', turn: 45, place: 'corner' },

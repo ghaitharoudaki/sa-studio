@@ -70,7 +70,7 @@ function PillowOptions({ item, change, palette }) {
             value={part}
             onChoose={setChosen}
           />
-          <p className="room-help">{c(item.type === 'bed' ? 'bedPillowOrder' : 'pillowOrder')}</p>
+          <p className="room-help">{c(PIECES[item.type].pillowsMatch ? 'pillowOrder' : 'bedPillowOrder')}</p>
         </>
       )}
       {count > 0 && (
@@ -98,7 +98,7 @@ function FabricOptions({ item, change, palette }) {
       {item.pillows && (
         <Pills
           label={c('whichPart')}
-          options={[['main', c(item.type === 'bed' ? 'partBed' : 'partCouch')], ['pillows', c('partPillows')]]}
+          options={[['main', c(PIECES[item.type].pillowsMatch ? 'partCouch' : 'partBed')], ['pillows', c('partPillows')]]}
           value={part}
           onChoose={setPart}
         />
@@ -192,6 +192,7 @@ export default function PieceEditor({ room, item, change, palette, backLabel, on
         {backLabel}
       </button>
       <h3>{c(item.type)}</h3>
+      <p className="room-help room-move-help">{c('moveHelp')}</p>
       <Nudge onWall={onWall} onFloor={onFloor} onNudge={onNudge} />
       {takesFabric && <FabricOptions item={item} change={change} palette={palette} />}
       {onWall && <WallOptions room={room} item={item} change={change} onChangeWall={onChangeWall} />}

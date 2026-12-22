@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import { useFavorites } from '../hooks/useFavorites'
 import { useSite } from '../context/SiteContext'
 import { formatCount, getCategoryTranslationKey } from '../lib/i18nHelpers'
-import { favoritesQuoteMessage, whatsappLink } from '../lib/quote'
+import { favoritesBookingMessage, whatsappLink } from '../lib/booking'
 import SEO from '../components/SEO'
 
 function HeartIcon() {
@@ -23,7 +23,7 @@ export default function Favorites() {
   const countLabel = formatCount(favorites.length, {
     one: t('resultsOne'), two: t('resultsTwo'), few: t('resultsFew'), many: t('resultsMany'), other: t('resultsOther'),
   }, language)
-  const askLabel = favorites.length === 1 ? t('askAboutOne') : tf('askAboutAll', { n: favorites.length })
+  const bookLabel = favorites.length === 1 ? t('bookForOne') : tf('bookForAll', { n: favorites.length })
 
   return (
     <div className="favorites-page px-6 py-16 lg:px-16">
@@ -35,12 +35,12 @@ export default function Favorites() {
           <div className="favorites-summary">
             <p className="text-sm text-charcoal-light">{countLabel}</p>
             <a
-              href={whatsappLink(favoritesQuoteMessage(favorites, language))}
+              href={whatsappLink(favoritesBookingMessage(favorites, language))}
               target="_blank"
               rel="noreferrer"
-              className="favorites-ask-button"
+              className="favorites-book-button"
             >
-              {askLabel}
+              {bookLabel}
             </a>
           </div>
         )}

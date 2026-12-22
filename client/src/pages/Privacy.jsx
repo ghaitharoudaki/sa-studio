@@ -10,11 +10,11 @@ export default function Privacy() {
       <div className="mt-10 space-y-8 text-sm leading-8 text-charcoal-light">
         <section>
           <h2 className="font-serif text-3xl text-charcoal">Information we collect</h2>
-          <p className="mt-3">When you contact us or request a quotation, we collect the name, email address, subject and message you submit. We may also receive basic technical information needed to deliver the website securely.</p>
+          <p className="mt-3">When you contact us or book a session, we collect the name, email address, subject and message you submit. We may also receive basic technical information needed to deliver the website securely.</p>
         </section>
         <section>
           <h2 className="font-serif text-3xl text-charcoal">How we use it</h2>
-          <p className="mt-3">We use inquiry details only to respond to your request, discuss a project, arrange showroom visits or provide a quotation. We do not sell your personal data to third parties.</p>
+          <p className="mt-3">We use inquiry details only to respond to your request, discuss a project, or arrange a showroom session. We do not sell your personal data to third parties.</p>
         </section>
         <section>
           <h2 className="font-serif text-3xl text-charcoal">Retention and contact</h2>

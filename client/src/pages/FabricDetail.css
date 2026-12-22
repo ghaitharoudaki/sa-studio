@@ -106,7 +106,7 @@
   gap: 12px;
   margin-top: 32px;
 }
-.fd-actions .fabric-quote-button { display: inline-flex; }
+.fd-actions .fabric-booking-button { display: inline-flex; }
 .fd-showroom > span { display: flex; flex-direction: column; align-items: flex-start; }
 .fd-heart {
   display: inline-flex;
@@ -375,8 +375,8 @@
   .fd-desc,
   :root[dir='rtl'] .fd-desc { margin-inline: auto; font-size: 0.9375rem; line-height: 1.5; text-align: center; }
   .fd-actions { justify-content: center; margin-top: 24px; }
-  /* The quote and favourite sit in the bar at the bottom on phones */
-  .fd-actions .fabric-quote-button,
+  /* The booking button and favourite sit in the bar at the bottom on phones */
+  .fd-actions .fabric-booking-button,
   .fd-actions .fd-heart { display: none; }
   .fd-showroom { flex: 1 1 auto; justify-content: center; }
   .fd-showroom > span { align-items: center; }
@@ -409,7 +409,7 @@
     clip-path: inset(50%);
     white-space: nowrap;
   }
-  /* Favourite and quote are in the bar at the bottom on phones */
+  /* Favourite and booking are in the bar at the bottom on phones */
   .fd-swatch-tools { display: none; }
 
   .fd-specs {

@@ -3,17 +3,17 @@
 // link.
 import { fabricPageUrl } from './fabricUrl.js'
 import { findColour } from './roomColours.js'
-import { WALLS, wallFrame } from './roomPlan.js'
+import { PIECES, WALLS, wallFrame } from './roomPlan.js'
 
 const COPY = {
   en: {
-    intro: "Hello, I designed a room on your website and I'd like a quote.",
+    intro: "Hello, I designed a room on your website and I'd like to book a session at your showroom to go through it.",
     size: ({ width, length, height }) => `Room: ${width} m wide, ${length} m long, ${height} m high.`,
     none: "I haven't chosen the fabrics yet and would like your advice.",
     collection: (name) => ` (${name} collection)`,
     colour: (name) => ` in ${name}`,
     pieces: {
-      couch1: 'one-seat couch', couch2: 'two-seat couch', couch3: 'three-seat couch', ottoman: 'footstool', diningChair: 'dining chair', bed: 'bed',
+      couch1: 'one-seat couch', couch2: 'two-seat couch', couch3: 'three-seat couch', ottoman: 'footstool', diningChair: 'dining chair', bedSingle: 'single bed', bed: 'double bed',
       pillow: 'pillow', bedPillow: 'bed pillow',
     },
     walls: { back: 'back wall', right: 'right wall', front: 'front wall', left: 'left wall' },
@@ -22,13 +22,13 @@ const COPY = {
     comma: ', ',
   },
   ar: {
-    intro: 'مرحباً، صمّمت غرفة على موقعكم وأرغب بعرض سعر.',
+    intro: 'مرحباً، صمّمت غرفة على موقعكم وأرغب بحجز جلسة في صالة العرض لمناقشتها.',
     size: ({ width, length, height }) => `الغرفة: العرض ${width} م، الطول ${length} م، الارتفاع ${height} م.`,
     none: 'لم أختر الأقمشة بعد وأرغب بنصيحتكم.',
     collection: (name) => ` (مجموعة ${name})`,
     colour: (name) => ` بلون ${name}`,
     pieces: {
-      couch1: 'كنبة لشخص واحد', couch2: 'كنبة لشخصين', couch3: 'كنبة لثلاثة أشخاص', ottoman: 'مسند قدمين', diningChair: 'كرسي طعام', bed: 'سرير',
+      couch1: 'كنبة لشخص واحد', couch2: 'كنبة لشخصين', couch3: 'كنبة لثلاثة أشخاص', ottoman: 'مسند قدمين', diningChair: 'كرسي طعام', bedSingle: 'سرير مفرد', bed: 'سرير مزدوج',
       pillow: 'وسادة', bedPillow: 'وسادة سرير',
     },
     walls: { back: 'الجدار الخلفي', right: 'الجدار الأيمن', front: 'الجدار الأمامي', left: 'الجدار الأيسر' },
@@ -41,7 +41,7 @@ const COPY = {
 const capitalise = (text) => text.charAt(0).toUpperCase() + text.slice(1)
 
 // coloursById: Map of fabric id → its colours, for the lists that have loaded.
-export function roomQuoteMessage(room, fabrics = [], language = 'en', coloursById = new Map()) {
+export function roomBookingMessage(room, fabrics = [], language = 'en', coloursById = new Map()) {
   const copy = COPY[language] || COPY.en
   const { size, walls, items } = room
   const known = new Map(fabrics.map((fabric) => [String(fabric.id), fabric]))
@@ -65,7 +65,7 @@ export function roomQuoteMessage(room, fabrics = [], language = 'en', coloursByI
 
   for (const item of items) {
     if (item.cover) count(item.cover, item.type)
-    for (const pillow of item.pillows || []) if (pillow) count(pillow, item.type === 'bed' ? 'bedPillow' : 'pillow')
+    for (const pillow of item.pillows || []) if (pillow) count(pillow, PIECES[item.type].pillowsMatch ? 'pillow' : 'bedPillow')
     if (item.curtains) usesOf(item.curtains.cover)?.places.push(copy.curtains(copy.walls[item.wall], measure(item.width, item.height)))
   }
   for (const wall of WALLS) {

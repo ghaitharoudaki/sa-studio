@@ -128,7 +128,7 @@ const SHAPES = {
   picture: ({ item }) => <Piece model="pictureFrame" position={[0, item.height / 2, 0.015]} />,
 }
 
-export default function WallPiece({ item, size, selected, tier, lookFor, controlsRef, onSelect, onMove, onPartFail }) {
+export default function WallPiece({ item, size, selected, locked, tier, lookFor, controlsRef, onSelect, onMove, onPartFail }) {
   const wallRef = useRef(null)
   const pieceRef = useRef(null)
   const camera = useThree((state) => state.camera)
@@ -149,6 +149,8 @@ export default function WallPiece({ item, size, selected, tier, lookFor, control
 
   const startDrag = usePieceDrag({
     controlsRef,
+    selected,
+    locked,
     onSelect,
     begin: ({ ray: startRay }) => {
       const hit = new Vector3()
@@ -166,19 +168,22 @@ export default function WallPiece({ item, size, selected, tier, lookFor, control
       const grab = { along: start.along - item.along, up: start.up - item.up }
       const room = { size, items: [item] }
       let place = null
+      const show = (shown) => {
+        const frame = wallFrame(size, shown.wall)
+        wallRef.current?.position.set(frame.x, 0, frame.z)
+        wallRef.current?.rotation.set(0, frame.angle, 0)
+        pieceRef.current?.position.set(shown.along, shown.up, 0)
+      }
       return {
         follow(ray) {
           const met = WALLS.map((name) => meet(ray, name)).filter(Boolean)
           const target = met.find(({ onWall }) => onWall) || met.find((spot) => spot.wall === (place?.wall ?? item.wall))
           if (!target) return
           place = { wall: target.wall, along: target.along - grab.along, up: target.up - grab.up }
-          const [shown] = setWallPiece(room, item.id, place).items
-          const frame = wallFrame(size, shown.wall)
-          wallRef.current?.position.set(frame.x, 0, frame.z)
-          wallRef.current?.rotation.set(0, frame.angle, 0)
-          pieceRef.current?.position.set(shown.along, shown.up, 0)
+          show(setWallPiece(room, item.id, place).items[0])
         },
         drop: () => place && onMove(place),
+        cancel: () => show(item),
       }
     },
   })

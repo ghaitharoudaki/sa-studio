@@ -1,8 +1,8 @@
 // "Design your room": a visitor sets up a simple 3D version of their room,
 // tries the studio's fabrics and wallpapers in it, then saves a picture or
-// asks for a quote. The rules are in lib/roomPlan.js and the 3D view in
+// books a session at the showroom. The rules are in lib/roomPlan.js and the 3D view in
 // components/roomDesigner/RoomScene.jsx, which loads separately.
-import { Suspense, lazy, useCallback, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { Link } from 'react-router-dom'
 import { useReducedMotion } from 'framer-motion'
 import SEO from '../components/SEO'
@@ -11,12 +11,13 @@ import { FurniturePanel, SizePanel, WallsPanel } from '../components/roomDesigne
 import RoomIcon from '../components/roomDesigner/icons'
 import { useSite } from '../context/SiteContext'
 import { useFabricColours } from '../hooks/useFabricColours'
+import { useMediaQuery } from '../hooks/useMediaQuery'
 import { useRoomPlan } from '../hooks/useRoomPlan'
-import { whatsappLink } from '../lib/quote'
+import { whatsappLink } from '../lib/booking'
+import { roomBookingMessage } from '../lib/roomBooking'
 import { fabricIdsIn, lookOf } from '../lib/roomColours'
 import { roomCopy } from '../lib/roomCopy'
 import { PIECES, addItem, clearRoom, duplicateItem, hangsOnWall, moveItem, removeItem, rotateItem, setWallPiece, wallFacesView } from '../lib/roomPlan'
-import { roomQuoteMessage } from '../lib/roomQuote'
 import { peekDevice3DSupport, subscribeDevice3DSupport } from '../lib/webgl3d'
 import './DesignRoom.css'
 
@@ -53,7 +54,7 @@ function Unsupported() {
 // What can be done to the selected piece, over the 3D view.
 function PieceTools({ name, label, onRotate, onDuplicate, onRemove }) {
   const tools = [
-    ...(onRotate ? [['rotateLeft', () => onRotate(-1)], ['rotateRight', () => onRotate(1)]] : []),
+    ...(onRotate ? [['turnLeft', () => onRotate(-1)], ['turnRight', () => onRotate(1)]] : []),
     ['duplicate', onDuplicate],
     ['remove', onRemove],
   ]
@@ -70,7 +71,7 @@ function PieceTools({ name, label, onRotate, onDuplicate, onRemove }) {
 }
 
 function Designer({ tier }) {
-  const { t, theme, language, fabrics } = useSite()
+  const { t, theme, language, fabrics, setBookingMessage } = useSite()
   const { c, cf } = roomCopy(language)
   const reducedMotion = Boolean(useReducedMotion())
   const { room, change, undo, canUndo } = useRoomPlan()
@@ -81,23 +82,52 @@ function Designer({ tier }) {
   const [failed, setFailed] = useState(false)
   const [partFailed, setPartFailed] = useState(false)
   const [touched, setTouched] = useState(false)
+  const [locked, setLocked] = useState(false)
+  const touchScreen = useMediaQuery('(pointer: coarse)')
   const [picture, setPicture] = useState('idle')
   const [said, setSaid] = useState('')
   const controlsRef = useRef(null)
   const captureRef = useRef(null)
   const canvasRef = useRef(null)
   const tabRefs = useRef({})
+  const stageRef = useRef(null)
+  const panelRef = useRef(null)
 
   const fabricsById = useMemo(() => new Map(fabrics.map((fabric) => [fabric.id, fabric])), [fabrics])
-  const palette = useFabricColours(useMemo(() => fabricIdsIn(room), [room]))
+  const fabricIds = useMemo(() => fabricIdsIn(room), [room])
+  const palette = useFabricColours(fabricIds)
   const { coloursById } = palette
   const lookFor = useCallback((cover) => lookOf(cover, fabricsById, coloursById), [fabricsById, coloursById])
   // Undo can take the selected piece away.
   const item = selection?.kind === 'item' ? room.items.find((entry) => entry.id === selection.id) || null : null
   const shownSelection = selection?.kind === 'item' && !item ? null : selection
-  const quoteHref = whatsappLink(roomQuoteMessage(room, fabrics, language, coloursById))
+  const message = roomBookingMessage(room, fabrics, language, coloursById)
   const dark = theme === 'dark'
   const itemOnWall = Boolean(item) && hangsOnWall(item.type)
+
+  // The header's booking button sends the room too, once it has fabrics in it.
+  const headerMessage = fabricIds.length ? message : ''
+  useEffect(() => {
+    setBookingMessage(headerMessage)
+    return () => setBookingMessage('')
+  }, [headerMessage, setBookingMessage])
+
+  // Each tab and each piece's options open at their top. On phones the whole
+  // page scrolls, with the panel starting below the view and the tabs.
+  const panelView = `${tab} ${item?.id ?? ''}`
+  const shownPanelRef = useRef(panelView)
+  useLayoutEffect(() => {
+    if (shownPanelRef.current === panelView) return
+    shownPanelRef.current = panelView
+    const panel = panelRef.current
+    const stage = stageRef.current
+    panel.scrollTop = 0
+    const { position, top } = getComputedStyle(stage)
+    if (position !== 'sticky') return
+    const above = parseFloat(top) + stage.offsetHeight + tabRefs.current.size.offsetHeight
+    const start = panel.getBoundingClientRect().top + window.scrollY - above
+    if (window.scrollY > start) window.scrollTo({ top: start, behavior: 'instant' })
+  }, [panelView])
 
   // Turns the view if a wall can't be seen from where the camera is.
   const showWall = (id) => {
@@ -250,7 +280,7 @@ function Designer({ tier }) {
 
   return (
     <div className="room-layout">
-      <div className="room-stage fabric-3d-stage" data-tone={dark ? 'dark' : 'light'}>
+      <div ref={stageRef} className="room-stage fabric-3d-stage" data-tone={dark ? 'dark' : 'light'}>
         {failed ? (
           <div className="room-stage-note" role="alert">
             <p>{c('sceneError')}</p>
@@ -292,6 +322,7 @@ function Designer({ tier }) {
                     room={room}
                     lookFor={lookFor}
                     selection={shownSelection}
+                    locked={locked}
                     tier={tier}
                     dark={dark}
                     reducedMotion={reducedMotion}
@@ -319,7 +350,7 @@ function Designer({ tier }) {
               <RoomIcon name="undo" />
               {c('undo')}
             </button>
-            {!touched && !item && <p className="fabric-3d-hint">{c('hint')}</p>}
+            {!touched && !item && <p className="fabric-3d-hint">{c(touchScreen ? 'hintTouch' : 'hint')}</p>}
             {item && (
               <PieceTools
                 name={c(item.type)}
@@ -330,6 +361,18 @@ function Designer({ tier }) {
               />
             )}
             <div className="fabric-3d-view-controls" role="group" aria-label={t('view3dViewControls')}>
+              {touchScreen && (
+                <button
+                  type="button"
+                  className="fabric-3d-view-button room-lock"
+                  aria-pressed={locked}
+                  aria-label={c('lock')}
+                  title={c('lock')}
+                  onClick={() => setLocked((on) => !on)}
+                >
+                  <RoomIcon name={locked ? 'locked' : 'unlocked'} />
+                </button>
+              )}
               {viewButtons.map(([name, label, action]) => (
                 <button
                   key={name}
@@ -365,7 +408,7 @@ function Designer({ tier }) {
             </button>
           ))}
         </div>
-        <div id="room-panel" className="room-panel" role="tabpanel" aria-labelledby={`room-tab-${tab}`}>
+        <div ref={panelRef} id="room-panel" className="room-panel" role="tabpanel" aria-labelledby={`room-tab-${tab}`}>
           {partFailed && <p className="room-note" role="status">{c('partError')}</p>}
           {tab === 'size' && <SizePanel room={room} change={change} />}
           {tab === 'walls' && (
@@ -396,7 +439,7 @@ function Designer({ tier }) {
           <p className="room-help room-saved">{c('savedNote')}</p>
         </div>
         <div className="room-actions">
-          <a className="room-button is-primary" href={quoteHref} target="_blank" rel="noreferrer">{c('quote')}</a>
+          <a className="room-button is-primary" href={whatsappLink(message)} target="_blank" rel="noreferrer">{t('bookSession')}</a>
           <button type="button" className="room-button" disabled={failed || picture === 'saving'} onClick={download}>
             {c(picture === 'saving' ? 'downloading' : 'download')}
           </button>
@@ -420,7 +463,7 @@ function Designer({ tier }) {
 }
 
 export default function DesignRoom() {
-  const { language } = useSite()
+  const { t, language } = useSite()
   const { c } = roomCopy(language)
   const support = useSyncExternalStore(subscribeDevice3DSupport, peekDevice3DSupport, () => null)
   return (
@@ -429,6 +472,10 @@ export default function DesignRoom() {
       <header className="room-intro">
         <h1>{c('title')}</h1>
         <p>{c('intro')}</p>
+        <p className="room-disclaimer">
+          <span className="fabric-3d-desktop-tip">{t('view3dDesktopTip')} </span>
+          {t('view3dDisclaimer')}
+        </p>
       </header>
       {support && !support.ok && <Unsupported />}
       {support?.ok && <Designer tier={support.tier === 'high' ? 'high' : 'mid'} />}

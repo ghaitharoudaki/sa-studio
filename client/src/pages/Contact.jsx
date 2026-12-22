@@ -10,7 +10,7 @@ import { whatsappLink } from '../lib/whatsapp'
 import { CONTACT_RATE_LIMIT_KEY, CONTACT_RATE_LIMIT_MS } from '../lib/contactValidation'
 
 const SECTION = `${CONTAINER} py-10 md:py-16`
-const TOPICS = ['topicQuote', 'topicVisit', 'topicFabric', 'topicTrade', 'topicOther']
+const TOPICS = ['topicVisit', 'topicProject', 'topicFabric', 'topicTrade', 'topicOther']
 const MESSAGE_MAX = 1000
 const MESSAGE_WARN = 900
 

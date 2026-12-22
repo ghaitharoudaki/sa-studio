@@ -93,7 +93,7 @@ export default function FabricPicker({ target, value, label, onChoose, palette, 
         {plainLabel && (
           <button type="button" className="room-swatch" aria-pressed={value === null} title={plainLabel} onClick={() => onChoose(null)}>
             <span className="room-swatch-plain" aria-hidden="true" />
-            <span className="room-swatch-name">{plainLabel}</span>
+            <span className="room-swatch-name is-whole">{plainLabel}</span>
           </button>
         )}
         {matches.slice(0, shown).map((fabric) => {

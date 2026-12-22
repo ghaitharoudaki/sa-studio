@@ -6,7 +6,7 @@ import { useReducedMotion } from 'framer-motion'
 import { useSite } from '../../context/SiteContext'
 import { useModalBehavior } from '../../hooks/useModalBehavior'
 import { getCategoryTranslationKey } from '../../lib/i18nHelpers'
-import { fabricQuoteMessage, whatsappLink } from '../../lib/quote'
+import { fabricBookingMessage, whatsappLink } from '../../lib/booking'
 import { colorHasOwnTexture, getRepeatCm, getScenesForFabric, mainTexture, photoPanelCm, photoTileCm, shortColourName, textureForColor } from '../../lib/swatch'
 import { getDevice3DSupport } from '../../lib/webgl3d'
 import { DEFAULT_SHADE, OUTDOOR_SKY, backdropTones, clampShade } from './backdropTones'
@@ -202,7 +202,7 @@ export default function Fabric3DViewer({ fabric, colors = [], activeColorId = nu
   // A wallpaper's photo hangs full height on the wall instead of being tiled
   // (only the wall scene uses this).
   const panelCm = swatch?.photo ? photoPanelCm(fabric) : 0
-  const quoteHref = whatsappLink(fabricQuoteMessage(fabric, { colorName: selectedColor?.color_name || '', language }))
+  const bookingHref = whatsappLink(fabricBookingMessage(fabric, { colorName: selectedColor?.color_name || '', language }))
   const announcement = shownStatus === 'ready' && shownUrl === swatchUrl
     ? tf('view3dShowing', { object: objectLabel, color: colourName })
     : ''
@@ -589,9 +589,9 @@ export default function Fabric3DViewer({ fabric, colors = [], activeColorId = nu
               )
             })}
           </div>
-          <a className="fabric-quote-button fabric-3d-quote" href={quoteHref} target="_blank" rel="noreferrer">
+          <a className="fabric-booking-button fabric-3d-booking" href={bookingHref} target="_blank" rel="noreferrer">
             <WhatsAppIcon />
-            {t('view3dAskAbout')}
+            {t('bookSession')}
           </a>
         </div>
 
