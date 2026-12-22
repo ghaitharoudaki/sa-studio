@@ -18,12 +18,15 @@ const describeFabric = (fabric, colorName, language) => {
 //
 // "Hello, I'd like to book a session at your showroom to see VALARTA in Noir
 // (Linefolia collection). <link>"
-export const fabricBookingMessage = (fabric, { colorName = '', language = 'en' } = {}) => {
-  const url = fabricPageUrl(fabric, language)
+//
+// pillow: { fabric, colorName } for a border shown on a pillow in that fabric.
+export const fabricBookingMessage = (fabric, { colorName = '', language = 'en', pillow = null } = {}) => {
+  const url = [fabric, pillow?.fabric].filter(Boolean).map((entry) => fabricPageUrl(entry, language)).join('\n')
+  const cushion = pillow ? describeFabric(pillow.fabric, pillow.colorName, language) : ''
   if (language === 'ar') {
-    return `مرحباً، أرغب بحجز جلسة في صالة العرض لرؤية ${describeFabric(fabric, colorName, language)}.\n${url}`
+    return `مرحباً، أرغب بحجز جلسة في صالة العرض لرؤية ${describeFabric(fabric, colorName, language)}${cushion && ` على وسادة من ${cushion}`}.\n${url}`
   }
-  return `Hello, I'd like to book a session at your showroom to see ${describeFabric(fabric, colorName, language)}.\n${url}`
+  return `Hello, I'd like to book a session at your showroom to see ${describeFabric(fabric, colorName, language)}${cushion && `, on a pillow in ${cushion}`}.\n${url}`
 }
 
 // One message for a saved list: each fabric's name, collection and link.

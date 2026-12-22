@@ -21,10 +21,10 @@ const FABRIC_LOOKS = {
     high: { roughness: 0.9, sheen: 0.2, sheenRoughness: 0.7 },
     mid: { roughness: 0.92 },
   },
-  // The trim is a flat ribbon, so both of its faces are drawn.
+  // Shaded with the pillow it is sewn onto (see borderPillow.js).
   borders: {
-    high: { roughness: 0.7, sheen: 0.5, sheenRoughness: 0.4, side: DoubleSide },
-    mid: { roughness: 0.8, side: DoubleSide },
+    high: { roughness: 0.7, sheen: 0.5, sheenRoughness: 0.4, vertexColors: true },
+    mid: { roughness: 0.8, vertexColors: true },
   },
 }
 

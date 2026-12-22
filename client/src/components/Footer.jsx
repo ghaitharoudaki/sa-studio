@@ -4,13 +4,18 @@ import { useSite } from '../context/SiteContext'
 import { INSTAGRAM_LINK, SHOWROOMS } from '../data/fabrics'
 import { genericBookingMessage, whatsappLink } from '../lib/booking'
 
-const ISOLATE = { unicodeBidi: 'isolate' }
+const LINKS = [
+  ['/', 'home'],
+  ['/collections', 'collections'],
+  ['/design-your-room', 'designRoom'],
+  ['/about', 'about'],
+  ['/contact', 'contactUs'],
+  ['/privacy', 'privacy'],
+]
 
-// Site footer: the showroom photo with a burgundy tint, both showrooms, then the
-// copyright and page links. All text is solid or near-solid white so it stays
-// readable over the brightest part of the photo (white at 85% is 5:1 or more).
-// Phones get a short, start-aligned list (one row per showroom, a small Map link);
-// from md up it is the centred showroom poster with outlined map buttons.
+// Site footer, over the showroom photo under a deep burgundy tint: where the
+// showrooms are, one booking button, then the page links and the small print.
+// All text is solid or near-solid white, so it stays readable over the photo.
 export default function Footer() {
   const { t, language, bookingMessage } = useSite()
   // The contact page has just shown both showrooms in full.
@@ -19,126 +24,52 @@ export default function Footer() {
     <footer className="site-footer relative overflow-hidden text-white">
       <picture className="absolute inset-0 block h-full w-full">
         <source srcSet="/images/about/about-showroom.webp" type="image/webp" />
-        <img
-          src="/images/about/about-showroom.jpg"
-          alt=""
-          loading="lazy"
-          decoding="async"
-          className="h-full w-full object-cover"
-        />
+        <img src="/images/about/about-showroom.jpg" alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
       </picture>
-      {/* A heavier tint on phones keeps the busy fabric pattern behind small text calm */}
-      <div aria-hidden="true" className="absolute inset-0 opacity-[0.84] md:opacity-[0.72]" style={{ background: 'var(--burgundy)' }} />
-      <div
-        aria-hidden="true"
-        className="absolute inset-0"
-        style={{ background: 'radial-gradient(circle at center, rgba(0,0,0,0.15) 0%, rgba(0,0,0,0.5) 100%)' }}
-      />
+      <div aria-hidden="true" className="site-footer-tint absolute inset-0" />
 
-      {showShowrooms && <div className="relative z-10 px-4 py-10 sm:px-8 md:flex md:min-h-[560px] md:items-center md:justify-center md:px-10 md:py-16 md:text-center lg:min-h-[640px] lg:px-14">
-        <div className="mx-auto max-w-xl md:flex md:max-w-3xl md:flex-col md:items-center">
-          <p className="hidden text-xs font-semibold uppercase tracking-[0.28em] md:block">{t('visitOurShowroom')}</p>
-
-          <h2
-            className="text-[1.375rem] leading-tight md:mt-6 md:text-6xl md:leading-none"
-            style={{
-              fontFamily: 'var(--font-display)',
-              fontWeight: 700,
-              letterSpacing: '-0.03em',
-              textShadow: '0 2px 18px rgba(0,0,0,0.35)',
-            }}
-          >
-            {t('damascusShowroomHeading')}
-          </h2>
-
-          <ul
-            role="list"
-            className="mt-5 divide-y divide-white/20 border-y border-white/20 md:mt-10 md:flex md:w-full md:flex-col md:items-center md:gap-8 md:divide-y-0 md:border-0"
-          >
-            {SHOWROOMS.map((showroom) => (
-              <li
-                key={showroom.id}
-                className="flex items-center justify-between gap-4 py-3 md:flex-col md:justify-start md:gap-0 md:py-0"
-              >
-                <div className="min-w-0">
-                  <h3 className="text-[15px] font-bold leading-6 md:text-lg">{t(showroom.nameKey)}</h3>
-                  <address className="text-pretty text-sm not-italic leading-6 text-white/90 md:mt-2 md:text-base md:font-medium md:text-white/95">
-                    {t(showroom.addressKey)}
-                  </address>
-                  {showroom.openingSoon ? (
-                    <p className="text-sm font-semibold leading-6 md:mt-2">{t('openingSoon')}</p>
-                  ) : (
-                    <p className="text-sm leading-6 text-white/90 md:mt-2">
-                      {t('showroomHours')}
-                      {/* The booking button below reaches the same number on phones */}
-                      <span className="hidden md:inline"> · <span dir="ltr" style={ISOLATE}>{showroom.whatsapp}</span></span>
-                    </p>
-                  )}
-                </div>
-                <a
-                  href={showroom.mapsLink}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 text-sm font-semibold underline decoration-white/60 underline-offset-4 transition-colors duration-200 hover:decoration-white md:mt-3 md:rounded-full md:border-2 md:border-white/70 md:px-5 md:text-xs md:uppercase md:tracking-[0.18em] md:no-underline md:hover:border-white md:hover:bg-white/10"
-                >
-                  <span className="md:hidden">{t('footerMap')}</span>
-                  <span className="hidden md:inline">{t('viewGoogleMaps')}</span>
-                  <span className="sr-only">: {t(showroom.nameKey)}</span>
-                </a>
-              </li>
-            ))}
-          </ul>
-
-          <a
-            href={whatsappLink(bookingMessage || genericBookingMessage(language))}
-            target="_blank"
-            rel="noreferrer"
-            className="footer-message mt-6 flex min-h-[44px] w-full items-center justify-center rounded-full px-6 text-xs font-bold uppercase tracking-[0.18em] transition-transform duration-200 motion-safe:hover:-translate-y-0.5 md:mt-10 md:inline-flex md:min-h-[48px] md:w-auto md:max-w-xs"
-          >
-            {t('bookSession')}
-          </a>
-        </div>
-      </div>}
-
-      <div className="relative z-10 border-t border-white/20 px-4 py-5 sm:px-8 md:py-12 lg:px-20">
-        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between md:gap-10">
-          <div className="flex flex-col md:items-start md:gap-4">
-            <img src={darkLogo} alt="SA Studio" className="hidden h-12 w-auto object-contain md:block" />
-            <div className="flex flex-wrap items-center gap-x-4 md:flex-col md:items-start md:gap-1">
-              <p className="text-xs tracking-[0.08em] text-white/90 md:text-sm md:tracking-[0.12em]">
-                © {new Date().getFullYear()} SA Studio. {t('footerRights')}
-              </p>
-              <div className="flex items-center gap-2 text-xs tracking-[0.08em] text-white/90 md:text-sm md:tracking-[0.12em]">
-                <span>Powered by</span>
-                <a
-                  href="https://crewlytech.com"
-                  target="_blank"
-                  rel="noreferrer"
-                  aria-label="Crewly"
-                  className="inline-flex min-h-[44px] items-center transition-opacity hover:opacity-80"
-                >
-                  <img src="/images/footer/crewly-icon.png" alt="Crewly" className="h-4 w-auto object-contain md:h-5" />
-                </a>
-              </div>
+      <div className="relative z-10 mx-auto max-w-[1440px] px-4 sm:px-8 lg:px-14">
+        {showShowrooms && (
+          <div className="grid gap-6 border-b border-white/20 py-8 md:py-10 lg:grid-cols-[1fr_auto] lg:items-end lg:gap-14">
+            <div>
+              <h2 className="font-serif text-xl leading-tight md:text-2xl md:leading-tight">{t('damascusShowroomHeading')}</h2>
+              <ul role="list" className="mt-4 grid gap-4 sm:grid-cols-[auto_auto] sm:justify-start sm:gap-12 lg:gap-20">
+                {SHOWROOMS.map((showroom) => (
+                  <li key={showroom.id} className="flex items-start justify-between gap-4 text-sm leading-6 text-white/90 sm:block">
+                    <div className="min-w-0">
+                      <h3 className="font-semibold text-white">{t(showroom.nameKey)}</h3>
+                      <address className="text-pretty not-italic">{t(showroom.addressKey)}</address>
+                      <p>{showroom.openingSoon ? t('openingSoon') : t('showroomHours')}</p>
+                    </div>
+                    <a
+                      href={showroom.mapsLink}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="-mt-2.5 inline-flex min-h-[44px] shrink-0 items-center font-semibold text-white underline decoration-white/50 underline-offset-4 transition-colors duration-200 hover:decoration-white sm:mt-0"
+                    >
+                      {t('footerMap')}
+                      <span className="sr-only">: {t(showroom.nameKey)}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
             </div>
+            <a
+              href={whatsappLink(bookingMessage || genericBookingMessage(language))}
+              target="_blank"
+              rel="noreferrer"
+              className="footer-message inline-flex min-h-[48px] w-full items-center justify-center px-7 text-[15px] font-semibold transition-colors duration-200 sm:w-auto sm:justify-self-start lg:mb-3"
+            >
+              {t('bookSession')}
+            </a>
           </div>
+        )}
 
-          {/* Links first on phones, beside the copyright from md up */}
-          <div className="order-first flex flex-wrap items-center gap-x-5 md:order-none md:justify-end md:gap-x-8 md:gap-y-4">
-            {[
-              { to: '/',            label: t('home') },
-              { to: '/collections', label: t('collections') },
-              { to: '/design-your-room', label: t('designRoom') },
-              { to: '/about',       label: t('about') },
-              { to: '/contact',     label: t('contactUs') },
-              { to: '/privacy',     label: t('privacy') },
-            ].map(({ to, label }) => (
-              <Link
-                key={to}
-                to={to}
-                className="inline-flex min-h-[44px] items-center font-sans text-[13px] uppercase tracking-[0.12em] text-white/90 transition-colors hover:text-white md:text-sm md:tracking-[0.14em]"
-              >
-                {label}
+        <div className="flex flex-col gap-2 py-5 lg:flex-row lg:items-center lg:justify-between lg:gap-10">
+          <nav aria-label={t('footerLinks')} className="flex flex-wrap items-center gap-x-6 lg:order-last lg:justify-end">
+            {LINKS.map(([to, key]) => (
+              <Link key={to} to={to} className="inline-flex min-h-[44px] items-center text-sm text-white/90 transition-colors hover:text-white hover:underline hover:underline-offset-4">
+                {t(key)}
               </Link>
             ))}
             <a
@@ -149,12 +80,23 @@ export default function Footer() {
               title="Instagram"
               className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-white/90 transition-colors hover:text-white"
             >
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
                 <rect x="3" y="3" width="18" height="18" rx="5" />
                 <circle cx="12" cy="12" r="4" />
                 <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
               </svg>
             </a>
+          </nav>
+
+          <div className="flex flex-wrap items-center gap-x-5 text-[13px] text-white/90">
+            <img src={darkLogo} alt="SA Studio" className="hidden h-14 w-auto object-contain lg:block" />
+            <p>© {new Date().getFullYear()} SA Studio. {t('footerRights')}</p>
+            <p className="flex items-center gap-2">
+              Powered by
+              <a href="https://crewlytech.com" target="_blank" rel="noreferrer" aria-label="Crewly" className="inline-flex min-h-[44px] items-center transition-opacity hover:opacity-80">
+                <img src="/images/footer/crewly-icon.png" alt="Crewly" className="h-4 w-auto object-contain" />
+              </a>
+            </p>
           </div>
         </div>
       </div>
