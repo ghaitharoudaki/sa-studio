@@ -193,18 +193,19 @@ export default function FabricForm({ fabric = null, onSubmit, onCancel, isLoadin
   // ---- Colours for the catalogue filter ----
 
   // A tick by hand marks the fabric as corrected, so automatic sorting leaves
-  // it alone from then on. A colour added by hand uses the main photo.
+  // it alone from then on. A colour ticked again gets its saved photo back; one
+  // added by hand uses the main photo.
   const toggleColourGroup = (group) => setForm((current) => {
     const next = { ...(current.color_groups || {}) }
     if (group in next) delete next[group]
-    else next[group] = ''
+    else next[group] = fabric?.color_groups?.[group] || ''
     return { ...current, color_groups: next, color_groups_edited: true }
   })
 
   // Reads the photos shown in the form now; saving stores their final addresses.
   const readColoursAgain = async () => {
     setReadingColours(true)
-    const { map } = await detectColourMap({ image: previewUrls[0], colours: colorVariants.filter((variant) => variant.image) })
+    const map = await detectColourMap({ image: previewUrls[0], colours: colorVariants.filter((variant) => variant.image) })
     setReadingColours(false)
     if (!map) {
       showMessage(t('filterColoursFailed'), true)
@@ -329,7 +330,6 @@ export default function FabricForm({ fabric = null, onSubmit, onCancel, isLoadin
     const imageUploads = await Promise.all(optimizedImages.map((imageFile) => uploadFabricImage(imageFile)))
     const failedUpload = imageUploads.find(({ error }) => error)
     if (failedUpload) {
-      setSaving(false)
       console.error('Fabric image upload error:', failedUpload.error)
       showMessage(`Image upload failed: ${failedUpload.error.message}`, true)
       return
@@ -342,7 +342,6 @@ export default function FabricForm({ fabric = null, onSubmit, onCancel, isLoadin
     if (swatchFile) {
       const swatchUpload = await uploadSwatchImage(swatchFile, { fabricId: fabric?.id || form.name })
       if (swatchUpload.error) {
-        setSaving(false)
         console.error('Swatch upload error:', swatchUpload.error)
         showMessage(tf('swatch3dUploadFailed', { message: swatchUpload.error.message }), true)
         return
@@ -436,8 +435,8 @@ export default function FabricForm({ fabric = null, onSubmit, onCancel, isLoadin
     // If this fails the fabric stays "not sorted yet", and "Sort by colour" in
     // the list picks it up.
     if (savedId && readColours && colourFilterReady()) {
-      const { map } = await detectColourMap({ image: payload.image, colours: savedColours })
-      const { error: groupsError } = map ? await saveColourGroups(savedId, map) : { error: new Error('No photo could be read.') }
+      const map = await detectColourMap({ image: payload.image, colours: savedColours })
+      const { error: groupsError } = map ? await saveColourGroups(savedId, map) : { error: new Error('A photo could not be read.') }
       if (groupsError) console.error('Colour sorting error:', groupsError)
     }
 

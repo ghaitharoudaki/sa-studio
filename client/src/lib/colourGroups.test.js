@@ -85,3 +85,9 @@ test('the card shows the picked colour', () => {
   assert.equal(cardPhoto(fabric, ['red']), 'main.webp')
   assert.equal(cardPhoto({ image: 'main.webp' }, ['blue']), 'main.webp')
 })
+
+test('odd words in the address bar never become a photo', () => {
+  const fabric = { image: 'main.webp', color_groups: { blue: 'blue.webp' } }
+  assert.equal(cardPhoto(fabric, ['toString']), 'main.webp')
+  assert.equal(cardPhoto(fabric, ['constructor', 'blue']), 'blue.webp')
+})

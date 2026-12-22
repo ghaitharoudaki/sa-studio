@@ -24,26 +24,25 @@ export async function readPhotoColours(source) {
   }
 }
 
-// Reads a fabric's main photo and its colourways ([{ image }]). map is null
-// when no photo could be read; failed counts the ones that couldn't.
+// The colour map of a fabric's main photo and its colourways ([{ image }]), or
+// null if any photo couldn't be read: a map with colours missing would be saved
+// as sorted and never tried again.
 export async function detectColourMap({ image, colours = [] }) {
   // A few at a time: these are full-size photos.
   const urls = [...new Set([image, ...colours.map((colour) => colour.image)].filter(Boolean))]
   const found = new Map()
   let next = 0
-  let failed = 0
-  await Promise.all(Array.from({ length: Math.min(4, urls.length) }, async () => {
-    while (next < urls.length) {
-      const url = urls[next]
-      next += 1
-      try {
+  try {
+    await Promise.all(Array.from({ length: Math.min(4, urls.length) }, async () => {
+      while (next < urls.length) {
+        const url = urls[next]
+        next += 1
         found.set(url, await readPhotoColours(url))
-      } catch {
-        failed += 1
       }
-    }
-  }))
-  if (!found.size) return { map: null, failed }
-  const map = buildColourMap(found.get(image) || [], colours.map((colour) => ({ image: colour.image, found: found.get(colour.image) || [] })))
-  return { map, failed }
+    }))
+  } catch {
+    return null
+  }
+  if (!found.size) return null
+  return buildColourMap(found.get(image) || [], colours.map((colour) => ({ image: colour.image, found: found.get(colour.image) || [] })))
 }

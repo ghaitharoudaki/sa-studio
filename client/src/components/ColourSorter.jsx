@@ -37,7 +37,7 @@ export default function ColourSorter({ fabrics, onSorted }) {
         const photos = await fetchColourPhotos(batch.map((fabric) => fabric.id))
         await mapLimit(batch, 2, async (fabric) => {
           if (stopRef.current) return
-          const { map } = await detectColourMap({ image: fabric.image, colours: photos.get(fabric.id) })
+          const map = await detectColourMap({ image: fabric.image, colours: photos.get(fabric.id) })
           if (map) {
             const { saved, error: saveError } = await saveColourGroups(fabric.id, map)
             // Stop at the first database error: the rest would fail the same way.

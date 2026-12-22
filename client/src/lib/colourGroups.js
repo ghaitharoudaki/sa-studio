@@ -130,7 +130,7 @@ export const getFabricColours = (fabric) => Object.keys(fabric?.color_groups || 
 // The photo a catalogue card shows while colours are picked in the filter.
 export function cardPhoto(fabric, selected = []) {
   const map = fabric?.color_groups || {}
-  const matches = selected.filter((group) => group in map)
+  const matches = selected.filter((group) => typeof map[group] === 'string')
   if (!matches.length || matches.some((group) => !map[group])) return fabric?.image || ''
   return map[matches[0]]
 }
