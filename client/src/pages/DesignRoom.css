@@ -148,12 +148,47 @@
   .room-intro h1 { font-size: 1.25rem; }
   .room-intro p { font-size: 14px; }
   .room-intro .room-disclaimer { font-size: 12px; }
-  .room-layout { display: block; height: auto; min-height: 0; }
-  .room-stage { position: sticky; top: var(--nav-h); z-index: 5; height: 46svh; min-height: 260px; border-width: 1px 0; border-radius: 0; }
+  .room-layout { --stage-h: max(46svh, 260px); display: block; height: auto; min-height: 0; }
+  .room-stage { position: sticky; top: var(--nav-h); z-index: 5; height: var(--stage-h); border-width: 1px 0; border-radius: 0; }
   .room-side { border-width: 0; border-radius: 0; }
-  .room-tabs { position: sticky; top: calc(var(--nav-h) + max(46svh, 260px)); z-index: 4; background: var(--surface); }
+  .room-tabs { position: sticky; top: calc(var(--nav-h) + var(--stage-h)); z-index: 4; background: var(--surface); }
   .room-piece-name { display: none; }
   .room-panel { min-height: 50svh; overflow: visible; }
+}
+
+/* Upright phones: small text and few controls over the room, so the 3D view
+   gets most of the screen. Text fields stay at 16px or an iPhone zooms in. */
+@media (max-width: 559px) {
+  .room-intro { padding: 8px 12px; }
+  .room-intro h1 { font-size: 1rem; }
+  .room-intro p:not(.room-disclaimer) { display: none; }
+  .room-intro .room-disclaimer { margin-top: 2px; font-size: 11px; line-height: 1.4; }
+  .room-layout { --stage-h: max(260px, min(60svh, 100svh - var(--nav-h) - 220px)); }
+  .room-undo { top: 8px; inset-inline-start: 8px; justify-content: center; width: 46px; padding: 0; }
+  .room-undo span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .room-piece-tools { top: 8px; inset-inline-end: 8px; gap: 0; padding: 0; }
+  .room-stage .fabric-3d-hint { font-size: 11px; }
+  /* The opening hint sits beside the undo button; the piece buttons replace it. */
+  .room-stage > .fabric-3d-hint { top: 8px; left: 50%; max-width: calc(100% - 124px); }
+  .room-tabs button { min-height: 44px; font-size: 13px; }
+  .room-panel { padding: 12px; }
+  .room-panel h3,
+  .room-panel .room-back,
+  .room-add button,
+  .room-list button,
+  .room-pill,
+  .room-stepper,
+  .room-chosen,
+  .room-size label,
+  .room-button { font-size: 13px; }
+  .room-panel h3 { margin: 14px 0 8px; }
+  .room-panel .room-back + h3 { margin-top: 0; font-size: 15px; }
+  .room-help { font-size: 12px; }
+  .room-add button { min-height: 52px; padding: 6px 10px; }
+  .room-add button small,
+  .room-swatch-name { font-size: 11px; }
+  .room-group { margin-bottom: 14px; }
+  .room-actions { padding: 10px 12px; }
 }
 
 /* A phone held sideways: too short for the view above the panel, so they go

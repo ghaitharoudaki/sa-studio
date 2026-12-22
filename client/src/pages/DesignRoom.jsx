@@ -373,7 +373,7 @@ function Designer({ tier }) {
               }}
             >
               <RoomIcon name="undo" />
-              {c('undo')}
+              <span>{c('undo')}</span>
             </button>
             <div className="room-notice" role="status">{notice && <p className="fabric-3d-hint">{notice.text}</p>}</div>
             {!touched && !item && !notice && <p className="fabric-3d-hint">{c(touchScreen ? 'hintTouch' : 'hint')}</p>}

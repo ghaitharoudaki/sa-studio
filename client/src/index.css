@@ -1164,21 +1164,33 @@ body[data-admin-page] .site-footer { display: none; }
   /* Phones: smaller chips and tighter spacing leave more room for the model. */
   @media (max-width: 767px) {
     .fabric-3d-panel { padding: 6px 12px calc(10px + env(safe-area-inset-bottom)); }
-    .fabric-3d-guide { font-size: 11px; line-height: 1.4; }
+    .fabric-3d-topbar { padding-top: calc(2px + env(safe-area-inset-top)); padding-bottom: 2px; }
+    .fabric-3d-topbar > div { display: flex; align-items: baseline; gap: 8px; }
+    .fabric-3d-topbar h2 { font-size: 16px; }
+    .fabric-3d-topbar p { font-size: 12px; }
+    .fabric-3d-guide { font-size: 11px; line-height: 1.35; }
+    .fabric-3d-credits-toggle { margin-block: -5px; }
     .fabric-3d-tabs { margin-bottom: 6px; }
     .fabric-3d-tab { min-height: 40px; padding: 0 12px; font-size: 13px; }
+    .fabric-3d-choices { column-gap: 8px; }
+    /* Search alone fits beside the border and pillow buttons. */
+    .fabric-3d-pillow-tools:not(:has(button, p)) { flex-basis: 120px; min-width: 0; }
+    .fabric-3d-pillow-search { flex-basis: 120px; }
     .fabric-3d-styles { margin-bottom: 6px; }
+    .fabric-3d-style { min-height: 34px; padding: 0 12px; font-size: 12px; }
+    .fabric-3d-booking { min-height: 44px; font-size: 14px; }
     .fabric-3d-actions { gap: 8px; }
     .fabric-3d-rail { gap: 8px; }
     .fabric-3d-chip { flex-basis: 64px; width: 64px; font-size: 11px; }
-    .fabric-3d-chip button { width: 64px; height: 64px; }
-    .fabric-3d-more { flex-basis: 64px; height: 64px; font-size: 12px; }
+    .fabric-3d-chip button { width: 64px; height: 52px; }
+    .fabric-3d-chip figcaption { padding-top: 2px; }
+    .fabric-3d-more { flex-basis: 64px; height: 52px; font-size: 12px; }
     .fabric-3d-stage-tools { top: 8px; inset-inline-start: 8px; gap: 6px; }
     .fabric-3d-shade { gap: 8px; padding: 0 12px; }
     .fabric-3d-shade input { width: 92px; }
     .fabric-3d-room-toggle { padding: 0 12px; }
-    .fabric-3d-view-controls { bottom: 8px; inset-inline-end: 8px; gap: 0; }
-    .fabric-3d-hint { top: 58px; font-size: 12px; }
+    .fabric-3d-view-controls { bottom: 8px; inset-inline-end: 8px; gap: 0; padding: 0; }
+    .fabric-3d-hint { top: 58px; width: max-content; font-size: 11px; }
   }
   /* Phones held sideways: the model on the left, the panel scrolling beside it. */
   @media (orientation: landscape) and (max-height: 500px) {

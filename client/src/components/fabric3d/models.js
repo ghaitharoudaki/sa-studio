@@ -74,7 +74,7 @@ export const SCENE_PRESETS = {
     azimuthDeg: 28,
     eyeHeight: 1.0,
     distance: 3.4,
-    fitWidth: 2.8,
+    fitWidth: 2.45,
     polar: [35, 85],
     distanceRange: [1.4, 6],
     azimuthRange: null,

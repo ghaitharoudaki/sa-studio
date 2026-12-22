@@ -11,8 +11,9 @@ import { hangsOnWall } from '../../lib/roomPlan'
 
 // Dark enough that pale walls stand out against it, in either site theme.
 const SHADE = { light: 32, dark: 85 }
-const FOG = [28, 60]
-const MAX_DISTANCE = 23
+// Far enough back for the largest room on a narrow phone, and no fog on it there.
+const FOG = [44, 60]
+const MAX_DISTANCE = 36
 
 // Looks down into the room from a corner, far enough back to see all of it.
 function presetFor({ width, length, height }) {
@@ -24,7 +25,7 @@ function presetFor({ width, length, height }) {
     azimuthDeg: 30,
     eyeHeight: middle + distance * 0.6,
     distance,
-    fitWidth: across * 1.12,
+    fitWidth: across * 1.2,
     polar: [5, 88],
     distanceRange: [1.5, MAX_DISTANCE],
     azimuthRange: null,
