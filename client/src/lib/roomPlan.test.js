@@ -152,6 +152,12 @@ test('wall pieces go side by side while there is space', () => {
   assert.equal(addItem(room, 'window', 'back'), room)
 })
 
+test('a piece that would only fit by touching the others is not added', () => {
+  const room = addItem(addItem(empty(), 'window', 'back'), 'wallTv', 'back')
+  assert.equal(room.items.length, 2)
+  assert.equal(addItem(room, 'picture', 'back'), room)
+})
+
 test('curtains can be taken down, drawn and covered', () => {
   let room = addItem(empty(), 'window')
   const { id } = room.items[0]

@@ -338,7 +338,9 @@ function spreadOut(room, item) {
     end = along + widths[index] / 2
     return [piece.id, hung(room.size, piece, { along })]
   }))
-  return [...room.items, item].map((piece) => moved.get(piece.id) || piece)
+  const items = [...room.items, item].map((piece) => moved.get(piece.id) || piece)
+  // Pieces keep a little off the wall's ends, which can push them together.
+  return [...moved.values()].some((piece) => obstacles(room.size, piece, items)(piece)) ? null : items
 }
 
 // `item` where it is or, if that is taken, as near as it fits. null if it
