@@ -2,7 +2,7 @@
 // tries the studio's fabrics and wallpapers in it, then saves a picture or
 // asks for a quote. The rules are in lib/roomPlan.js and the 3D view in
 // components/roomDesigner/RoomScene.jsx, which loads separately.
-import { Suspense, lazy, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { Suspense, lazy, useCallback, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { Link } from 'react-router-dom'
 import { useReducedMotion } from 'framer-motion'
 import SEO from '../components/SEO'
@@ -10,10 +10,12 @@ import PartBoundary from '../components/roomDesigner/PartBoundary'
 import { FurniturePanel, SizePanel, WallsPanel } from '../components/roomDesigner/RoomPanels'
 import RoomIcon from '../components/roomDesigner/icons'
 import { useSite } from '../context/SiteContext'
+import { useFabricColours } from '../hooks/useFabricColours'
 import { useRoomPlan } from '../hooks/useRoomPlan'
 import { whatsappLink } from '../lib/quote'
+import { fabricIdsIn, lookOf } from '../lib/roomColours'
 import { roomCopy } from '../lib/roomCopy'
-import { PIECES, addItem, clearRoom, duplicateItem, moveItem, removeItem, rotateItem } from '../lib/roomPlan'
+import { PIECES, addItem, clearRoom, duplicateItem, hangsOnWall, moveItem, removeItem, rotateItem, setWallPiece, wallFacesView } from '../lib/roomPlan'
 import { roomQuoteMessage } from '../lib/roomQuote'
 import { peekDevice3DSupport, subscribeDevice3DSupport } from '../lib/webgl3d'
 import './DesignRoom.css'
@@ -51,8 +53,7 @@ function Unsupported() {
 // What can be done to the selected piece, over the 3D view.
 function PieceTools({ name, label, onRotate, onDuplicate, onRemove }) {
   const tools = [
-    ['rotateLeft', () => onRotate(-1)],
-    ['rotateRight', () => onRotate(1)],
+    ...(onRotate ? [['rotateLeft', () => onRotate(-1)], ['rotateRight', () => onRotate(1)]] : []),
     ['duplicate', onDuplicate],
     ['remove', onRemove],
   ]
@@ -88,11 +89,30 @@ function Designer({ tier }) {
   const tabRefs = useRef({})
 
   const fabricsById = useMemo(() => new Map(fabrics.map((fabric) => [fabric.id, fabric])), [fabrics])
+  const palette = useFabricColours(useMemo(() => fabricIdsIn(room), [room]))
+  const { coloursById } = palette
+  const lookFor = useCallback((cover) => lookOf(cover, fabricsById, coloursById), [fabricsById, coloursById])
   // Undo can take the selected piece away.
   const item = selection?.kind === 'item' ? room.items.find((entry) => entry.id === selection.id) || null : null
   const shownSelection = selection?.kind === 'item' && !item ? null : selection
-  const quoteHref = whatsappLink(roomQuoteMessage(room, fabrics, language))
+  const quoteHref = whatsappLink(roomQuoteMessage(room, fabrics, language, coloursById))
   const dark = theme === 'dark'
+  const itemOnWall = Boolean(item) && hangsOnWall(item.type)
+
+  // Turns the view if a wall can't be seen from where the camera is.
+  const showWall = (id) => {
+    const view = controlsRef.current
+    if (view && !wallFacesView(id, view.azimuth())) view.faceTo(WALL_VIEW[id])
+  }
+
+  // Wall pieces are edited beside their wall, the rest under Furniture.
+  const openPieceTab = (entry) => {
+    const onWall = hangsOnWall(entry.type)
+    setTab(onWall ? 'walls' : 'furniture')
+    if (!onWall) return
+    setWall(entry.wall)
+    showWall(entry.wall)
+  }
 
   const select = (next) => {
     setTouched(true)
@@ -102,9 +122,10 @@ function Designer({ tier }) {
       setTab('walls')
     }
     if (next?.kind === 'item') {
-      setTab('furniture')
       const entry = room.items.find(({ id }) => id === next.id)
-      if (entry) setSaid(cf('saidSelected', { name: c(entry.type) }))
+      if (!entry) return
+      openPieceTab(entry)
+      setSaid(cf('saidSelected', { name: c(entry.type) }))
     }
   }
   const selectItem = (id) => select({ kind: 'item', id })
@@ -122,10 +143,12 @@ function Designer({ tier }) {
     const updated = next(room)
     if (updated === room) return
     change(() => updated)
-    setSelection({ kind: 'item', id: updated.items.at(-1).id })
+    const added = updated.items.at(-1)
+    setSelection({ kind: 'item', id: added.id })
+    openPieceTab(added)
     setSaid(cf('saidAdded', { name: c(type) }))
   }
-  const rotate = (direction) => change((current) => rotateItem(current, item.id, direction * PIECES[item.type].turn))
+  const rotate = (direction) => !itemOnWall && change((current) => rotateItem(current, item.id, direction * PIECES[item.type].turn))
   const remove = () => {
     change((current) => removeItem(current, item.id))
     setSelection(null)
@@ -133,8 +156,25 @@ function Designer({ tier }) {
     canvasRef.current?.focus({ preventScroll: true })
     setSaid(cf('saidRemoved', { name: c(item.type) }))
   }
+  // place: { x, z } on the floor or { wall, along, up } on a wall.
+  const movePiece = (id, place) => {
+    if (place.wall) setWall(place.wall)
+    change((current) => (place.wall ? setWallPiece(current, id, place) : moveItem(current, id, place.x, place.z)))
+  }
+  const changeWall = (id) => {
+    movePiece(item.id, { wall: id })
+    showWall(id)
+  }
   // "right" and "away" are as seen on screen, to the nearest side of the room.
+  // On a wall, "away" is up.
   const nudge = (right, away) => {
+    if (itemOnWall) {
+      change((current) => {
+        const now = current.items.find((entry) => entry.id === item.id)
+        return now ? setWallPiece(current, item.id, { along: now.along + right * NUDGE_METRES, up: now.up + away * NUDGE_METRES }) : current
+      }, `nudge-${item.id}`)
+      return
+    }
     const quarter = (Math.round((controlsRef.current?.azimuth() ?? 0) / 90) * Math.PI) / 2
     const x = right * Math.cos(quarter) - away * Math.sin(quarter)
     const z = -right * Math.sin(quarter) - away * Math.cos(quarter)
@@ -198,6 +238,8 @@ function Designer({ tier }) {
     }
   }
 
+  const panel = { room, change, palette, onSelectItem: selectItem, onNudge: nudge }
+
   const viewButtons = [
     ['rotateLeft', t('view3dRotateLeft'), (view) => view.orbit(20)],
     ['rotateRight', t('view3dRotateRight'), (view) => view.orbit(-20)],
@@ -248,7 +290,7 @@ function Designer({ tier }) {
                 >
                   <RoomScene
                     room={room}
-                    fabricsById={fabricsById}
+                    lookFor={lookFor}
                     selection={shownSelection}
                     tier={tier}
                     dark={dark}
@@ -256,7 +298,7 @@ function Designer({ tier }) {
                     controlsRef={controlsRef}
                     captureRef={captureRef}
                     onSelect={select}
-                    onMoveItem={(id, x, z) => change((current) => moveItem(current, id, x, z))}
+                    onMovePiece={movePiece}
                     onPartFail={() => setPartFailed(true)}
                     onContextLost={() => setFailed(true)}
                   />
@@ -282,7 +324,7 @@ function Designer({ tier }) {
               <PieceTools
                 name={c(item.type)}
                 label={c}
-                onRotate={rotate}
+                onRotate={itemOnWall ? null : rotate}
                 onDuplicate={() => insert((current) => duplicateItem(current, item.id), item.type)}
                 onRemove={remove}
               />
@@ -326,19 +368,29 @@ function Designer({ tier }) {
         <div id="room-panel" className="room-panel" role="tabpanel" aria-labelledby={`room-tab-${tab}`}>
           {partFailed && <p className="room-note" role="status">{c('partError')}</p>}
           {tab === 'size' && <SizePanel room={room} change={change} />}
-          {tab === 'walls' && <WallsPanel room={room} change={change} wall={wall} onSelectWall={selectWall} />}
+          {tab === 'walls' && (
+            <WallsPanel
+              {...panel}
+              wall={wall}
+              onSelectWall={selectWall}
+              item={itemOnWall ? item : null}
+              onAdd={(type) => insert((current) => addItem(current, type, wall), type)}
+              onChangeWall={changeWall}
+              onBack={() => {
+                setSelection({ kind: 'wall', id: wall })
+                tabRefs.current.walls?.focus({ preventScroll: true })
+              }}
+            />
+          )}
           {tab === 'furniture' && (
             <FurniturePanel
-              room={room}
-              change={change}
-              item={item}
-              onSelectItem={selectItem}
+              {...panel}
+              item={itemOnWall ? null : item}
               onBack={() => {
                 setSelection(null)
                 tabRefs.current.furniture?.focus({ preventScroll: true })
               }}
               onAdd={(type) => insert((current) => addItem(current, type), type)}
-              onNudge={nudge}
             />
           )}
           <p className="room-help room-saved">{c('savedNote')}</p>

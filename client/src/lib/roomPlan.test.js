@@ -2,10 +2,15 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   MAX_ITEMS, PIECES, WALLS, addItem, clampPosition, clearRoom, createRoom, duplicateItem, footprint,
-  moveItem, removeItem, rotateItem, sanitizeRoom, setItemFabric, setRoomSize, setWall,
+  hangsOnWall, moveItem, removeItem, roomOnWall, rotateItem, sanitizeRoom, setCover, setCurtains, setPillowCount, setRoomSize,
+  setWall, setWallPiece, wallFacesView, wallFrame,
 } from './roomPlan.js'
 
 const inside = (room) => room.items.every((item) => {
+  if (hangsOnWall(item.type)) {
+    const half = wallFrame(room.size, item.wall).length / 2
+    return Math.abs(item.along) + item.width / 2 <= half && item.up >= 0 && item.up + item.height <= room.size.height
+  }
   const half = footprint(item)
   return Math.abs(item.x) + half.x <= room.size.width / 2 + 1e-6
     && Math.abs(item.z) + half.z <= room.size.length / 2 + 1e-6
@@ -21,7 +26,7 @@ test('a new room is 4 x 5 x 2.7 with four walls and its furniture inside', () =>
 })
 
 test('room size is limited and rounded to 5 cm', () => {
-  assert.deepEqual(setRoomSize(empty(), { width: 1, length: 50, height: 9 }).size, { width: 2, length: 10, height: 4 })
+  assert.deepEqual(setRoomSize(empty(), { width: 1, length: 50, height: 9 }).size, { width: 2.4, length: 10, height: 4 })
   assert.equal(setRoomSize(empty(), { width: 3.521 }).size.width, 3.5)
   assert.equal(setRoomSize(empty(), { width: NaN }).size.width, 4)
 })
@@ -30,15 +35,15 @@ test('making the room smaller moves furniture back inside', () => {
   let room = setRoomSize(empty(), { width: 8, length: 8 })
   room = addItem(room, 'couch2')
   room = moveItem(room, room.items[0].id, 3, -3)
-  room = setRoomSize(room, { width: 2, length: 2 })
+  room = setRoomSize(room, { width: 2.4, length: 2.4 })
   assert.ok(inside(room))
 })
 
 test('every piece fits in the smallest room at every angle', () => {
-  for (const type of Object.keys(PIECES)) {
+  for (const type of Object.keys(PIECES).filter((name) => !hangsOnWall(name))) {
     for (let rotation = 0; rotation < 360; rotation += PIECES[type].turn) {
       const half = footprint({ type, rotation })
-      assert.ok(half.x <= 1 + 1e-9 && half.z <= 1 + 1e-9, `${type} at ${rotation}`)
+      assert.ok(half.x <= 1.2 + 1e-9 && half.z <= 1.2 + 1e-9, `${type} at ${rotation}`)
     }
   }
 })
@@ -73,9 +78,9 @@ test('ids stay unique after deleting and duplicating', () => {
 
 test('a copy keeps the fabric and angle', () => {
   let room = addItem(empty(), 'couch1')
-  room = setItemFabric(rotateItem(room, room.items[0].id, 90), room.items[0].id, 'velvet')
+  room = setCover(rotateItem(room, room.items[0].id, 90), room.items[0].id, 'main', { fabricId: 'velvet', colour: 'Blue' })
   room = duplicateItem(room, room.items[0].id)
-  assert.equal(room.items[1].fabricId, 'velvet')
+  assert.deepEqual(room.items[1].cover, { fabricId: 'velvet', colour: 'Blue' })
   assert.equal(room.items[1].rotation, 90)
 })
 
@@ -86,9 +91,82 @@ test('the room stops at the piece limit', () => {
   assert.equal(duplicateItem(room, room.items[0].id), room)
 })
 
-test('only couches take a fabric', () => {
+test('a plant takes no fabric, pillows or curtains', () => {
   const room = addItem(empty(), 'plant')
-  assert.equal(setItemFabric(room, room.items[0].id, 'velvet'), room)
+  const { id } = room.items[0]
+  for (const part of ['main', 'pillows', 0, 'curtains']) assert.equal(setCover(room, id, part, { fabricId: 'velvet', colour: '' }), room)
+  assert.equal(setPillowCount(room, id, 3), room)
+  assert.equal(setCurtains(room, id, 'open'), room)
+})
+
+test('pillows can be covered one by one or together, and counted', () => {
+  let room = addItem(empty(), 'couch2')
+  const { id } = room.items[0]
+  const blue = { fabricId: 'velvet', colour: 'Blue' }
+  const red = { fabricId: 'velvet', colour: 'Red' }
+  assert.deepEqual(room.items[0].pillows, [null])
+  room = setCover(setPillowCount(room, id, 3), id, 1, blue)
+  assert.deepEqual(room.items[0].pillows, [null, blue, null])
+  assert.equal(room.items[0].cover, null)
+  room = setPillowCount(setCover(room, id, 2, red), id, 99)
+  assert.deepEqual(room.items[0].pillows, [null, blue, red, red])
+  assert.deepEqual(setCover(room, id, 'pillows', blue).items[0].pillows, [blue, blue, blue, blue])
+  assert.deepEqual(setPillowCount(room, id, 0).items[0].pillows, [])
+  assert.deepEqual(setPillowCount(setPillowCount(room, id, 0), id, 2).items[0].pillows, [null, null])
+})
+
+test('a window hangs inside its wall and can be moved, resized and changed to another wall', () => {
+  let room = addItem(empty(), 'window', 'left')
+  const { id } = room.items[0]
+  assert.equal(room.items[0].wall, 'left')
+  assert.equal(room.items[0].along, 0)
+  room = setWallPiece(room, id, { along: 99, up: 99 })
+  assert.ok(inside(room))
+  room = setWallPiece(room, id, { width: 99, height: 99 })
+  assert.deepEqual([room.items[0].width, room.items[0].height], [4, 2.65])
+  assert.ok(inside(room))
+  room = setWallPiece(room, id, { wall: 'back' })
+  assert.equal(room.items[0].width, roomOnWall(room.size, 'back').width)
+  assert.ok(inside(room))
+  assert.equal(moveItem(room, id, 1, 1), room)
+  assert.equal(rotateItem(room, id, 90), room)
+  assert.ok(inside(setRoomSize(room, { width: 2.4, height: 2.2 })))
+})
+
+test('a door stays on the floor and keeps its size', () => {
+  const room = addItem(empty(), 'door', 'right')
+  const [door] = setWallPiece(room, room.items[0].id, { up: 1, width: 3, along: 1 }).items
+  assert.deepEqual([door.up, door.width, door.along], [0, 0.9, 1])
+})
+
+test('wall pieces go side by side while there is space', () => {
+  let room = setRoomSize(empty(), { width: 5 })
+  room = addItem(addItem(addItem(room, 'window', 'back'), 'window', 'back'), 'window', 'back')
+  const [a, b, c] = room.items
+  for (const [one, other] of [[a, b], [b, c], [a, c]]) assert.ok(Math.abs(one.along - other.along) >= (one.width + other.width) / 2)
+  // No space left: still added, on the wall, and not hidden behind another.
+  room = addItem(addItem(empty(), 'window', 'back'), 'window', 'back')
+  assert.ok(Math.abs(room.items[0].along - room.items[1].along) > 1)
+  assert.ok(inside(room))
+})
+
+test('curtains can be taken down, drawn and covered', () => {
+  let room = addItem(empty(), 'window')
+  const { id } = room.items[0]
+  const linen = { fabricId: 'linen', colour: '' }
+  assert.deepEqual(room.items[0].curtains, { cover: null, closed: false })
+  room = setCurtains(setCover(room, id, 'curtains', linen), id, 'closed')
+  assert.deepEqual(room.items[0].curtains, { cover: linen, closed: true })
+  room = setCurtains(room, id, 'none')
+  assert.equal(room.items[0].curtains, null)
+  assert.equal(setCover(room, id, 'curtains', linen), room)
+})
+
+test('each wall stands on its own side and faces the room', () => {
+  const size = { width: 4, length: 6, height: 2.7 }
+  assert.deepEqual(WALLS.map((wall) => [wallFrame(size, wall).x, wallFrame(size, wall).z, wallFrame(size, wall).length]), [[0, -3, 4], [2, 0, 6], [0, 3, 4], [-2, 0, 6]])
+  assert.deepEqual(WALLS.filter((wall) => wallFacesView(wall, 30)), ['back', 'left'])
+  assert.deepEqual(WALLS.filter((wall) => wallFacesView(wall, 180)), ['front'])
 })
 
 test('walls are set one at a time or all together', () => {
@@ -107,9 +185,39 @@ test('starting over keeps the size', () => {
 })
 
 test('a saved room survives a round trip', () => {
-  let room = addItem(createRoom(), 'couch1')
-  room = setWall(room, 'back', { kind: 'wallpaper', fabricId: 'arte-1' })
+  let room = addItem(addItem(createRoom(), 'couch3'), 'door', 'front')
+  for (const { id } of room.items) {
+    room = setCover(room, id, 'main', { fabricId: 'velvet', colour: 'Blue' })
+    room = setCover(room, id, 0, { fabricId: 'velvet', colour: '' })
+    room = setCurtains(setCover(room, id, 'curtains', { fabricId: 'linen', colour: 'Sand' }), id, 'closed')
+  }
+  room = setWall(room, 'back', { kind: 'wallpaper', fabricId: 'arte-1', colour: 'Green' })
   assert.deepEqual(sanitizeRoom(JSON.parse(JSON.stringify(room))), room)
+})
+
+test('a room saved before colours and pillows existed keeps its fabrics', () => {
+  const room = sanitizeRoom({
+    version: 1,
+    walls: { back: { kind: 'wallpaper', fabricId: 'arte-1' } },
+    items: [{ type: 'couch2', id: 'p1', x: 0, z: 0, rotation: 0, fabricId: 'velvet' }],
+  })
+  assert.deepEqual(room.walls.back, { kind: 'wallpaper', fabricId: 'arte-1', colour: '' })
+  assert.deepEqual(room.items[0].cover, { fabricId: 'velvet', colour: '' })
+  assert.deepEqual(room.items[0].pillows, [null])
+})
+
+test('a damaged window or pillow is repaired', () => {
+  const { items: [window, couch] } = sanitizeRoom({
+    version: 1,
+    items: [
+      { type: 'window', wall: 'roof', along: 'x', width: -5, up: 90, curtains: { cover: { fabricId: 7 }, closed: 'yes' } },
+      { type: 'couch1', pillows: [{ fabricId: 'a', colour: 4 }, 'x', null, null], cover: 9 },
+    ],
+  })
+  assert.deepEqual([window.wall, window.along, window.width], ['back', 0, 0.5])
+  assert.deepEqual(window.curtains, { cover: null, closed: false })
+  assert.deepEqual(couch.pillows, [{ fabricId: 'a', colour: '' }, null])
+  assert.equal(couch.cover, null)
 })
 
 test('a damaged saved room is repaired or refused', () => {

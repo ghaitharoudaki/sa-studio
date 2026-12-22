@@ -6,6 +6,8 @@ import { backdropTones } from '../fabric3d/backdropTones'
 import SceneStage from '../fabric3d/SceneStage'
 import RoomPiece from './Furniture'
 import RoomShell from './RoomShell'
+import WallPiece from './WallPiece'
+import { hangsOnWall } from '../../lib/roomPlan'
 
 // Dark enough that pale walls stand out against it, in either site theme.
 const SHADE = { light: 32, dark: 85 }
@@ -53,7 +55,9 @@ function Camera({ captureRef }) {
   return null
 }
 
-export default function RoomScene({ room, fabricsById, selection, tier, dark, reducedMotion, controlsRef, captureRef, onSelect, onMoveItem, onPartFail, onContextLost }) {
+// lookFor(cover): see lib/roomColours.js. onMovePiece(id, place): place is
+// { x, z } on the floor or { wall, along, up } on a wall.
+export default function RoomScene({ room, lookFor, selection, tier, dark, reducedMotion, controlsRef, captureRef, onSelect, onMovePiece, onPartFail, onContextLost }) {
   const { width, length, height } = room.size
   const preset = useMemo(() => presetFor({ width, length, height }), [width, length, height])
   const backdrop = useMemo(() => backdropTones(dark ? SHADE.dark : SHADE.light), [dark])
@@ -76,27 +80,28 @@ export default function RoomScene({ room, fabricsById, selection, tier, dark, re
       <RoomShell
         size={room.size}
         walls={room.walls}
-        fabricsById={fabricsById}
+        lookFor={lookFor}
         selectedWall={selection?.kind === 'wall' ? selection.id : null}
         tier={tier}
         onTapWall={(id) => onSelect({ kind: 'wall', id })}
         onTapFloor={clear}
         onPartFail={onPartFail}
       />
-      {room.items.map((item) => (
-        <RoomPiece
-          key={item.id}
-          item={item}
-          size={room.size}
-          fabric={fabricsById.get(item.fabricId)}
-          selected={selection?.kind === 'item' && selection.id === item.id}
-          tier={tier}
-          controlsRef={controlsRef}
-          onSelect={(id) => onSelect({ kind: 'item', id })}
-          onMove={onMoveItem}
-          onPartFail={onPartFail}
-        />
-      ))}
+      {room.items.map((item) => {
+        const shared = {
+          item,
+          size: room.size,
+          selected: selection?.kind === 'item' && selection.id === item.id,
+          tier,
+          lookFor,
+          controlsRef,
+          onSelect: () => onSelect({ kind: 'item', id: item.id }),
+          onPartFail,
+        }
+        return hangsOnWall(item.type)
+          ? <WallPiece key={item.id} {...shared} onMove={(place) => onMovePiece(item.id, place)} />
+          : <RoomPiece key={item.id} {...shared} onMove={(x, z) => onMovePiece(item.id, { x, z })} />
+      })}
       <Camera captureRef={captureRef} />
     </SceneStage>
   )

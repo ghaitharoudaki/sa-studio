@@ -1,64 +1,62 @@
 // The room designer's three panels: size, walls and furniture. Everything
 // that can be done by dragging in the 3D view can also be done here.
-import { useState } from 'react'
 import { useSite } from '../../context/SiteContext'
 import { roomCopy } from '../../lib/roomCopy'
-import { MAX_ITEMS, PIECES, SIZE_LIMITS, WALLS, setItemFabric, setRoomSize, setWall } from '../../lib/roomPlan'
+import { MAX_ITEMS, PIECES, SIZE_LIMITS, WALLS, hangsOnWall, setRoomSize, setWall } from '../../lib/roomPlan'
 import FabricPicker from './FabricPicker'
+import PieceEditor, { Pills } from './PieceEditor'
+import SizeField from './SizeField'
 import RoomIcon from './icons'
+import { WALL_LABELS } from './wallLabels'
 
-const WALL_LABELS = { back: 'wallBack', right: 'wallRight', front: 'wallFront', left: 'wallLeft' }
+const FURNITURE = [
+  ['groupSeating', ['couch1', 'couch2', 'couch3', 'ottoman']],
+  ['groupTables', ['coffeeTable', 'sideTable', 'tvUnit', 'bookcase']],
+  ['groupDining', ['diningTable', 'diningChair', 'bed']],
+  ['groupDecor', ['rug', 'plant', 'planter', 'floorLamp', 'lamp']],
+]
+const WALL_PIECES = Object.keys(PIECES).filter(hangsOnWall)
 
-// A slider and a box for the same measurement. Typing only takes effect once
-// it is a size the room can have; leaving the box settles it.
-function SizeField({ name, value, onChange }) {
+function AddButtons({ types, disabled, onAdd }) {
   const { language } = useSite()
   const { c, cf } = roomCopy(language)
-  const [draft, setDraft] = useState(null)
-  const { min, max } = SIZE_LIMITS[name]
-  const id = `room-size-${name}`
-  const settle = () => {
-    const number = Number(draft)
-    if (draft !== null && draft !== '' && Number.isFinite(number)) onChange(number)
-    setDraft(null)
-  }
   return (
-    <div className="room-size">
-      <label htmlFor={id}>{c(name)} <small>{cf('sizeRange', { min, max })}</small></label>
-      <span className="room-size-box">
-        <input
-          id={id}
-          type="number"
-          inputMode="decimal"
-          min={min}
-          max={max}
-          step="0.05"
-          value={draft ?? value}
-          onChange={(event) => {
-            const text = event.target.value
-            const number = Number(text)
-            setDraft(text)
-            if (text !== '' && number >= min && number <= max) onChange(number)
-          }}
-          onBlur={settle}
-          onKeyDown={(event) => event.key === 'Enter' && settle()}
-        />
-        <span aria-hidden="true">{c('metres')}</span>
-      </span>
-      <input
-        type="range"
-        min={min}
-        max={max}
-        step="0.05"
-        value={value}
-        aria-label={c(name)}
-        aria-valuetext={`${value} ${c('metres')}`}
-        onChange={(event) => {
-          setDraft(null)
-          onChange(Number(event.target.value))
-        }}
-      />
+    <div className="room-add">
+      {types.map((type) => {
+        const { width, depth, height } = PIECES[type]
+        return (
+          <button key={type} type="button" disabled={disabled} onClick={() => onAdd(type)}>
+            <RoomIcon name={type} size={28} />
+            <span>{c(type)}</span>
+            <small>{cf('pieceSize', { width, depth: depth ?? height })}</small>
+          </button>
+        )
+      })}
     </div>
+  )
+}
+
+function RoomFull({ room }) {
+  const { language } = useSite()
+  const { cf } = roomCopy(language)
+  return room.items.length >= MAX_ITEMS ? <p className="room-note" role="status">{cf('roomFull', { max: MAX_ITEMS })}</p> : null
+}
+
+function PieceList({ items, empty, onSelectItem }) {
+  const { language } = useSite()
+  const { c } = roomCopy(language)
+  if (!items.length) return empty ? <p className="room-note">{empty}</p> : null
+  return (
+    <ul className="room-list" role="list">
+      {items.map((item) => (
+        <li key={item.id}>
+          <button type="button" onClick={() => onSelectItem(item.id)}>
+            <RoomIcon name={item.type} />
+            {c(item.type)}
+          </button>
+        </li>
+      ))}
+    </ul>
   )
 }
 
@@ -68,10 +66,13 @@ export function SizePanel({ room, change }) {
   return (
     <>
       <p className="room-help">{c('sizeHelp')}</p>
-      {Object.keys(SIZE_LIMITS).map((name) => (
+      {Object.entries(SIZE_LIMITS).map(([name, { min, max }]) => (
         <SizeField
           key={name}
-          name={name}
+          id={`room-size-${name}`}
+          label={c(name)}
+          min={min}
+          max={max}
           value={room.size[name]}
           onChange={(value) => change((current) => setRoomSize(current, { [name]: value }), `size-${name}`)}
         />
@@ -80,24 +81,25 @@ export function SizePanel({ room, change }) {
   )
 }
 
-export function WallsPanel({ room, change, wall, onSelectWall }) {
+export function WallsPanel({ room, change, palette, wall, onSelectWall, item, onSelectItem, onAdd, ...editor }) {
   const { language } = useSite()
   const { c, paints } = roomCopy(language)
+  if (item) return <PieceEditor key={item.id} room={room} item={item} change={change} palette={palette} backLabel={c('backToWall')} {...editor} />
+
   const finish = room.walls[wall]
   const colour = finish.kind === 'paint' ? finish.colour : ''
   const paint = (value, group) => change((current) => setWall(current, wall, { kind: 'paint', colour: value }), group)
   const isCustom = colour && !paints.some(([value]) => value.toLowerCase() === colour.toLowerCase())
   return (
     <>
-      <h3 id="room-which-wall">{c('chooseWall')}</h3>
-      <div className="room-pills" role="group" aria-labelledby="room-which-wall">
-        {WALLS.map((name) => (
-          <button key={name} type="button" className="room-pill" aria-pressed={name === wall} onClick={() => onSelectWall(name)}>
-            {c(WALL_LABELS[name])}
-          </button>
-        ))}
-      </div>
+      <h3>{c('chooseWall')}</h3>
+      <Pills label={c('chooseWall')} options={WALLS.map((name) => [name, c(WALL_LABELS[name])])} value={wall} onChoose={onSelectWall} />
       <p className="room-help">{c('wallTapTip')}</p>
+
+      <h3>{c('onThisWall')}</h3>
+      <AddButtons types={WALL_PIECES} disabled={room.items.length >= MAX_ITEMS} onAdd={onAdd} />
+      <RoomFull room={room} />
+      <PieceList items={room.items.filter((entry) => entry.wall === wall)} onSelectItem={onSelectItem} />
 
       <h3 id="room-paint">{c('paint')}</h3>
       <div className="room-paints" role="group" aria-labelledby="room-paint">
@@ -126,84 +128,30 @@ export function WallsPanel({ room, change, wall, onSelectWall }) {
       <FabricPicker
         key={wall}
         target="wall"
-        value={finish.kind === 'wallpaper' ? finish.fabricId : null}
+        value={finish.kind === 'wallpaper' ? finish : null}
         label={c('wallpaper')}
-        onChoose={(fabricId) => change((current) => setWall(current, wall, { kind: 'wallpaper', fabricId }))}
+        palette={palette}
+        onChoose={(cover) => change((current) => setWall(current, wall, { kind: 'wallpaper', ...cover }))}
       />
     </>
   )
 }
 
-// Opening a piece's options replaces the button that was pressed, so keyboard
-// focus moves on to the panel instead of being lost.
-const catchFocus = (element) => {
-  if (element && document.activeElement === document.body) element.focus({ preventScroll: true })
-}
-
-export function FurniturePanel({ room, change, item, onSelectItem, onBack, onAdd, onNudge }) {
+export function FurniturePanel({ room, change, palette, item, onSelectItem, onAdd, ...editor }) {
   const { language } = useSite()
-  const { c, cf } = roomCopy(language)
-  const full = room.items.length >= MAX_ITEMS
-
-  if (item) {
-    const arrows = [['up', 0, 1, 'moveAway'], ['left', -1, 0, 'moveLeft'], ['right', 1, 0, 'moveRight'], ['down', 0, -1, 'moveCloser']]
-    return (
-      <>
-        <button ref={catchFocus} type="button" className="room-back" onClick={onBack}>
-          <RoomIcon name="left" size={16} />
-          {c('back')}
-        </button>
-        <h3>{c(item.type)}</h3>
-        <div className="room-nudge" role="group" aria-label={c('move')}>
-          {arrows.map(([name, right, away, label]) => (
-            <button key={name} type="button" className={`room-nudge-${name}`} aria-label={c(label)} title={c(label)} onClick={() => onNudge(right, away)}>
-              <RoomIcon name={name} />
-            </button>
-          ))}
-        </div>
-        {PIECES[item.type].takesFabric && (
-          <>
-            <h3>{c('coverWith')}</h3>
-            <FabricPicker
-              key={item.id}
-              target="couch"
-              value={item.fabricId}
-              label={c('coverWith')}
-              plainLabel={c('noFabric')}
-              onChoose={(fabricId) => change((current) => setItemFabric(current, item.id, fabricId))}
-            />
-          </>
-        )}
-      </>
-    )
-  }
-
+  const { c } = roomCopy(language)
+  if (item) return <PieceEditor key={item.id} room={room} item={item} change={change} palette={palette} backLabel={c('back')} {...editor} />
   return (
     <>
-      <h3>{c('addFurniture')}</h3>
-      <div className="room-add">
-        {Object.entries(PIECES).map(([type, { width, depth }]) => (
-          <button key={type} type="button" disabled={full} onClick={() => onAdd(type)}>
-            <RoomIcon name={type} size={28} />
-            <span>{c(type)}</span>
-            <small>{cf('pieceSize', { width, depth })}</small>
-          </button>
-        ))}
-      </div>
-      {full && <p className="room-note" role="status">{cf('roomFull', { max: MAX_ITEMS })}</p>}
+      <RoomFull room={room} />
+      {FURNITURE.map(([group, types]) => (
+        <section key={group} className="room-group">
+          <h3>{c(group)}</h3>
+          <AddButtons types={types} disabled={room.items.length >= MAX_ITEMS} onAdd={onAdd} />
+        </section>
+      ))}
       <h3>{c('inRoom')}</h3>
-      {room.items.length ? (
-        <ul className="room-list" role="list">
-          {room.items.map((entry) => (
-            <li key={entry.id}>
-              <button type="button" onClick={() => onSelectItem(entry.id)}>
-                <RoomIcon name={entry.type} />
-                {c(entry.type)}
-              </button>
-            </li>
-          ))}
-        </ul>
-      ) : <p className="room-note">{c('emptyRoom')}</p>}
+      <PieceList items={room.items.filter((entry) => !hangsOnWall(entry.type))} empty={c('emptyRoom')} onSelectItem={onSelectItem} />
     </>
   )
 }

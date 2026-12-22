@@ -50,12 +50,17 @@ filter), fix anything that's off, then **Publish**.
 ## Design your room
 
 `/design-your-room` lets visitors build a simple 3D version of their room and try
-the catalogue's fabrics (on couches) and wallpapers (on walls) in it.
+the catalogue in it: upholstery on couches, chairs and beds, upholstery or curtain
+fabrics on pillows, curtain fabrics at the windows and wallpapers on the walls,
+each in any of its colours.
 
 - The rules (size limits, what can be placed, staying inside the walls) are in
   `src/lib/roomPlan.js`. To add a piece, add it to `PIECES` there, draw it in
-  `PieceShape` (`src/components/roomDesigner/Furniture.jsx`), and give it a name
-  in `src/lib/roomCopy.js` and an icon in `src/components/roomDesigner/icons.jsx`.
+  `src/components/roomDesigner/pieceShapes.jsx` (or `WallPiece.jsx` if it hangs on
+  a wall), list it in `RoomPanels.jsx` (floor pieces only), and give it a name in
+  `src/lib/roomCopy.js` and an icon in `src/components/roomDesigner/icons.jsx`.
+- A saved room remembers a colour by its name. If the colour is renamed or
+  deleted in the admin, the room shows the fabric's main colour.
 - A fabric appears if it has the right category and a photo or 3D swatch. A
   proper swatch with its pattern repeat gives a true-to-scale result.
 - The room is kept only in the visitor's browser; nothing is stored in Supabase.

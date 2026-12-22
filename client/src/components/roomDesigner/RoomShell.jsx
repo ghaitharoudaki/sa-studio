@@ -8,17 +8,14 @@ import { uvRepeat } from '../../lib/swatch'
 import { makeMetreUvPlane } from '../fabric3d/proceduralGeometry'
 import { PROCEDURAL_UV_METRES_PER_UNIT } from '../fabric3d/models'
 import { Skirting } from '../fabric3d/rooms/RoomParts'
-import { useFixedMaterial, usePaint } from '../fabric3d/rooms/roomHooks'
+import { usePaint } from '../fabric3d/rooms/roomHooks'
 import { OAK_TILE_METRES, makeOakTexture } from '../fabric3d/rooms/roomTextures'
 import { useFabricSurface } from '../fabric3d/useFabricTexture'
 import { finishFor } from './fabricFinish'
+import FrameMark from './FrameMark'
 import PartBoundary from './PartBoundary'
-import { DEFAULT_PAINT, WALLS } from '../../lib/roomPlan'
-
-const MARK_COLOUR = '#1F6B4A'
-const MARK_WIDTH = 0.04
-// A press that travels further than this many pixels was a drag, not a tap.
-export const TAP_PIXELS = 6
+import { TAP_PIXELS } from './usePieceDrag'
+import { DEFAULT_PAINT, WALLS, wallFrame } from '../../lib/roomPlan'
 
 function Floor({ size, onTap }) {
   const anisotropy = useThree((state) => Math.min(8, state.gl.capabilities.getMaxAnisotropy()))
@@ -73,28 +70,8 @@ function PaperedFace({ width, height, finish, tier }) {
   return <mesh geometry={geometry} material={paper.material} />
 }
 
-// The outline of the wall being edited. Left out of the downloaded picture.
-function WallMark({ width, height }) {
-  const material = useFixedMaterial(MARK_COLOUR, 0.6)
-  const bars = [
-    [width, MARK_WIDTH, 0, (height - MARK_WIDTH) / 2],
-    [width, MARK_WIDTH, 0, (MARK_WIDTH - height) / 2],
-    [MARK_WIDTH, height, (width - MARK_WIDTH) / 2, 0],
-    [MARK_WIDTH, height, (MARK_WIDTH - width) / 2, 0],
-  ]
-  return (
-    <group name="room-mark" position-z={0.03}>
-      {bars.map(([w, h, x, y]) => (
-        <mesh key={`${x}:${y}`} material={material} position={[x, y, 0]}>
-          <planeGeometry args={[w, h]} />
-        </mesh>
-      ))}
-    </group>
-  )
-}
-
-function Wall({ width, height, position, rotationY, wall, fabric, selected, tier, onTap, onPartFail }) {
-  const finish = wall.kind === 'wallpaper' ? finishFor(fabric, 'wall', height) : null
+function Wall({ width, height, position, rotationY, wall, look, selected, tier, onTap, onPartFail }) {
+  const finish = finishFor(look, 'wall', height)
   const plain = <PaintedFace width={width} height={height} colour={wall.kind === 'paint' ? wall.colour : DEFAULT_PAINT} />
   return (
     <group position={position} rotation-y={rotationY}>
@@ -110,37 +87,35 @@ function Wall({ width, height, position, rotationY, wall, fabric, selected, tier
             <PaperedFace width={width} height={height} finish={finish} tier={tier} />
           </PartBoundary>
         ) : plain}
-        {selected && <WallMark width={width} height={height} />}
+        {selected && <FrameMark width={width} height={height} />}
       </group>
       <Skirting width={width} solid={false} />
     </group>
   )
 }
 
-export default function RoomShell({ size, walls, fabricsById, selectedWall, tier, onTapWall, onTapFloor, onPartFail }) {
-  const { width, length, height } = size
-  const places = {
-    back: { width, position: [0, 0, -length / 2], rotationY: 0 },
-    right: { width: length, position: [width / 2, 0, 0], rotationY: -Math.PI / 2 },
-    front: { width, position: [0, 0, length / 2], rotationY: Math.PI },
-    left: { width: length, position: [-width / 2, 0, 0], rotationY: Math.PI / 2 },
-  }
+export default function RoomShell({ size, walls, lookFor, selectedWall, tier, onTapWall, onTapFloor, onPartFail }) {
   return (
     <>
       <Floor size={size} onTap={onTapFloor} />
-      {WALLS.map((name) => (
-        <Wall
-          key={name}
-          {...places[name]}
-          height={height}
-          wall={walls[name]}
-          fabric={fabricsById.get(walls[name].fabricId)}
-          selected={selectedWall === name}
-          tier={tier}
-          onTap={() => onTapWall(name)}
-          onPartFail={onPartFail}
-        />
-      ))}
+      {WALLS.map((name) => {
+        const { x, z, angle, length } = wallFrame(size, name)
+        return (
+          <Wall
+            key={name}
+            width={length}
+            height={size.height}
+            position={[x, 0, z]}
+            rotationY={angle}
+            wall={walls[name]}
+            look={walls[name].kind === 'wallpaper' ? lookFor(walls[name]) : null}
+            selected={selectedWall === name}
+            tier={tier}
+            onTap={() => onTapWall(name)}
+            onPartFail={onPartFail}
+          />
+        )
+      })}
     </>
   )
 }
