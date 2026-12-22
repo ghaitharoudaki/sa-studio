@@ -60,7 +60,7 @@ export const ROOM_CAMERA = {
   loungeChair: { azimuthRange: [-75, 75], distanceRange: [1.2, 4.8] },
   curtains: { distanceRange: [2, 5.5] },
   wall: { distanceRange: [1.5, 5.5] },
-  borders: { azimuthRange: [-70, 70] },
+  borders: { azimuthDeg: 24, azimuthRange: [-70, 70] },
 };
 
 // Camera start and orbit limits per scene. Angles in degrees; polar is
@@ -74,7 +74,7 @@ export const SCENE_PRESETS = {
     azimuthDeg: 28,
     eyeHeight: 1.0,
     distance: 3.4,
-    fitWidth: 2.8,
+    fitWidth: 2.45,
     polar: [35, 85],
     distanceRange: [1.4, 6],
     azimuthRange: null,
@@ -111,11 +111,11 @@ export const SCENE_PRESETS = {
     azimuthRange: null,
   },
   borders: {
-    target: [0, 0.3, 0],
-    azimuthDeg: 0,
-    eyeHeight: 0.55,
-    distance: 1.2,
-    fitWidth: 0.85,
+    target: [0, 0.27, 0],
+    azimuthDeg: 34,
+    eyeHeight: 0.5,
+    distance: 1.25,
+    fitWidth: 0.72,
     polar: [30, 95],
     distanceRange: [0.5, 2.5],
     azimuthRange: [-80, 80],

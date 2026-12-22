@@ -1,5 +1,5 @@
-// Geometry built in code for the 3D viewer: pillow, pillow trim, curtain
-// panels, cushions and flat surfaces. UVs are in metres of real fabric and follow glTF's
+// Geometry built in code for the 3D viewer: pillow, curtain panels,
+// cushions and flat surfaces. UVs are in metres of real fabric and follow glTF's
 // convention (v runs down the image), so the repeat maths is exact and the
 // swatch's top edge points up.
 import { BoxGeometry, BufferGeometry, Float32BufferAttribute, MathUtils, PlaneGeometry, Vector3 } from 'three'
@@ -14,8 +14,7 @@ function buildGeometry({ positions, uvs, indices, normals }) {
   return geometry
 }
 
-// Corners of a sewn cushion draw in a little. Shared by the pillow and its
-// trim so the trim follows the seam exactly.
+// Corners of a sewn cushion draw in a little.
 const CORNER_PULL = 0.05
 const pillowOutline = (sx, sy, width, height) => [
   ((sx * width) / 2) * (1 - CORNER_PULL * sy * sy),
@@ -55,74 +54,6 @@ export function makePillowGeometry({ width = 0.45, height = 0.45, bulge = 0.08, 
     }
   }
   return buildGeometry({ positions, uvs, indices })
-}
-
-// A flat ribbon `band` metres wide around a pillow's seam, in the pillow's
-// own space. u runs in metres along the seam; v goes 0 → 1 across the band
-// (top of the swatch at the seam), plus a strip tucked inside the pillow so
-// no gap shows.
-export function makeTrimGeometry({ width = 0.5, height = 0.5, band = 0.06, tuck = 0.012, samplesPerSide = 24 } = {}) {
-  const sides = [
-    (t) => [t, -1],
-    (t) => [1, t],
-    (t) => [-t, 1],
-    (t) => [-1, -t],
-  ]
-  const points = []
-  for (const side of sides) {
-    for (let k = 0; k < samplesPerSide; k += 1) {
-      const [sx, sy] = side(-1 + (2 * k) / samplesPerSide)
-      points.push(pillowOutline(sx, sy, width, height))
-    }
-  }
-  const count = points.length
-  // Outward normal of each segment (the loop runs anticlockwise).
-  const segmentNormals = points.map((point, k) => {
-    const next = points[(k + 1) % count]
-    const dx = next[0] - point[0]
-    const dy = next[1] - point[1]
-    const length = Math.hypot(dx, dy) || 1
-    return [dy / length, -dx / length]
-  })
-
-  const positions = []
-  const uvs = []
-  const normals = []
-  const indices = []
-  const tuckV = -tuck / band
-  let travelled = 0
-  for (let k = 0; k <= count; k += 1) {
-    const index = k % count
-    const point = points[index]
-    if (k > 0) {
-      const previous = points[k - 1]
-      travelled += Math.hypot(point[0] - previous[0], point[1] - previous[1])
-    }
-    const before = segmentNormals[(index - 1 + count) % count]
-    const after = segmentNormals[index]
-    let mx = before[0] + after[0]
-    let my = before[1] + after[1]
-    const length = Math.hypot(mx, my) || 1
-    mx /= length
-    my /= length
-    // Mitred corners: push the corner out further so the band keeps its width.
-    const mitre = 1 / Math.max(0.5, mx * after[0] + my * after[1])
-    for (const [offset, v] of [[-tuck, tuckV], [0, 0], [band, 1]]) {
-      positions.push(point[0] + mx * offset * mitre, point[1] + my * offset * mitre, 0)
-      uvs.push(travelled, v)
-      normals.push(0, 0, 1)
-    }
-  }
-  for (let k = 0; k < count; k += 1) {
-    for (let r = 0; r < 2; r += 1) {
-      const a = k * 3 + r
-      const b = a + 1
-      const c = a + 3
-      const d = c + 1
-      indices.push(a, b, c, b, d, c)
-    }
-  }
-  return buildGeometry({ positions, uvs, indices, normals })
 }
 
 // One curtain panel hanging from y = height down to its hem at y = 0, centred

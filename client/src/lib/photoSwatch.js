@@ -129,6 +129,24 @@ export async function photoSwatchCanvas(src, maxPx = MAX_PHOTO_SWATCH_PX) {
   return canvas
 }
 
+// A border: the whole strip from a photo of one laid flat across a plain
+// background, edge to edge, at most maxPx long.
+export async function photoStripCanvas(src, maxPx = MAX_PHOTO_PANEL_PX) {
+  const { image, box } = await loadTrimmedPhoto(src)
+  const inset = box.width * TILE_INSET
+  const width = box.width - inset * 2
+  const scale = Math.min(1, maxPx / width)
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.max(1, Math.round(width * scale))
+  canvas.height = Math.max(1, Math.round(box.height * scale))
+  const context = canvas.getContext('2d')
+  context.fillStyle = '#ffffff'
+  context.fillRect(0, 0, canvas.width, canvas.height)
+  context.imageSmoothingQuality = 'high'
+  context.drawImage(image, box.x + inset, box.y, width, box.height, 0, 0, canvas.width, canvas.height)
+  return canvas
+}
+
 // A mural or wall panel: the whole photo, uncut, in its own proportions, at
 // most maxPx on its longer side.
 export async function photoPanelCanvas(src, maxPx = MAX_PHOTO_PANEL_PX) {

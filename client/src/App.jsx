@@ -9,6 +9,7 @@ const Home = lazy(() => import('./pages/Home'))
 const Collections = lazy(() => import('./pages/Collections'))
 const FabricDetail = lazy(() => import('./pages/FabricDetail'))
 const Favorites = lazy(() => import('./pages/Favorites'))
+const DesignRoom = lazy(() => import('./pages/DesignRoom'))
 const About = lazy(() => import('./pages/About'))
 const Contact = lazy(() => import('./pages/Contact'))
 const Privacy = lazy(() => import('./pages/Privacy'))
@@ -34,6 +35,7 @@ export default function App() {
             <Route path="/collections"     element={<Collections />} />
             <Route path="/collections/:id" element={<FabricDetail />} />
             <Route path="/favorites"        element={<Favorites />} />
+            <Route path="/design-your-room" element={<DesignRoom />} />
             <Route path="/about"           element={<About />} />
             <Route path="/contact"         element={<Contact />} />
             <Route path="/privacy"         element={<Privacy />} />

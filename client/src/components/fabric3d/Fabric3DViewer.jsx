@@ -5,11 +5,16 @@ import { Component, Suspense, useEffect, useMemo, useRef, useState } from 'react
 import { useReducedMotion } from 'framer-motion'
 import { useSite } from '../../context/SiteContext'
 import { useModalBehavior } from '../../hooks/useModalBehavior'
+import { useFabricColours } from '../../hooks/useFabricColours'
 import { getCategoryTranslationKey } from '../../lib/i18nHelpers'
-import { fabricQuoteMessage, whatsappLink } from '../../lib/quote'
-import { colorHasOwnTexture, getRepeatCm, getScenesForFabric, mainTexture, photoPanelCm, photoTileCm, shortColourName, textureForColor } from '../../lib/swatch'
+import { fabricBookingMessage, whatsappLink } from '../../lib/booking'
+import { parsePillow, plainPillow } from '../../lib/pillowChoice'
+import { lookOf } from '../../lib/roomColours'
+import { borderWidthCm, colorHasOwnTexture, getRepeatCm, getScenesForFabric, mainTexture, photoPanelCm, photoTileCm, shortColourName, textureForColor } from '../../lib/swatch'
 import { getDevice3DSupport } from '../../lib/webgl3d'
+import { finishFor } from '../roomDesigner/fabricFinish'
 import { DEFAULT_SHADE, OUTDOOR_SKY, backdropTones, clampShade } from './backdropTones'
+import PillowPicker from './PillowPicker'
 import SceneStage from './SceneStage'
 import { MODEL_CREDITS, ROOM_CAMERA, SCENE_PRESETS, SOFA_STYLES } from './models'
 import RoomSet from './rooms/RoomSet'
@@ -24,6 +29,7 @@ const ZOOM_IN = 0.85
 const ZOOM_OUT = 1.15
 const SHADE_KEY = 'sa-studio-3d-backdrop-shade'
 const ROOM_KEY = 'sa-studio-3d-room'
+const PILLOW_KEY = 'sa-studio-3d-pillow'
 // Scenes whose room view is outdoors, under a daylight sky.
 const OUTDOOR_ROOMS = new Set(['loungeChair'])
 
@@ -68,6 +74,23 @@ function saveRoom(on) {
     window.localStorage.setItem(ROOM_KEY, on ? '1' : '0')
   } catch {
     // Private browsing: the choice just isn't remembered.
+  }
+}
+
+// The pillow the visitor last put a border on, kept while they compare borders.
+function readPillow() {
+  try {
+    return parsePillow(window.sessionStorage.getItem(PILLOW_KEY))
+  } catch {
+    return parsePillow(null)
+  }
+}
+
+function savePillow(pillow) {
+  try {
+    window.sessionStorage.setItem(PILLOW_KEY, JSON.stringify(pillow))
+  } catch {
+    // Private browsing: the next border starts on the plain pillow.
   }
 }
 
@@ -154,7 +177,7 @@ function WhatsAppIcon() {
 }
 
 export default function Fabric3DViewer({ fabric, colors = [], activeColorId = null, onColorChange, onClose }) {
-  const { t, tf, language } = useSite()
+  const { t, tf, language, fabrics } = useSite()
   const isRTL = language === 'ar'
   const reducedMotion = Boolean(useReducedMotion())
   const tier = getDevice3DSupport().tier === 'high' ? 'high' : 'mid'
@@ -172,6 +195,12 @@ export default function Fabric3DViewer({ fabric, colors = [], activeColorId = nu
   const [shade, setShade] = useState(readShade)
   const [room, setRoom] = useState(readRoom)
   const [sofaStyle, setSofaStyle] = useState(SOFA_STYLES[0].id)
+  const [pillow, setPillow] = useState(readPillow)
+  const [pillowShownUrl, setPillowShownUrl] = useState('')
+  // Which of a border preview's two rows is open: 'border' or 'pillow'.
+  const [editing, setEditing] = useState('border')
+  const fabricsById = useMemo(() => new Map(fabrics.map((entry) => [entry.id, entry])), [fabrics])
+  const pillowPalette = useFabricColours(pillow.fabricId && scenes.some((entry) => entry.scene === 'borders') ? [pillow.fabricId] : [])
   const [failedUrls, setFailedUrls] = useState(() => new Set())
   const [creditsOpen, setCreditsOpen] = useState(false)
   const [hintVisible, setHintVisible] = useState(() => !readHintSeen())
@@ -198,11 +227,22 @@ export default function Fabric3DViewer({ fabric, colors = [], activeColorId = nu
   const colourName = selectedColor?.color_name || t('view3dMainColour')
   const colourSwatchMissing = Boolean(selectedColor) && (!colorHasOwnTexture(selectedColor) || colourSwatchFailed)
   const colourBusy = shownStatus === 'ready' && shownUrl !== swatchUrl && !failedUrls.has(swatchUrl)
-  const repeatCm = swatch?.photo ? photoTileCm(fabric, current?.category) : getRepeatCm(fabric, current?.category)
+  const repeatCm = sceneId === 'borders' ? borderWidthCm(fabric) : swatch?.photo ? photoTileCm(fabric, current?.category) : getRepeatCm(fabric, current?.category)
   // A wallpaper's photo hangs full height on the wall instead of being tiled
   // (only the wall scene uses this).
   const panelCm = swatch?.photo ? photoPanelCm(fabric) : 0
-  const quoteHref = whatsappLink(fabricQuoteMessage(fabric, { colorName: selectedColor?.color_name || '', language }))
+  // The pillow a border is sewn onto. A fabric that has left the catalogue, or
+  // can't be loaded, leaves it plain.
+  const onPillow = sceneId === 'borders'
+  const pillowLook = onPillow && pillow.fabricId ? lookOf(pillow, fabricsById, pillowPalette.coloursById) : null
+  const pillowFinish = finishFor(pillowLook, 'pillow')
+  const pillowFailed = Boolean(pillowFinish) && failedUrls.has(pillowFinish.url)
+  const pillowFabric = onPillow ? fabricsById.get(pillow.fabricId) || null : null
+  const bookingHref = whatsappLink(fabricBookingMessage(fabric, {
+    colorName: selectedColor?.color_name || '',
+    language,
+    pillow: pillowFabric && { fabric: pillowFabric, colorName: pillow.colour },
+  }))
   const announcement = shownStatus === 'ready' && shownUrl === swatchUrl
     ? tf('view3dShowing', { object: objectLabel, color: colourName })
     : ''
@@ -225,6 +265,18 @@ export default function Fabric3DViewer({ fabric, colors = [], activeColorId = nu
       setFailedUrls((previous) => new Set(previous).add(url))
     },
   }), [])
+
+  const pillowCallbacks = useMemo(() => ({
+    onShown: (url) => setPillowShownUrl(url),
+    onError: textureCallbacks.onError,
+  }), [textureCallbacks])
+
+  const choosePillow = (next) => {
+    // Choosing a fabric that failed before tries it again.
+    if (pillowFinish) setFailedUrls((previous) => new Set([...previous].filter((url) => url !== pillowFinish.url)))
+    setPillow(next)
+    savePillow(next)
+  }
 
   const handleReady = () => {
     setStatus((previous) => (previous === 'error' ? previous : 'ready'))
@@ -406,6 +458,9 @@ export default function Fabric3DViewer({ fabric, colors = [], activeColorId = nu
                     swatchUrl={swatchUrl}
                     swatchIsPhoto={Boolean(swatch?.photo)}
                     panelCm={panelCm}
+                    pillowColour={plainPillow(pillow.plain).colour}
+                    pillowFinish={pillowFailed ? null : pillowFinish}
+                    pillowCallbacks={pillowCallbacks}
                     repeatCm={repeatCm}
                     wallTone={tones.wall}
                     tier={tier}
@@ -551,47 +606,70 @@ export default function Fabric3DViewer({ fabric, colors = [], activeColorId = nu
           </div>
         )}
 
+        {pillowFailed && <p className="fabric-3d-note" role="alert">{t('view3dPillowFailed')}</p>}
+
         {colourSwatchMissing && (
           <p className="fabric-3d-note">{tf('view3dNoColourSwatch', { color: selectedColor.color_name })}</p>
         )}
 
         <div className="fabric-3d-actions">
-          <div className="fabric-3d-rail" role="group" aria-label={t('view3dColours')}>
-            <figure className={`fabric-3d-chip ${selectedColor ? '' : 'is-active'}`}>
-              <button
-                type="button"
-                onClick={() => onColorChange?.(null)}
-                aria-pressed={!selectedColor}
-                aria-busy={!selectedColor && colourBusy ? 'true' : undefined}
-                aria-label={t('view3dMainColour')}
-                title={t('view3dMainColour')}
-              >
-                <img src={fabric.image || fabric.swatch_image} alt="" loading="lazy" decoding="async" />
-              </button>
-              <figcaption>{t('view3dMainColour')}</figcaption>
-            </figure>
-            {colors.map((color) => {
-              const active = selectedColor?.id === color.id
-              return (
-                <figure key={color.id} className={`fabric-3d-chip ${active ? 'is-active' : ''}`}>
+          <div className="fabric-3d-choices">
+            {onPillow && (
+              <div className="fabric-3d-styles" role="group" aria-label={t('view3dChoose')}>
+                {[['border', t('view3dBorderColour')], ['pillow', t('view3dPillowFabric')]].map(([part, label]) => (
+                  <button key={part} type="button" className="fabric-3d-style" aria-pressed={editing === part} onClick={() => setEditing(part)}>
+                    {label}
+                  </button>
+                ))}
+              </div>
+            )}
+            {onPillow && editing === 'pillow' ? (
+              <PillowPicker
+                value={pillow}
+                fabric={pillowFabric}
+                palette={pillowPalette}
+                busy={Boolean(pillowFinish) && !pillowFailed && pillowShownUrl !== pillowFinish.url}
+                onChoose={choosePillow}
+              />
+            ) : (
+              <div className="fabric-3d-rail" role="group" aria-label={t('view3dColours')}>
+                <figure className={`fabric-3d-chip ${selectedColor ? '' : 'is-active'}`}>
                   <button
                     type="button"
-                    onClick={() => onColorChange?.(color)}
-                    aria-pressed={active}
-                    aria-busy={active && colourBusy ? 'true' : undefined}
-                    aria-label={tf('viewColorway', { color: color.color_name })}
-                    title={color.color_name}
+                    onClick={() => onColorChange?.(null)}
+                    aria-pressed={!selectedColor}
+                    aria-busy={!selectedColor && colourBusy ? 'true' : undefined}
+                    aria-label={t('view3dMainColour')}
+                    title={t('view3dMainColour')}
                   >
-                    <img src={color.image} alt="" loading="lazy" decoding="async" />
+                    <img src={fabric.image || fabric.swatch_image} alt="" loading="lazy" decoding="async" />
                   </button>
-                  <figcaption>{shortColourName(color.color_name)}</figcaption>
+                  <figcaption>{t('view3dMainColour')}</figcaption>
                 </figure>
-              )
-            })}
+                {colors.map((color) => {
+                  const active = selectedColor?.id === color.id
+                  return (
+                    <figure key={color.id} className={`fabric-3d-chip ${active ? 'is-active' : ''}`}>
+                      <button
+                        type="button"
+                        onClick={() => onColorChange?.(color)}
+                        aria-pressed={active}
+                        aria-busy={active && colourBusy ? 'true' : undefined}
+                        aria-label={tf('viewColorway', { color: color.color_name })}
+                        title={color.color_name}
+                      >
+                        <img src={color.image} alt="" loading="lazy" decoding="async" />
+                      </button>
+                      <figcaption>{shortColourName(color.color_name)}</figcaption>
+                    </figure>
+                  )
+                })}
+              </div>
+            )}
           </div>
-          <a className="fabric-quote-button fabric-3d-quote" href={quoteHref} target="_blank" rel="noreferrer">
+          <a className="fabric-booking-button fabric-3d-booking" href={bookingHref} target="_blank" rel="noreferrer">
             <WhatsAppIcon />
-            {t('view3dAskAbout')}
+            {t('bookSession')}
           </a>
         </div>
 

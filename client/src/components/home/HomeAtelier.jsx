@@ -18,11 +18,10 @@ function Fact({ value, label }) {
   )
 }
 
-// Block 2 (Arte's tinted collection band: tall image + centred text).
+// Block 4 (Arte's tinted collection band: tall image + centred text).
 // No partner-house count and no "under construction" note.
 export default function HomeAtelier() {
   const { t, language } = useSite()
-  const separator = <span aria-hidden="true" className="px-2 text-[var(--text-secondary)]">·</span>
 
   return (
     <section aria-labelledby="home-atelier-title" className={`${BLOCK_Y} bg-[var(--surface-muted)]`}>
@@ -45,11 +44,9 @@ export default function HomeAtelier() {
             <p className={EYEBROW}>{t('atelier')}</p>
             <h2 id="home-atelier-title" className={BLOCK_H2}>{t('atelierHeading')}</h2>
             <p className={BLOCK_BODY}>{renderEmphasis(t('homeAtelierDescription'), EMPHASIS[language] || [])}</p>
-            <p className="mt-4 md:mt-6 flex flex-wrap justify-center gap-y-1 text-[13px] md:text-sm tracking-wide text-[var(--text-primary)] rtl:tracking-normal">
+            <p className="mt-4 md:mt-6 flex flex-wrap justify-center gap-x-6 gap-y-1 text-[13px] md:text-sm tracking-wide text-[var(--text-primary)] rtl:tracking-normal">
               <Fact value="20+" label={t('yearsExcellence')} />
-              {separator}
               <Fact value="10,000+" label={t('fabricReferences')} />
-              {separator}
               <Fact label={t('damascusShowrooms')} />
             </p>
             <Link to="/about" className={UNDERLINE_LINK}>

@@ -39,7 +39,7 @@ function Tile({ image, label, loading }) {
   )
 }
 
-// Block 4 (Arte's three labelled tiles).
+// Block 6 (Arte's three labelled tiles).
 export default function HomeContactTiles() {
   const { t, fabrics, isLoadingFabrics } = useSite()
   const images = useMemo(() => {
