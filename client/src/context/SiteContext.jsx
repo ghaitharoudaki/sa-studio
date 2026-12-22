@@ -527,7 +527,7 @@ const translations = {
     about: 'من نحن',
     bookSession: 'احجز جلستك',
     bookSessionShort: 'احجز جلستك',
-    heroBrandHeading: 'SA Studio · استوديو SA للأقمشة الفاخرة وورق الجدران في دمشق',
+    heroBrandHeading: 'استوديو SA للأقمشة الفاخرة وورق الجدران في دمشق',
     sortBy: 'ترتيب حسب',
     justIn: 'وصل حديثاً',
     newArrivals: 'أحدث الإضافات',

@@ -10,7 +10,7 @@ const SLIDES = [
     webp: '/images/hero/hero-tiger.webp',
     headline: 'Wallpaper & Wallpanels, Crafted for the Senses',
     headlineAr: 'ورق جدران وألواح جدارية، صُممت لتلامس الحواس',
-    objectPosition: 'center 30%',
+    objectPosition: 'center 88%',
   },
   {
     id: 'sofa',
@@ -145,26 +145,14 @@ export default function HeroCarousel() {
               decoding="async"
             />
           </picture>
-          <div
-            className="absolute inset-0"
-            style={{
-              background:
-                'linear-gradient(90deg, rgba(13,12,10,0.72) 0%, rgba(13,12,10,0.38) 55%, rgba(13,12,10,0.2) 100%), linear-gradient(0deg, rgba(13,12,10,0.55) 0%, transparent 35%)',
-            }}
-          />
+          <div className="hero-shade absolute inset-0" />
         </Motion.div>
       </AnimatePresence>
 
-      {/* Hero Content */}
-      <div className="relative z-10 h-full flex flex-col items-start justify-center text-start px-5 sm:px-16 md:px-24 max-w-4xl">
-        {/* The page's one H1 names the business; the rotating slogans below are not headings. */}
-        <h1 className="hero-readable-soft mb-2 text-[11px] sm:mb-3 sm:text-xs font-medium uppercase tracking-[0.28em] text-white/90">
-          {t('heroBrandHeading')}
-        </h1>
-        <p className="mb-3 text-[11px] sm:mb-4 sm:text-xs font-medium uppercase tracking-[0.28em] text-white/75" aria-hidden="true" dir="ltr">
-          {String(index + 1).padStart(2, '0')} / {String(SLIDES.length).padStart(2, '0')}
-        </p>
-        <div aria-live={isPlaying ? 'off' : 'polite'} className="flex min-h-[3.3em] items-end text-[1.625rem] sm:text-4xl md:text-5xl lg:text-6xl">
+      {/* Same width and side padding as the header, so both line up. Text sits at the
+          bottom: a longer headline grows upwards and nothing under it moves. */}
+      <div className="relative z-10 mx-auto flex h-full w-full max-w-screen-xl flex-col items-start justify-end px-5 pb-4 text-start sm:px-6 md:pb-12 lg:px-16">
+        <div aria-live={isPlaying ? 'off' : 'polite'} className="text-[1.75rem] sm:text-4xl lg:text-[3.25rem]">
           <AnimatePresence mode="wait" initial={false}>
             <Motion.p
               key={slide.id + '-headline'}
@@ -172,43 +160,49 @@ export default function HeroCarousel() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: prefersReducedMotion ? 0 : -10 }}
               transition={{ duration: prefersReducedMotion ? 0 : 0.5 }}
-              className="hero-readable font-serif font-light text-white leading-[1.08] max-w-[18ch]"
+              className="hero-readable max-w-[24ch] text-balance font-serif font-light leading-[1.15] text-white rtl:leading-[1.35]"
             >
               {language === 'ar' ? slide.headlineAr : slide.headline}
             </Motion.p>
           </AnimatePresence>
         </div>
+        {/* The page's one H1 names the business; the rotating slogans above are not headings. */}
+        <h1 className="hero-readable mt-3 text-balance text-sm text-white/90 md:mt-4 md:text-base">
+          {t('heroBrandHeading')}
+        </h1>
 
-        <div className="mt-6 sm:mt-10 flex flex-wrap gap-3 sm:gap-4 justify-start">
-          <Link
-            to="/collections"
-            className="inline-flex min-h-[44px] items-center px-5 sm:min-h-[46px] sm:px-7 rounded-full bg-[var(--green)] text-white text-xs sm:text-[13px] font-medium tracking-[0.14em] uppercase transition-colors hover:bg-[var(--primary-hover)]"
-          >
-            {t('exploreCollections')}
-          </Link>
-          <Link
-            to="/design-your-room"
-            className="inline-flex min-h-[44px] items-center px-5 sm:min-h-[46px] sm:px-7 rounded-full border border-white/60 text-white text-xs sm:text-[13px] font-medium tracking-[0.14em] uppercase transition-colors hover:bg-white hover:text-[#1C1815]"
-          >
-            {t('designRoom')}
-          </Link>
+        <div className="mt-5 flex w-full flex-wrap items-center justify-between gap-x-6 gap-y-2 md:mt-8">
+          <div className="flex flex-wrap gap-3 sm:gap-4">
+            <Link
+              to="/collections"
+              className="inline-flex min-h-[44px] items-center px-5 sm:min-h-[46px] sm:px-7 rounded-full bg-[var(--green)] text-white text-xs sm:text-[13px] font-medium tracking-[0.14em] uppercase transition-colors hover:bg-[var(--primary-hover)]"
+            >
+              {t('exploreCollections')}
+            </Link>
+            <Link
+              to="/design-your-room"
+              className="inline-flex min-h-[44px] items-center px-5 sm:min-h-[46px] sm:px-7 rounded-full border border-white/60 text-white text-xs sm:text-[13px] font-medium tracking-[0.14em] uppercase transition-colors hover:bg-white hover:text-[#1C1815]"
+            >
+              {t('designRoom')}
+            </Link>
+          </div>
+
+          {/* Slide dots: each one is a 44px target, the visible dot sits in its middle */}
+          <div className="hero-dots" role="group" aria-label={t('chooseSlide')}>
+            {SLIDES.map((s, i) => (
+              <button
+                key={s.id}
+                type="button"
+                onClick={() => goTo(i)}
+                aria-label={tf('goToSlide', { n: i + 1, name: language === 'ar' ? s.headlineAr || s.headline : s.headline })}
+                aria-current={i === index ? 'true' : undefined}
+                className={`hero-dot ${i === index ? 'is-active' : ''}`}
+              >
+                <span />
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
-
-      {/* Slide dots: each one is a 44px target, the visible dot sits in its middle */}
-      <div className="hero-dots" role="group" aria-label={t('chooseSlide')}>
-        {SLIDES.map((s, i) => (
-          <button
-            key={s.id}
-            type="button"
-            onClick={() => goTo(i)}
-            aria-label={tf('goToSlide', { n: i + 1, name: language === 'ar' ? s.headlineAr || s.headline : s.headline })}
-            aria-current={i === index ? 'true' : undefined}
-            className={`hero-dot ${i === index ? 'is-active' : ''}`}
-          >
-            <span />
-          </button>
-        ))}
       </div>
     </section>
   );

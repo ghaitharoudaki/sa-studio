@@ -553,7 +553,6 @@
 @layer utilities {
   .text-slate-300 { color: rgba(255, 255, 255, 0.82); }
   .hero-readable { text-shadow: 0 2px 24px rgba(8, 17, 12, 0.8); }
-  .hero-readable-soft { text-shadow: 0 1px 14px rgba(8, 17, 12, 0.9); }
 }
 
 @layer utilities {
@@ -827,17 +826,10 @@
 
   /* Hero carousel */
   .hero-carousel { height: calc(100svh - 150px); min-height: 520px; max-height: 920px; }
+  /* Dark only behind the text, so the photo stays clear; in px because the text is as tall on short screens */
+  .hero-shade { background: linear-gradient(0deg, rgba(13, 12, 10, 0.82) 0%, rgba(13, 12, 10, 0.56) 290px, rgba(13, 12, 10, 0.16) 560px, rgba(13, 12, 10, 0.04) 100%); }
   /* Slide dots: 44px targets so the dots never touch, 8px dot / 28px pill when active */
-  .hero-dots {
-    position: absolute;
-    bottom: 12px;
-    inset-inline-start: 14px;
-    z-index: 10;
-    display: flex;
-    align-items: center;
-  }
-  @media (min-width: 640px) { .hero-dots { inset-inline-start: 50px; } }
-  @media (min-width: 768px) { .hero-dots { inset-inline-start: 82px; } }
+  .hero-dots { display: flex; align-items: center; margin-inline: -8px -18px; }
   .hero-dot {
     display: inline-flex;
     align-items: center;
@@ -861,7 +853,6 @@
   @media (prefers-reduced-motion: reduce) { .hero-dot span { transition: none; } }
   /* Phones: a shorter hero, so the first screen also shows the start of the page (like Arte) */
   @media (max-width: 767px) {
-    .hero-dots { bottom: 4px; inset-inline-start: 8px; }
     .hero-carousel { height: min(calc(100svh - var(--nav-h)), 620px); min-height: 440px; }
   }
   /* 16px stops iOS from zooming in when the field is focused */
