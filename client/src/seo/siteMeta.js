@@ -67,7 +67,7 @@ export const ROUTE_META_AR = {
     image: '/collections-bg.jpg',
   },
   '/design-your-room': {
-    title: 'صمّم غرفتك ثلاثية الأبعاد | SA Studio دمشق',
+    title: 'صمّم غرفتك بثلاثة أبعاد | SA Studio دمشق',
     description:
       'ابنِ نموذجاً ثلاثي الأبعاد لغرفتك، وجرّب أقمشة استوديو SA على الكنب وورق الجدران على الجدران، ثم احجز جلسة في صالة العرض.',
   },

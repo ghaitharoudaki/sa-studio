@@ -141,6 +141,7 @@ function Designer({ tier }) {
     const panel = panelRef.current
     const stage = stageRef.current
     panel.scrollTop = 0
+    panel.parentElement.scrollTop = 0 // phones held sideways
     const { position, top } = getComputedStyle(stage)
     if (position !== 'sticky') return
     const above = parseFloat(top) + stage.offsetHeight + tabRefs.current.size.offsetHeight
