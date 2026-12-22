@@ -345,10 +345,10 @@ function FacetGroups({ idPrefix, facetOptions, filters, onToggle }) {
   return (
     <>
       <FacetGroup id={`${idPrefix}-usage`} title={t('usage')} options={facetOptions.usage} selected={filters.usage} onToggle={(value) => onToggle('category', value)} />
-      <FacetGroup id={`${idPrefix}-collection`} title={t('collectionFilter')} options={facetOptions.collections} selected={filters.collections} onToggle={(value) => onToggle('collection', value)} />
       {facetOptions.colours.length > 1 && (
         <FacetGroup id={`${idPrefix}-colour`} title={c('colour')} options={facetOptions.colours} selected={filters.colours} onToggle={(value) => onToggle('colour', value)} visibleCount={facetOptions.colours.length} className="is-colours" />
       )}
+      <FacetGroup id={`${idPrefix}-collection`} title={t('collectionFilter')} options={facetOptions.collections} selected={filters.collections} onToggle={(value) => onToggle('collection', value)} />
       {facetOptions.fibres.length > 1 && (
         <FacetGroup id={`${idPrefix}-fibre`} title={t('composition')} options={facetOptions.fibres} selected={filters.fibres} onToggle={(value) => onToggle('fibre', value)} />
       )}
