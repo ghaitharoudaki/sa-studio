@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { createFabric, uploadFabricImage, updateFabric, validateFabricImage, saveFabricColors, fetchFabricColors, optimizeImageFile, uploadSwatchImage } from '../data/fabrics'
+import { colourFilterReady, createFabric, uploadFabricImage, updateFabric, validateFabricImage, saveColourGroups, saveFabricColors, fetchFabricColors, optimizeImageFile, uploadSwatchImage } from '../data/fabrics'
+import { COLOUR_DOTS, COLOUR_ORDER, colourLabel } from '../lib/colourGroups'
+import { detectColourMap } from '../lib/readColours'
 import CategoryPicker from './CategoryPicker'
 import SwatchCropper from './SwatchCropper'
 import { useSite } from '../context/SiteContext'
@@ -23,6 +25,8 @@ const initialForm = {
   pattern_repeat_cm: '',
   swatch_source: '',
   swatch_crop: null,
+  color_groups: null,
+  color_groups_edited: false,
 }
 
 const getForm = (fabric) => fabric ? {
@@ -45,7 +49,11 @@ const getForm = (fabric) => fabric ? {
   pattern_repeat_cm: fabric.pattern_repeat_cm ?? '',
   swatch_source: fabric.swatch_source || '',
   swatch_crop: fabric.swatch_crop || null,
+  color_groups: fabric.color_groups || null,
+  color_groups_edited: fabric.color_groups_edited === true,
 } : initialForm
+
+const photoList = (image, colours) => JSON.stringify([image || '', ...colours.map((colour) => colour.image).filter(Boolean)])
 
 // Stable keys for colour rows, so typing a colour name doesn't remount its row.
 let colorRowCount = 0
@@ -55,7 +63,7 @@ const makeColorRow = (values = {}) => {
 }
 
 export default function FabricForm({ fabric = null, onSubmit, onCancel, isLoading = false }) {
-  const { t, tf } = useSite()
+  const { t, tf, language } = useSite()
   const [form, setForm] = useState(() => getForm(fabric))
   const [imageFiles, setImageFiles] = useState([])
   const [previewUrls, setPreviewUrls] = useState(() => getForm(fabric).images)
@@ -67,6 +75,9 @@ export default function FabricForm({ fabric = null, onSubmit, onCancel, isLoadin
   const [swatchFile, setSwatchFile] = useState(null)
   const [swatchPreview, setSwatchPreview] = useState('')
   const [swatchNote, setSwatchNote] = useState('')
+  const [readingColours, setReadingColours] = useState(false)
+  // The photos as last saved: new ones mean the colours must be read again.
+  const savedPhotosRef = useRef(photoList(fabric?.image, []))
   // { target: 'main' | colour index, src, mode: 'crop' | 'upload', ownsSrc }
   const [cropper, setCropper] = useState(null)
   const swatchInputRef = useRef(null)
@@ -85,10 +96,11 @@ export default function FabricForm({ fabric = null, onSubmit, onCancel, isLoadin
   useEffect(() => {
     if (fabric?.id) {
       fetchFabricColors(fabric.id).then((rows) => {
+        savedPhotosRef.current = photoList(fabric.image, rows)
         setColorVariants(rows.map((r) => makeColorRow({ color_name: r.color_name, image: r.image, swatch_image: r.swatch_image || '' })))
       })
     }
-  }, [fabric?.id])
+  }, [fabric?.id, fabric?.image])
 
   const makeBlobUrl = (blob) => {
     const url = URL.createObjectURL(blob)
@@ -178,6 +190,32 @@ export default function FabricForm({ fabric = null, onSubmit, onCancel, isLoadin
     setColorVariants((current) => current.filter((_, i) => i !== index))
   }
 
+  // ---- Colours for the catalogue filter ----
+
+  // A tick by hand marks the fabric as corrected, so automatic sorting leaves
+  // it alone from then on. A colour added by hand uses the main photo.
+  const toggleColourGroup = (group) => setForm((current) => {
+    const next = { ...(current.color_groups || {}) }
+    if (group in next) delete next[group]
+    else next[group] = ''
+    return { ...current, color_groups: next, color_groups_edited: true }
+  })
+
+  // Reads the photos shown in the form now; saving stores their final addresses.
+  const readColoursAgain = async () => {
+    setReadingColours(true)
+    const { map } = await detectColourMap({ image: previewUrls[0], colours: colorVariants.filter((variant) => variant.image) })
+    setReadingColours(false)
+    if (!map) {
+      showMessage(t('filterColoursFailed'), true)
+      return
+    }
+    showMessage('')
+    // Never sorted, as far as saving is concerned: it reads the saved photos.
+    savedPhotosRef.current = ''
+    setForm((current) => ({ ...current, color_groups: map, color_groups_edited: false }))
+  }
+
   // ---- 3D swatch ----
 
   // Photos the cropper can start from: the fabric's photos and colour photos.
@@ -264,8 +302,18 @@ export default function FabricForm({ fabric = null, onSubmit, onCancel, isLoadin
     setColorVariants((current) => current.map((c, i) => (i === index ? { ...c, swatch_image: '', swatchFile: null, swatchPreview: '' } : c)))
   }
 
+  // Save stays off until everything is stored, so a second press can't add the
+  // fabric twice.
   const handleSubmit = async (event) => {
     event.preventDefault()
+    try {
+      await saveForm()
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const saveForm = async () => {
     if (!form.categories.length) {
       showMessage(t('chooseCategory'), true)
       return
@@ -309,8 +357,18 @@ export default function FabricForm({ fabric = null, onSubmit, onCancel, isLoadin
     const swatchCrop = swatchImage && form.swatch_source === 'crop' && form.swatch_crop ? { ...form.swatch_crop, source: savedCropSource } : null
     const repeatValue = String(form.pattern_repeat_cm ?? '').trim()
 
+    // Colours are read again after saving when photos changed. A corrected
+    // fabric keeps its ticks; one whose photo was removed shows the main photo.
+    const colourPhotos = new Set(colorVariants.map((variant) => variant.image))
+    const readColours = !form.color_groups_edited
+      && (!form.color_groups || savedPhotosRef.current !== photoList(previewUrls[0], colorVariants))
+    const correctedColours = Object.fromEntries(
+      Object.entries(form.color_groups || {}).map(([group, image]) => [group, colourPhotos.has(image) && !image.startsWith('blob:') ? image : '']),
+    )
+
     const payload = {
       ...form,
+      color_groups: readColours ? null : (form.color_groups_edited ? correctedColours : form.color_groups),
       image: imageUrls[0] || '',
       images: imageUrls,
       ...(fabric?.id ? { id: fabric.id } : {}),
@@ -332,8 +390,6 @@ export default function FabricForm({ fabric = null, onSubmit, onCancel, isLoadin
       result = await createFabric(payload)
     }
 
-    setSaving(false)
-
     if (result.error) {
       console.error('Fabric save error:', result.error)
       showMessage(`Save failed: ${result.error.message}`, true)
@@ -341,6 +397,7 @@ export default function FabricForm({ fabric = null, onSubmit, onCancel, isLoadin
     }
 
     const savedId = result.data?.id || fabric?.id
+    let savedColours = []
     if (savedId && colorVariants.length) {
       const colorUploads = await Promise.all(colorVariants.map(async (variant) => (
         variant.file ? uploadFabricImage(await optimizeImageFile(variant.file, { maxDimension: 1400, quality: 0.82 })) : Promise.resolve({ data: variant.image, error: null })
@@ -373,6 +430,15 @@ export default function FabricForm({ fabric = null, onSubmit, onCancel, isLoadin
         showMessage(`Fabric saved, but colors failed to save: ${colorError.message}`, true)
         return
       }
+      savedColours = uploadedColors
+    }
+
+    // If this fails the fabric stays "not sorted yet", and "Sort by colour" in
+    // the list picks it up.
+    if (savedId && readColours && colourFilterReady()) {
+      const { map } = await detectColourMap({ image: payload.image, colours: savedColours })
+      const { error: groupsError } = map ? await saveColourGroups(savedId, map) : { error: new Error('No photo could be read.') }
+      if (groupsError) console.error('Colour sorting error:', groupsError)
     }
 
     setForm(initialForm)
@@ -558,6 +624,34 @@ export default function FabricForm({ fabric = null, onSubmit, onCancel, isLoadin
           + {t('addColor')}
         </button>
       </div>
+
+      {colourFilterReady() && (
+        <fieldset className="md:col-span-2 border border-cream-dark p-4">
+          <legend className="px-2 text-[10px] tracking-[0.2em] uppercase text-charcoal-light">{t('filterColours')}</legend>
+          <p className="mb-4 text-sm text-charcoal-light">{t(form.color_groups_edited ? 'filterColoursEdited' : form.color_groups ? 'filterColoursHelp' : 'filterColoursPending')}</p>
+          <div className="flex flex-wrap gap-2">
+            {COLOUR_ORDER.map((group) => {
+              const isOn = group in (form.color_groups || {})
+              return (
+                <button
+                  key={group}
+                  type="button"
+                  aria-pressed={isOn}
+                  onClick={() => toggleColourGroup(group)}
+                  className={`inline-flex min-h-[44px] items-center gap-2 border px-3 text-sm ${isOn ? 'border-forest bg-white text-charcoal' : 'border-cream-dark text-charcoal-light'}`}
+                >
+                  <span aria-hidden="true" className="h-4 w-4 rounded-full border border-charcoal/20" style={{ backgroundColor: COLOUR_DOTS[group] }} />
+                  {colourLabel(group, language)}
+                  {isOn && <span aria-hidden="true">✓</span>}
+                </button>
+              )
+            })}
+          </div>
+          <button type="button" onClick={readColoursAgain} disabled={readingColours || !previewUrls.length} className={`${outlineButton} mt-4`}>
+            {readingColours ? t('filterColoursReading') : t('filterColoursRead')}
+          </button>
+        </fieldset>
+      )}
 
       {/* Save stays in reach on long forms. */}
       <div className="md:col-span-2 md:sticky md:bottom-0 z-10 -mx-5 md:-mx-8 -mb-5 md:-mb-8 flex items-center justify-between gap-4 flex-wrap border-t border-cream-dark bg-cream px-5 md:px-8 py-4">

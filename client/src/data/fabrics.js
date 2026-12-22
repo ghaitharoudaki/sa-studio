@@ -331,7 +331,7 @@ function addColourFields(row, formData, normalized) {
   }
 }
 
-const ensureAdminSession = async () => {
+export const ensureAdminSession = async () => {
   const { data: current } = await supabase.auth.getSession()
   if (!current.session) {
     return { session: null, error: new Error('Your admin session expired. Sign in again and retry.') }

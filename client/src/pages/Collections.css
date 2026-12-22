@@ -180,6 +180,14 @@
 .cat-check input:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
 .cat-check:hover,
 .cat-check:has(input:checked) { color: var(--text-primary); }
+.cat-check-dot {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+}
+.cat-facet-list.is-colours { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 20px; }
 .cat-check-label { flex: 1 1 auto; min-width: 0; }
 .cat-check-count { color: var(--text-secondary); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
 

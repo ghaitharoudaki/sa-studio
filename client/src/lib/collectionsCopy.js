@@ -3,6 +3,7 @@
 const COPY = {
   en: {
     filter: 'Filter',
+    colour: 'Colour',
     allCollections: 'All collections',
     allDesigns: 'All designs',
     viewSwitch: 'Show',
@@ -22,6 +23,7 @@ const COPY = {
   },
   ar: {
     filter: 'تصفية',
+    colour: 'اللون',
     allCollections: 'كل المجموعات',
     allDesigns: 'كل التصاميم',
     viewSwitch: 'عرض',

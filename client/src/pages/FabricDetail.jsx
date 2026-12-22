@@ -1,9 +1,10 @@
-import { useParams, Link, useNavigate } from 'react-router-dom'
+import { useParams, Link, useLocation, useNavigate } from 'react-router-dom'
 import { SHOWROOMS, fetchFabricById, fetchFabricColors, getWebpSource } from '../data/fabrics'
 import { useState, useEffect, useRef, lazy, Suspense } from 'react'
 import { useSite } from '../context/SiteContext'
 import { getCategoryTranslationKey, getSpecTranslationKey } from '../lib/i18nHelpers'
-import { collectionKey, formatComposition, tidyDescription } from '../lib/fabricFacets'
+import { cardPhoto } from '../lib/colourGroups'
+import { collectionKey, formatComposition, readListParam, tidyDescription } from '../lib/fabricFacets'
 import { fabricQuoteMessage, whatsappLink } from '../lib/quote'
 import { fabricDetailCopy } from '../lib/fabricDetailCopy'
 import SEO from '../components/SEO'
@@ -131,6 +132,7 @@ export default function FabricDetail() {
   const { id } = useParams()
   const navigate = useNavigate()
   const [magnifier, setMagnifier] = useState(null)
+  const location = useLocation()
   const [activeImage, setActiveImage] = useState('')
   const [colors, setColors] = useState([])
   const [activeColor, setActiveColor] = useState(null)
@@ -197,7 +199,10 @@ export default function FabricDetail() {
 
   const fabric = catalogueFabric || (directFabric?.id === id ? directFabric : null)
   const imageUrls = fabric?.images?.length ? fabric.images : (fabric?.image ? [fabric.image] : [])
-  const displayedImage = activeImage || imageUrls[0]
+  // Opened from a catalogue filtered by colour: start on the photo its card showed.
+  const pickedPhoto = cardPhoto(fabric, readListParam(new URLSearchParams(location.search), 'colour'))
+  const startImage = pickedPhoto && pickedPhoto !== fabric?.image ? pickedPhoto : imageUrls[0]
+  const displayedImage = activeImage || startImage
   const galleryImages = [...new Set([...imageUrls, ...colors.map((color) => color.image).filter(Boolean)])]
   const selectedColor = activeColor || colors.find((color) => color.image === displayedImage) || null
   const quoteHref = fabric ? whatsappLink(fabricQuoteMessage(fabric, { colorName: selectedColor?.color_name || '', language })) : ''
@@ -240,7 +245,7 @@ export default function FabricDetail() {
   // if its swatch had been clicked; null means the main swatch and photo.
   const handleViewer3dColor = (color) => {
     setActiveColor(color)
-    setActiveImage(color?.image || '')
+    setActiveImage(color?.image || imageUrls[0] || '')
     setMagnifier(null)
   }
 
