@@ -428,7 +428,7 @@ export async function fetchFabricById(fabricId) {
 const COLOR_COLUMNS = 'id,fabric_id,color_name,image,swatch_image,sort_order'
 const LEGACY_COLOR_COLUMNS = 'id,fabric_id,color_name,image,sort_order'
 
-export async function fetchFabricColors(fabricId) {
+export async function fetchFabricColors(fabricId, { throwOnError = false } = {}) {
   if (!supabase) return []
   const queryColors = (columns) => supabase
     .from('fabric_colors')
@@ -444,6 +444,7 @@ export async function fetchFabricColors(fabricId) {
 
   if (error) {
     console.error('Supabase fabric colors fetch error:', error)
+    if (throwOnError) throw error
     return []
   }
   return (data || []).map((row) => ({ ...row, swatch_image: String(row.swatch_image || '').trim() }))

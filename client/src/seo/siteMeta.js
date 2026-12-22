@@ -25,20 +25,25 @@ export const ROUTE_META = {
       "Explore SA Studio's edit of upholstery fabrics, curtains and wallpaper for interiors with character, available at our Damascus showrooms.",
     image: '/collections-bg.jpg',
   },
+  '/design-your-room': {
+    title: 'Design Your Room in 3D | SA Studio Damascus',
+    description:
+      'Build a simple 3D version of your room, try SA Studio fabrics on the couches and wallpaper on the walls, and book a session at our showroom.',
+  },
   '/about': {
     title: 'Our Story | SA Studio Damascus',
     description:
       'Meet SA Studio and discover two decades of personal curation, European textiles and design-led service in Damascus.',
   },
   '/contact': {
-    title: 'Contact SA Studio | Showrooms & Quotations in Damascus',
+    title: 'Contact SA Studio | Book a Showroom Session in Damascus',
     description:
-      'Contact SA Studio in Damascus for luxury fabrics, wallpaper, interior collaborations and tailored quotations. Showrooms in Abou Rummaneh and Al Somariah.',
+      'Contact SA Studio in Damascus for luxury fabrics, wallpaper and interior collaborations, or book a session at our showrooms in Abou Rummaneh and Al Somariah.',
     image: '/Contact%20Page%20Pic.jpg',
   },
   '/privacy': {
     title: 'Privacy Policy | SA Studio',
-    description: 'Learn how SA Studio collects and uses contact and quotation inquiry details.',
+    description: 'Learn how SA Studio collects and uses contact and booking inquiry details.',
   },
 }
 
@@ -61,15 +66,20 @@ export const ROUTE_META_AR = {
       'اكتشف مجموعة استوديو SA من أقمشة التنجيد والستائر وورق الجدران للمساحات الداخلية المميزة، متوفرة في صالتي العرض في دمشق.',
     image: '/collections-bg.jpg',
   },
+  '/design-your-room': {
+    title: 'صمّم غرفتك بثلاثة أبعاد | SA Studio دمشق',
+    description:
+      'ابنِ نموذجاً ثلاثي الأبعاد لغرفتك، وجرّب أقمشة استوديو SA على الكنب وورق الجدران على الجدران، ثم احجز جلسة في صالة العرض.',
+  },
   '/about': {
     title: 'قصتنا | SA Studio دمشق',
     description:
       'تعرّف على استوديو SA: أكثر من عشرين عاماً من الاختيار الدقيق للأقمشة الأوروبية والخدمة المتخصصة في التصميم الداخلي في دمشق.',
   },
   '/contact': {
-    title: 'تواصل مع SA Studio | صالات العرض وعروض الأسعار في دمشق',
+    title: 'تواصل مع SA Studio | احجز جلسة في صالة العرض في دمشق',
     description:
-      'تواصل مع استوديو SA في دمشق للأقمشة الفاخرة وورق الجدران والتعاون في التصميم الداخلي وعروض الأسعار. صالتا عرض في أبو رمانة والسومرية.',
+      'تواصل مع استوديو SA في دمشق للأقمشة الفاخرة وورق الجدران والتعاون في التصميم الداخلي، أو احجز جلسة في إحدى صالتي العرض في أبو رمانة والسومرية.',
     image: '/Contact%20Page%20Pic.jpg',
   },
 }

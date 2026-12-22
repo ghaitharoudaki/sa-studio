@@ -4,7 +4,7 @@ import { Link, useLocation } from 'react-router-dom'
 import logo from '../assets/logo-nav.png'
 import darkLogo from '../assets/logo-nav-dark.png'
 import { useSite } from '../context/SiteContext'
-import { fabricQuoteMessage, genericQuoteMessage, whatsappLink } from '../lib/quote'
+import { genericBookingMessage, whatsappLink } from '../lib/booking'
 import { useFavorites } from '../hooks/useFavorites'
 
 function ThemeIcon({ theme }) {
@@ -50,18 +50,17 @@ export default function Navbar() {
   const [navExpanded, setNavExpanded] = useState(true)
   const [mobileOpen, setMobileOpen] = useState(false)
   const location = useLocation()
-  const { theme, toggleTheme, toggleLanguage, t, language, quoteTarget } = useSite()
+  const { theme, toggleTheme, toggleLanguage, t, language, bookingMessage } = useSite()
   const { favoriteIds } = useFavorites()
   // On a fabric page the header button asks about that fabric (and colour).
-  const quotationLink = whatsappLink(quoteTarget?.fabric
-    ? fabricQuoteMessage(quoteTarget.fabric, { colorName: quoteTarget.colorName, language })
-    : genericQuoteMessage(language))
+  const bookingLink = whatsappLink(bookingMessage || genericBookingMessage(language))
   const themeLabel = theme === 'light' ? t('switchToDark') : t('switchToLight')
 
   const links = [
     { to: '/', label: t('home') },
     { to: '/about', label: t('about') },
     { to: '/collections', label: t('collections') },
+    { to: '/design-your-room', label: t('designRoom') },
     { to: '/contact', label: t('contactUs') },
   ]
 
@@ -109,26 +108,26 @@ export default function Navbar() {
                 {favoriteIds.length > 0 && <b aria-hidden="true">{favoriteIds.length}</b>}
               </Link>
               <a
-                href={quotationLink}
+                href={bookingLink}
                 target="_blank"
                 rel="noreferrer"
-                className="site-nav-quotation whitespace-nowrap overflow-hidden text-ellipsis max-w-[160px] lg:max-w-none text-xs px-4 py-2 flex items-center justify-center shrink-0"
+                className="site-nav-booking whitespace-nowrap overflow-hidden text-ellipsis max-w-[160px] lg:max-w-none text-xs px-4 py-2 flex items-center justify-center shrink-0"
               >
-                <span>{t('requestQuotation')}</span>
+                <span>{t('bookSession')}</span>
               </a>
             </div>
 
             <div className="site-nav-mobile-tools flex md:hidden items-center gap-1 flex-shrink min-w-0">
               <LanguageSwitch language={language} onSwitch={toggleLanguage} label={t('language')} />
               <a
-                href={quotationLink}
+                href={bookingLink}
                 target="_blank"
                 rel="noreferrer"
-                aria-label={t('requestQuotation')}
-                className="site-nav-quotation site-nav-quotation--compact min-w-0 shrink"
+                aria-label={t('bookSession')}
+                className="site-nav-booking site-nav-booking--compact min-w-0 shrink"
               >
                 {/* The 44px link is the tap target; the smaller pill inside is what you see */}
-                <span>{t('requestQuotationShort') || t('requestQuotation')}</span>
+                <span>{t('bookSessionShort')}</span>
               </a>
               <Link to="/favorites" className="site-nav-favorites" aria-label={favoritesLabel} title={t('favorites')}>
                 <HeartIcon />

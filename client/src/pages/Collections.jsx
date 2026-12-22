@@ -7,7 +7,7 @@ import { formatCount, getCategoryTranslationKey } from '../lib/i18nHelpers'
 import { buildFacets, collectionKey, fibreLabel, formatComposition, matchesFacets, readListParam } from '../lib/fabricFacets'
 import { COLOUR_DOTS, cardPhoto, colourLabel } from '../lib/colourGroups'
 import { collectionsCopy } from '../lib/collectionsCopy'
-import { genericQuoteMessage, whatsappLink } from '../lib/quote'
+import { genericBookingMessage, whatsappLink } from '../lib/booking'
 import SEO from '../components/SEO'
 import { useFavorites } from '../hooks/useFavorites'
 import { useModalBehavior } from '../hooks/useModalBehavior'
@@ -240,9 +240,9 @@ function ComparisonDialog({ fabrics, onClose, onRemove }) {
               </section>
             ))}
             <section className="comparison-mobile-detail-row">
-              <h3>{t('compareQuote')}</h3>
+              <h3>{t('compareBook')}</h3>
               <div>
-                {fabrics.map((fabric) => <p key={fabric.id}><strong>{fabric.name}</strong><Link to={`/collections/${fabric.id}`} className="comparison-quote-link">{t('compareViewQuote')}</Link></p>)}
+                {fabrics.map((fabric) => <p key={fabric.id}><strong>{fabric.name}</strong><Link to={`/collections/${fabric.id}`} className="comparison-booking-link">{t('compareViewBook')}</Link></p>)}
               </div>
             </section>
           </div>
@@ -273,7 +273,7 @@ function ComparisonDialog({ fabrics, onClose, onRemove }) {
               <tr><th scope="row">{t('compareCollection')}</th>{fabrics.map((fabric) => <td key={fabric.id}>{fabric.collection || '—'}</td>)}</tr>
               <tr><th scope="row">{t('compareColorVariants')}</th>{fabrics.map((fabric) => <td key={fabric.id}>{fabric.colorCount || (fabric.image ? t('compareGalleryAvailable') : t('compareUnavailable'))}</td>)}</tr>
               {specKeys.map((key) => <tr key={key}><th scope="row">{key}</th>{fabrics.map((fabric) => <td key={fabric.id}>{fabric.specs?.[key] || '—'}</td>)}</tr>)}
-              <tr><th scope="row">{t('compareQuote')}</th>{fabrics.map((fabric) => <td key={fabric.id}><Link to={`/collections/${fabric.id}`} className="comparison-quote-link">{t('compareViewQuote')}</Link></td>)}</tr>
+              <tr><th scope="row">{t('compareBook')}</th>{fabrics.map((fabric) => <td key={fabric.id}><Link to={`/collections/${fabric.id}`} className="comparison-booking-link">{t('compareViewBook')}</Link></td>)}</tr>
             </tbody>
           </table>
         </div>
@@ -814,7 +814,7 @@ export default function Collections() {
               <p>{t('loadErrorBody')}</p>
               <div className="cat-empty-actions">
                 <button type="button" className="is-primary" onClick={reloadFabrics}>{t('tryAgain')}</button>
-                <a href={whatsappLink(genericQuoteMessage(language))} target="_blank" rel="noreferrer">{t('chatWhatsApp')}</a>
+                <a href={whatsappLink(genericBookingMessage(language))} target="_blank" rel="noreferrer">{t('chatWhatsApp')}</a>
               </div>
             </div>
           ) : items.length === 0 ? (

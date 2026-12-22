@@ -5,7 +5,7 @@ import { useSite } from '../../context/SiteContext'
 import { ArrowIcon } from './Icons'
 import { BLOCK_BODY, BLOCK_H2, BLOCK_TEXT, BLOCK_Y, CONTAINER, EYEBROW, UNDERLINE_LINK } from './ui'
 
-// Block 3 (Arte's "Projects" text, without a photo: the showroom photos aren't repeated).
+// Block 5 (Arte's "Projects" text, without a photo: the showroom photos aren't repeated).
 // PARTNER_BRANDS is a selection, so the copy always ends "and many more" and never counts them.
 export default function HomeHouses() {
   const { t, language } = useSite()

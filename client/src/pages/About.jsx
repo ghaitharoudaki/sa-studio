@@ -179,9 +179,9 @@ export default function About() {
               fontFamily: 'var(--font-display)',
               fontWeight: 300,
               letterSpacing: '-0.01em',
-              lineHeight: 1,
+              lineHeight: 1.15,
             }}
-            className="text-2xl md:text-6xl"
+            className="text-balance text-2xl md:text-6xl"
           >
             {t('aboutQuote')}
           </p>
@@ -222,8 +222,8 @@ export default function About() {
               color: 'var(--text-primary)',
               fontFamily: 'var(--font-display)',
               fontWeight: 400,
-              lineHeight: 0.95,
-              letterSpacing: '-0.04em',
+              lineHeight: 1.1,
+              letterSpacing: '-0.02em',
             }}
           >
             {t('aboutStoryHeading')}

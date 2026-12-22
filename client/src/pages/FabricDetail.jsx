@@ -5,7 +5,7 @@ import { useSite } from '../context/SiteContext'
 import { getCategoryTranslationKey, getSpecTranslationKey } from '../lib/i18nHelpers'
 import { cardPhoto } from '../lib/colourGroups'
 import { collectionKey, formatComposition, readListParam, tidyDescription } from '../lib/fabricFacets'
-import { fabricQuoteMessage, whatsappLink } from '../lib/quote'
+import { fabricBookingMessage, whatsappLink } from '../lib/booking'
 import { fabricDetailCopy } from '../lib/fabricDetailCopy'
 import SEO from '../components/SEO'
 import { fabricTitle, fabricDescription } from '../seo/siteMeta'
@@ -144,7 +144,7 @@ export default function FabricDetail() {
   const [touchStart, setTouchStart] = useState(null)
   // A shared fabric link loads that one fabric first instead of waiting for the whole catalogue.
   const [directFabric, setDirectFabric] = useState(null)
-  const { t, tf, language, fabrics, isLoadingFabrics, setQuoteTarget } = useSite()
+  const { t, tf, language, fabrics, isLoadingFabrics, setBookingMessage } = useSite()
   const { d, df } = fabricDetailCopy(language)
   const { isFavorite, toggleFavorite } = useFavorites()
   const isRtl = language === 'ar'
@@ -205,16 +205,14 @@ export default function FabricDetail() {
   const displayedImage = activeImage || startImage
   const galleryImages = [...new Set([...imageUrls, ...colors.map((color) => color.image).filter(Boolean)])]
   const selectedColor = activeColor || colors.find((color) => color.image === displayedImage) || null
-  const quoteHref = fabric ? whatsappLink(fabricQuoteMessage(fabric, { colorName: selectedColor?.color_name || '', language })) : ''
+  const bookingText = fabric ? fabricBookingMessage(fabric, { colorName: selectedColor?.color_name || '', language }) : ''
+  const bookingHref = bookingText && whatsappLink(bookingText)
 
-  // Lets the header's quote button send this fabric (and colour) too.
-  const quoteFabric = fabric || null
-  const quoteColor = selectedColor?.color_name || ''
+  // Lets the header's booking button send this fabric (and colour) too.
   useEffect(() => {
-    if (!quoteFabric) return undefined
-    setQuoteTarget({ fabric: quoteFabric, colorName: quoteColor })
-    return () => setQuoteTarget(null)
-  }, [quoteFabric, quoteColor, setQuoteTarget])
+    setBookingMessage(bookingText)
+    return () => setBookingMessage('')
+  }, [bookingText, setBookingMessage])
 
   const showImage = (image) => {
     setActiveImage(image)
@@ -408,9 +406,9 @@ export default function FabricDetail() {
         {description && <p className="fd-desc" dir="auto">{description}</p>}
 
         <div className="fd-actions">
-          <a href={quoteHref} target="_blank" rel="noreferrer" className="fabric-quote-button fd-quote">
+          <a href={bookingHref} target="_blank" rel="noreferrer" className="fabric-booking-button fd-booking">
             <WhatsAppIcon />
-            {t('askForQuote')}
+            {t('bookSession')}
           </a>
           {showroom?.mapsLink && (
             <a href={showroom.mapsLink} target="_blank" rel="noreferrer" className="fabric-showroom-button fd-showroom">
@@ -566,11 +564,11 @@ export default function FabricDetail() {
                       <HeartIcon filled={favorite} />
                     </button>
                     <a
-                      href={quoteHref}
+                      href={bookingHref}
                       target="_blank"
                       rel="noreferrer"
-                      aria-label={swatch.colour ? df('quoteColour', { color: swatch.name }) : df('quoteFabric', { name: fabric.name })}
-                      title={t('askForQuote')}
+                      aria-label={swatch.colour ? df('bookColour', { color: swatch.name }) : df('bookFabric', { name: fabric.name })}
+                      title={t('bookSession')}
                     >
                       <WhatsAppIcon />
                     </a>
@@ -628,7 +626,7 @@ export default function FabricDetail() {
         </section>
       )}
 
-      {/* Phones: favourite + quote stay in reach, just above the bottom nav. */}
+      {/* Phones: favourite + booking stay in reach, just above the bottom nav. */}
       <div className="fabric-action-bar md:hidden">
         <button
           type="button"
@@ -639,9 +637,9 @@ export default function FabricDetail() {
         >
           <HeartIcon filled={favorite} />
         </button>
-        <a href={quoteHref} target="_blank" rel="noreferrer" className="fabric-action-bar-quote">
+        <a href={bookingHref} target="_blank" rel="noreferrer" className="fabric-action-bar-booking">
           <WhatsAppIcon />
-          {t('askForQuote')}
+          {t('bookSession')}
         </a>
       </div>
 
