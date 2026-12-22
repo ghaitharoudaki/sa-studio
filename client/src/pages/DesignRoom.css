@@ -83,6 +83,13 @@
 /* Fabrics */
 .room-search { width: 100%; min-height: 44px; padding: 0 12px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--bg); color: var(--text-primary); font-size: 16px; }
 .room-search::placeholder { color: var(--text-secondary); font-size: 14px; }
+.room-filter { display: grid; grid-template-columns: repeat(6, 1fr); margin-top: 10px; }
+.room-filter p { display: flex; grid-column: 1 / -1; justify-content: space-between; font-size: 13px; }
+.room-dot { display: grid; place-items: center; min-height: 44px; }
+.room-dot::before { content: ''; width: 28px; height: 28px; border: 1px solid var(--border-strong); border-radius: 50%; background: var(--dot); }
+.room-dot:hover::before { border-color: var(--green-text); }
+.room-dot[aria-pressed='true']::before { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--green-text); }
+.room-swatch[aria-busy='true'] img { opacity: 0.5; }
 .room-chosen { grid-column: 1 / -1; padding: 12px; border-radius: 8px; background: var(--surface-muted); font-size: 14px; }
 .room-chosen > p:first-child { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .room-chosen strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
