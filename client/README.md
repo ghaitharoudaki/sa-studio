@@ -47,6 +47,19 @@ filter), fix anything that's off, then **Publish**.
   limits visitors to published fabrics.
 - `npm test` checks the reading logic against sample pages.
 
+## Design your room
+
+`/design-your-room` lets visitors build a simple 3D version of their room and try
+the catalogue's fabrics (on couches) and wallpapers (on walls) in it.
+
+- The rules (size limits, what can be placed, staying inside the walls) are in
+  `src/lib/roomPlan.js`. To add a piece, add it to `PIECES` there, draw it in
+  `PieceShape` (`src/components/roomDesigner/Furniture.jsx`), and give it a name
+  in `src/lib/roomCopy.js` and an icon in `src/components/roomDesigner/icons.jsx`.
+- A fabric appears if it has the right category and a photo or 3D swatch. A
+  proper swatch with its pattern repeat gives a true-to-scale result.
+- The room is kept only in the visitor's browser; nothing is stored in Supabase.
+
 ## SEO
 
 - Page titles and descriptions live in `src/seo/siteMeta.js`. The `<SEO>` component and the build step both read from it.

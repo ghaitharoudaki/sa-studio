@@ -168,6 +168,20 @@ function CameraRig({ preset, reducedMotion, controlsRef }) {
       reset() {
         moveTo(startView())
       },
+      // Turns to look from the given azimuth, the short way round.
+      faceTo(degrees) {
+        const to = current()
+        const turn = toRad(degrees) - to.theta
+        to.theta += Math.atan2(Math.sin(turn), Math.cos(turn))
+        if (azimuth) to.theta = MathUtils.clamp(to.theta, azimuth[0], azimuth[1])
+        moveTo(to)
+      },
+      // Where the camera looks from, in degrees round the room.
+      azimuth: () => MathUtils.radToDeg(current().theta),
+      // Off while something in the scene is being dragged.
+      setEnabled(enabled) {
+        controls.enabled = enabled
+      },
     }
     invalidate()
 
@@ -202,8 +216,11 @@ function CameraRig({ preset, reducedMotion, controlsRef }) {
   return null
 }
 
+const STUDIO_FOG = [8, 18]
+
 // showFloor is off while the room view lays its own floor over the studio's.
-export default function SceneStage({ tier, reducedMotion, preset, backdrop = LIGHT_BACKDROP, showFloor = true, controlsRef, onContextLost, children }) {
+// fog is [near, far] in metres; the room designer's camera stands further back.
+export default function SceneStage({ tier, reducedMotion, preset, backdrop = LIGHT_BACKDROP, fog = STUDIO_FOG, showFloor = true, controlsRef, onContextLost, children }) {
   const tones = backdrop
   const glOptions = useMemo(
     () => ({ antialias: tier === 'high', powerPreference: 'default', toneMapping: NeutralToneMapping, toneMappingExposure: 1 }),
@@ -246,7 +263,7 @@ export default function SceneStage({ tier, reducedMotion, preset, backdrop = LIG
       onCreated={handleCreated}
     >
       <color attach="background" args={[tones.sky]} />
-      <fog attach="fog" args={[tones.haze, 8, 18]} />
+      <fog attach="fog" args={[tones.haze, ...fog]} />
       <Backdrop sky={tones.sky} haze={tones.haze} />
       {showFloor && <Floor colour={tones.floor} />}
       <directionalLight position={[-3, 5, 4]} intensity={1.2} />

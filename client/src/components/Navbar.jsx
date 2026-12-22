@@ -62,6 +62,7 @@ export default function Navbar() {
     { to: '/', label: t('home') },
     { to: '/about', label: t('about') },
     { to: '/collections', label: t('collections') },
+    { to: '/design-your-room', label: t('designRoom') },
     { to: '/contact', label: t('contactUs') },
   ]
 

@@ -138,12 +138,12 @@ export function setRoomSize(room, patch) {
 }
 
 // finish: { kind: 'paint', colour } or { kind: 'wallpaper', fabricId }.
-export const setWall = (room, wall, finish) => ({
-  ...room,
-  walls: wall === 'all'
-    ? Object.fromEntries(WALLS.map((name) => [name, { ...finish }]))
-    : { ...room.walls, [wall]: { ...finish } },
-})
+export function setWall(room, wall, finish) {
+  const targets = wall === 'all' ? WALLS : [wall]
+  const same = (a) => a.kind === finish.kind && a.colour === finish.colour && a.fabricId === finish.fabricId
+  if (targets.every((name) => same(room.walls[name]))) return room
+  return { ...room, walls: { ...room.walls, ...Object.fromEntries(targets.map((name) => [name, { ...finish }])) } }
+}
 
 export const clearRoom = (room) => ({ ...room, walls: plainWalls(), items: [] })
 

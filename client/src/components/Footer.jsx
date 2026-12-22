@@ -125,6 +125,7 @@ export default function Footer() {
             {[
               { to: '/',            label: t('home') },
               { to: '/collections', label: t('collections') },
+              { to: '/design-your-room', label: t('designRoom') },
               { to: '/about',       label: t('about') },
               { to: '/contact',     label: t('contactUs') },
               { to: '/privacy',     label: t('privacy') },

@@ -25,6 +25,11 @@ export const ROUTE_META = {
       "Explore SA Studio's edit of upholstery fabrics, curtains and wallpaper for interiors with character, available at our Damascus showrooms.",
     image: '/collections-bg.jpg',
   },
+  '/design-your-room': {
+    title: 'Design Your Room in 3D | SA Studio Damascus',
+    description:
+      'Build a simple 3D version of your room, try SA Studio fabrics on the couches and wallpaper on the walls, and ask for a quote.',
+  },
   '/about': {
     title: 'Our Story | SA Studio Damascus',
     description:
@@ -60,6 +65,11 @@ export const ROUTE_META_AR = {
     description:
       'اكتشف مجموعة استوديو SA من أقمشة التنجيد والستائر وورق الجدران للمساحات الداخلية المميزة، متوفرة في صالتي العرض في دمشق.',
     image: '/collections-bg.jpg',
+  },
+  '/design-your-room': {
+    title: 'صمّم غرفتك ثلاثية الأبعاد | SA Studio دمشق',
+    description:
+      'ابنِ نموذجاً ثلاثي الأبعاد لغرفتك، وجرّب أقمشة استوديو SA على الكنب وورق الجدران على الجدران، ثم اطلب عرض سعر.',
   },
   '/about': {
     title: 'قصتنا | SA Studio دمشق',
