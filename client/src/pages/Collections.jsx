@@ -5,6 +5,7 @@ import { getWebpSource } from '../data/fabrics'
 import { useSite } from '../context/SiteContext'
 import { formatCount, getCategoryTranslationKey } from '../lib/i18nHelpers'
 import { buildFacets, collectionKey, fibreLabel, formatComposition, matchesFacets, readListParam } from '../lib/fabricFacets'
+import { COLOUR_DOTS, cardPhoto, colourLabel } from '../lib/colourGroups'
 import { collectionsCopy } from '../lib/collectionsCopy'
 import { genericBookingMessage, whatsappLink } from '../lib/booking'
 import SEO from '../components/SEO'
@@ -13,7 +14,7 @@ import { useModalBehavior } from '../hooks/useModalBehavior'
 import './Collections.css'
 
 const PAGE_SIZE = 24
-const FACET_PARAMS = ['category', 'collection', 'fibre']
+const FACET_PARAMS = ['category', 'collection', 'colour', 'fibre']
 
 const normalizeSearchText = (value = '') => String(value)
   .normalize('NFD')
@@ -57,7 +58,8 @@ function HeartIcon({ filled = false }) {
 
 
 // One design in the grid: tall image, name, then its collection, as on Arte.
-function FabricCard({ fabric, compareIds, onToggleCompare, eager = false }) {
+// photo is the colour picked in the filter, or the design's main photo.
+function FabricCard({ fabric, photo, compareIds, onToggleCompare, eager = false }) {
   const { t, tf, language } = useSite()
   const { c } = collectionsCopy(language)
   const { isFavorite, toggleFavorite } = useFavorites()
@@ -74,11 +76,11 @@ function FabricCard({ fabric, compareIds, onToggleCompare, eager = false }) {
     <article className="cat-card">
       <div className={`cat-card-media ${fabric.texture || 'tex-forest'}`}>
         <Link to={to} className="cat-card-media-link" tabIndex={-1} aria-hidden="true">
-          {fabric.image ? (
+          {photo ? (
             <picture>
-              {getWebpSource(fabric.image) && <source srcSet={getWebpSource(fabric.image)} type="image/webp" />}
+              {getWebpSource(photo) && <source srcSet={getWebpSource(photo)} type="image/webp" />}
               <img
-                src={fabric.image}
+                src={photo}
                 alt=""
                 loading={eager ? 'eager' : 'lazy'}
                 decoding="async"
@@ -125,10 +127,10 @@ function CollectionCard({ collection, onOpen, eager = false }) {
     <article className="cat-card is-collection">
       <button type="button" className="cat-card-whole" onClick={() => onOpen(collection.key)} aria-label={cf('openCollection', { name: collection.label })}>
         <span className={`cat-card-media ${cover?.texture || 'tex-forest'}`}>
-          {cover?.image ? (
+          {collection.photo ? (
             <picture>
-              {getWebpSource(cover.image) && <source srcSet={getWebpSource(cover.image)} type="image/webp" />}
-              <img src={cover.image} alt="" loading={eager ? 'eager' : 'lazy'} decoding="async" />
+              {getWebpSource(collection.photo) && <source srcSet={getWebpSource(collection.photo)} type="image/webp" />}
+              <img src={collection.photo} alt="" loading={eager ? 'eager' : 'lazy'} decoding="async" />
             </picture>
           ) : null}
         </span>
@@ -294,15 +296,15 @@ function FilterIcon() {
 // "More" after the first five, as on Arte.
 const VISIBLE_OPTIONS = 5
 
-function FacetGroup({ id, title, options, selected, onToggle }) {
+function FacetGroup({ id, title, options, selected, onToggle, visibleCount = VISIBLE_OPTIONS, className = '' }) {
   const { language } = useSite()
   const { c } = collectionsCopy(language)
   const [open, setOpen] = useState(true)
   const [expanded, setExpanded] = useState(false)
   if (!options.length) return null
-  const selectedHidden = options.slice(VISIBLE_OPTIONS).some((option) => selected.includes(option.value))
+  const selectedHidden = options.slice(visibleCount).some((option) => selected.includes(option.value))
   const showAll = expanded || selectedHidden
-  const visible = showAll ? options : options.slice(0, VISIBLE_OPTIONS)
+  const visible = showAll ? options : options.slice(0, visibleCount)
   return (
     <section className={`cat-facet ${open ? 'is-open' : ''}`}>
       <h3 className="cat-facet-title">
@@ -312,13 +314,14 @@ function FacetGroup({ id, title, options, selected, onToggle }) {
         </button>
       </h3>
       <div id={`${id}-list`} hidden={!open}>
-        <ul className="cat-facet-list">
+        <ul className={`cat-facet-list ${className}`}>
           {visible.map((option) => {
             const isOn = selected.includes(option.value)
             return (
               <li key={option.value}>
                 <label className="cat-check">
                   <input type="checkbox" checked={isOn} onChange={() => onToggle(option.value)} />
+                  {option.dot && <span className="cat-check-dot" style={{ backgroundColor: option.dot }} aria-hidden="true" />}
                   <span className="cat-check-label">{option.label}</span>
                   <span className="cat-check-count">{option.count}</span>
                 </label>
@@ -326,7 +329,7 @@ function FacetGroup({ id, title, options, selected, onToggle }) {
             )
           })}
         </ul>
-        {options.length > VISIBLE_OPTIONS && !selectedHidden && (
+        {options.length > visibleCount && !selectedHidden && (
           <button type="button" className="cat-facet-more" onClick={() => setExpanded((current) => !current)} aria-expanded={showAll}>
             {showAll ? c('less') : c('more')}
           </button>
@@ -337,10 +340,14 @@ function FacetGroup({ id, title, options, selected, onToggle }) {
 }
 
 function FacetGroups({ idPrefix, facetOptions, filters, onToggle }) {
-  const { t } = useSite()
+  const { t, language } = useSite()
+  const { c } = collectionsCopy(language)
   return (
     <>
       <FacetGroup id={`${idPrefix}-usage`} title={t('usage')} options={facetOptions.usage} selected={filters.usage} onToggle={(value) => onToggle('category', value)} />
+      {facetOptions.colours.length > 1 && (
+        <FacetGroup id={`${idPrefix}-colour`} title={c('colour')} options={facetOptions.colours} selected={filters.colours} onToggle={(value) => onToggle('colour', value)} visibleCount={facetOptions.colours.length} className="is-colours" />
+      )}
       <FacetGroup id={`${idPrefix}-collection`} title={t('collectionFilter')} options={facetOptions.collections} selected={filters.collections} onToggle={(value) => onToggle('collection', value)} />
       {facetOptions.fibres.length > 1 && (
         <FacetGroup id={`${idPrefix}-fibre`} title={t('composition')} options={facetOptions.fibres} selected={filters.fibres} onToggle={(value) => onToggle('fibre', value)} />
@@ -456,6 +463,7 @@ export default function Collections() {
     usage: readListParam(searchParams, 'category'),
     collections: readListParam(searchParams, 'collection'),
     fibres: readListParam(searchParams, 'fibre'),
+    colours: readListParam(searchParams, 'colour'),
   }), [searchParams])
   const sortMode = ['featured', 'newest', 'oldest', 'relevant'].includes(searchParams.get('sort'))
     ? searchParams.get('sort')
@@ -480,6 +488,7 @@ export default function Collections() {
       if (saved.category && saved.category !== 'All') params.set('category', saved.category)
       if (saved.collection) params.set('collection', saved.collection)
       if (saved.fibre) params.set('fibre', saved.fibre)
+      if (saved.colour) params.set('colour', saved.colour)
       if (saved.q) params.set('q', saved.q)
       if (saved.sort && saved.sort !== 'featured') params.set('sort', saved.sort)
       if (saved.view === 'collections') params.set('view', 'collections')
@@ -493,6 +502,7 @@ export default function Collections() {
         category: filters.usage.join(','),
         collection: filters.collections.join(','),
         fibre: filters.fibres.join(','),
+        colour: filters.colours.join(','),
         q: searchQuery,
         sort: sortMode,
         view,
@@ -573,6 +583,7 @@ export default function Collections() {
     usage: facets.usage.map(([value, count]) => ({ value, count, label: categoryLabel(value) })),
     collections: facets.collections.map(([value, count, label]) => ({ value, count, label })),
     fibres: facets.fibres.map(([value, count]) => ({ value, count, label: fibreLabel(value, language) })),
+    colours: facets.colours.map(([value, count]) => ({ value, count, label: colourLabel(value, language), dot: COLOUR_DOTS[value] })),
   }), [facets, categoryLabel, language])
 
   const filtered = useMemo(
@@ -609,18 +620,22 @@ export default function Collections() {
     for (const fabric of sorted) {
       if (!fabric.collection) continue
       const key = collectionKey(fabric.collection)
-      const group = groups.get(key) || { key, label: labels.get(key) || fabric.collection, count: 0, cover: null }
+      const group = groups.get(key) || { key, label: labels.get(key) || fabric.collection, count: 0, cover: null, photo: '' }
       group.count += 1
-      if (!group.cover && fabric.image) group.cover = fabric
+      if (!group.cover && fabric.image) {
+        group.cover = fabric
+        group.photo = cardPhoto(fabric, filters.colours)
+      }
       groups.set(key, group)
     }
     return [...groups.values()]
-  }, [sorted, facets.collections])
+  }, [sorted, facets.collections, filters.colours])
 
   // Chips for every active filter, in the order they were chosen.
   const activeChips = [
     ...filters.usage.map((value) => ({ key: 'category', value, label: categoryLabel(value) })),
     ...filters.collections.map((value) => ({ key: 'collection', value, label: facetOptions.collections.find((option) => option.value === value)?.label || value })),
+    ...filters.colours.map((value) => ({ key: 'colour', value, label: colourLabel(value, language) })),
     ...filters.fibres.map((value) => ({ key: 'fibre', value, label: fibreLabel(value, language) })),
   ]
   const facetCount = activeChips.length
@@ -823,7 +838,7 @@ export default function Collections() {
                   ))
                   : pageItems.map((fabric, index) => (
                     <div key={fabric.id} className="cat-cell" onClickCapture={rememberScroll}>
-                      <FabricCard fabric={fabric} compareIds={compareIds} onToggleCompare={toggleCompare} eager={index < 4} />
+                      <FabricCard fabric={fabric} photo={cardPhoto(fabric, filters.colours)} compareIds={compareIds} onToggleCompare={toggleCompare} eager={index < 4} />
                     </div>
                   ))}
               </div>

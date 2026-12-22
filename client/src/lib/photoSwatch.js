@@ -22,7 +22,7 @@ export const MAX_PHOTO_PANEL_PX = 2048
 // corners agree. A row or column is margin when nearly all of it matches. If
 // almost nothing is left (a plain fabric looks like one big margin), the whole
 // image is kept.
-export function photoContentBox(data, width, height) {
+export function photoContentBox(data, width, height, minShare = MIN_CONTENT_SHARE) {
   const whole = { x: 0, y: 0, width, height }
   if (width < 3 || height < 3) return whole
   const at = (x, y) => (y * width + x) * 4
@@ -69,7 +69,7 @@ export function photoContentBox(data, width, height) {
   if (right < width - 1 && right - left > 2) right -= 1
 
   const box = { x: left, y: top, width: right - left + 1, height: bottom - top + 1 }
-  if (box.width < MIN_CONTENT_SHARE * width || box.height < MIN_CONTENT_SHARE * height) return whole
+  if (box.width < minShare * width || box.height < minShare * height) return whole
   return box
 }
 

@@ -1,6 +1,7 @@
 // Filter facets and display helpers for the fabric catalogue. Everything here
-// is worked out from data the site already loads (categories, collection and
-// specs.Composition), so no database change is needed.
+// is worked out from data the site already loads (categories, collection,
+// specs.Composition and color_groups).
+import { COLOUR_ORDER, getFabricColours } from './colourGroups.js'
 
 // Supplier composition strings come in many shapes: "59 % li ; 41 % co",
 // "100% Polyester", "Linen 70%, Cotton 30%". Each fibre code or word maps to
@@ -125,6 +126,7 @@ export const buildFacets = (fabrics = []) => {
   const collectionCounts = new Map()
   const collectionSpellings = new Map()
   const fibres = new Map()
+  const colours = new Map()
   for (const fabric of fabrics) {
     for (const category of fabric.categories || []) usage.set(category, (usage.get(category) || 0) + 1)
     if (fabric.collection) {
@@ -136,6 +138,7 @@ export const buildFacets = (fabrics = []) => {
       collectionSpellings.set(key, spellings)
     }
     for (const fibre of getFabricFibres(fabric)) fibres.set(fibre, (fibres.get(fibre) || 0) + 1)
+    for (const colour of getFabricColours(fabric)) colours.set(colour, (colours.get(colour) || 0) + 1)
   }
   // [key, count, label]: the label is the most used spelling.
   const collections = [...collectionCounts.entries()].map(([key, count]) => {
@@ -147,6 +150,7 @@ export const buildFacets = (fabrics = []) => {
     usage: [...usage.entries()].sort(byCount),
     collections: collections.sort((a, b) => a[2].localeCompare(b[2])),
     fibres: [...fibres.entries()].sort((a, b) => FIBRE_ORDER.indexOf(a[0]) - FIBRE_ORDER.indexOf(b[0])),
+    colours: COLOUR_ORDER.filter((colour) => colours.has(colour)).map((colour) => [colour, colours.get(colour)]),
   }
 }
 
@@ -157,12 +161,16 @@ export const readListParam = (searchParams, key) => (searchParams.get(key) || ''
   .filter(Boolean)
   .filter((value) => value !== 'All')
 
-export const matchesFacets = (fabric, { usage = [], collections = [], fibres = [] }) => {
+export const matchesFacets = (fabric, { usage = [], collections = [], fibres = [], colours = [] }) => {
   if (usage.length && !usage.some((value) => fabric.categories?.includes(value))) return false
   if (collections.length && !collections.includes(collectionKey(fabric.collection))) return false
   if (fibres.length) {
     const own = getFabricFibres(fabric)
     if (!fibres.some((value) => own.includes(value))) return false
+  }
+  if (colours.length) {
+    const own = getFabricColours(fabric)
+    if (!colours.some((value) => own.includes(value))) return false
   }
   return true
 }

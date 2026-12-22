@@ -4,6 +4,8 @@
 
 import { supabase } from './supabase'
 import { createFabric, saveFabricColors, uploadFabricImage, optimizeImageFile, validateFabricImage } from '../data/fabrics'
+import { buildColourMap } from './colourGroups'
+import { readPhotoColours } from './readColours'
 
 const ENDPOINT = '/api/brand-import'
 const MAX_MAIN_IMAGES = 8
@@ -101,7 +103,8 @@ async function fetchImageFile(brand, url, maxDimension) {
   return webp
 }
 
-// Tries the full-size picture first, then the brand's resized copy.
+// Tries the full-size picture first, then the brand's resized copy. Returns
+// the saved picture's address and its main colours, for the colour filter.
 async function copyImage(brand, url, maxDimension, fallbacks = {}) {
   let file
   try {
@@ -110,9 +113,10 @@ async function copyImage(brand, url, maxDimension, fallbacks = {}) {
     if (!fallbacks[url]) throw error
     file = await fetchImageFile(brand, fallbacks[url], maxDimension)
   }
-  const { data, error } = await uploadFabricImage(file)
+  // A picture whose colours can't be read is still imported.
+  const [{ data, error }, colours] = await Promise.all([uploadFabricImage(file), readPhotoColours(file).catch(() => [])])
   if (error) throw error
-  return data
+  return { url: data, colours }
 }
 
 // Saves one brand product as a hidden draft. Returns the new fabric and any
@@ -143,18 +147,21 @@ export async function importProduct(brand, link, { collection = '', category = '
   const images = []
   settled.slice(0, mainUrls.length).forEach((result) => {
     if (result.error) warnings.push(`Picture skipped: ${result.error.message}`)
-    else images.push(result.value)
+    else images.push(result.value.url)
   })
   const colors = []
+  const coloursByUrl = new Map(settled.filter((result) => result.value).map(({ value }) => [value.url, value.colours]))
   settled.slice(mainUrls.length).forEach((result, index) => {
     const color = colourList[index]
     if (result.error) warnings.push(`Colour ${color.name || ''} skipped: ${result.error.message}`)
-    else colors.push({ color_name: color.name || `Colour ${colors.length + 1}`, image: result.value })
+    else colors.push({ color_name: color.name || `Colour ${colors.length + 1}`, image: result.value.url })
   })
 
   if (!images.length && colors.length) images.push(colors[0].image)
   if (!images.length) warnings.push('No pictures were found.')
   if (!product.specs || !Object.keys(product.specs).length) warnings.push('No specs were found.')
+
+  const colourMap = buildColourMap(coloursByUrl.get(images[0]) || [], colors.map(({ image }) => ({ image, found: coloursByUrl.get(image) })))
 
   onStep('saving')
   const { data: fabric, error } = await createFabric({
@@ -171,6 +178,8 @@ export async function importProduct(brand, link, { collection = '', category = '
     source_brand: brand,
     source_url: product.sourceUrl || link,
     external_ref: product.externalRef || null,
+    // Nothing read: left as "not sorted yet", so the admin's sort can retry.
+    color_groups: Object.keys(colourMap).length ? colourMap : null,
   })
   if (error) {
     if (error.code === '23505') throw new Error('Already imported.')

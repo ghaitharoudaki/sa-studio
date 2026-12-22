@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { fetchFabrics, deleteFabric, updateFabric, bulkUpdateFeatured, bulkDeleteFabrics, setFabricsPublished } from '../data/fabrics'
 import FabricForm from '../components/FabricForm'
 import BrandImporter from '../components/BrandImporter'
+import ColourSorter from '../components/ColourSorter'
 import { findRepeats } from '../lib/catalogueMatch'
 import { useSite } from '../context/SiteContext'
 import { fill, getCategoryTranslationKey } from '../lib/i18nHelpers'
@@ -125,6 +126,10 @@ export default function AdminDashboard() {
       setSearchTerm('')
       setView('list')
     }
+  }
+
+  const handleColoursSorted = (id, map) => {
+    setFabrics((current) => current.map((item) => (item.id === id ? { ...item, color_groups: map } : item)))
   }
 
   const toggleSelected = (id) => {
@@ -310,6 +315,12 @@ export default function AdminDashboard() {
           {toast.message}
         </div>
       )}
+
+      {/* Stays mounted on every tab and while the list reloads, so a sort in
+          progress keeps going. */}
+      <div hidden={view !== 'list'}>
+        <ColourSorter fabrics={fabrics} onSorted={handleColoursSorted} />
+      </div>
 
       {view === 'import' ? (
         <BrandImporter onImported={handleImported} catalogue={fabrics} />

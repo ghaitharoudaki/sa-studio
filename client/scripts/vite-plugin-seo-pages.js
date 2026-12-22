@@ -12,6 +12,7 @@
 // index.html. Fabric pages are read from Supabase with the public key; if that
 // fails, the build still succeeds and only the fixed routes are written.
 
+import { fetchAllRows } from '../src/lib/pagedRows.js'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import {
@@ -84,20 +85,24 @@ async function fetchFabrics({ supabaseUrl, supabaseKey, timeoutMs = 15000 }) {
   if (!supabaseUrl || !supabaseKey || typeof fetch !== 'function') return []
   const endpoint = new URL('/rest/v1/fabrics', supabaseUrl)
   endpoint.searchParams.set('select', 'id,name,reference,collection,categories,category,description,image,images,created_at')
-  endpoint.searchParams.set('order', 'created_at.desc')
+  endpoint.searchParams.set('order', 'created_at.desc,id.asc')
 
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), timeoutMs)
   try {
-    const response = await fetch(endpoint, {
-      // The apikey header alone is enough for anonymous reads, with both legacy
-      // anon keys and the newer publishable keys.
-      headers: { apikey: supabaseKey },
-      signal: controller.signal,
+    const { data: rows, error } = await fetchAllRows(async (from, to) => {
+      const response = await fetch(endpoint, {
+        // The apikey header alone is enough for anonymous reads, with both legacy
+        // anon keys and the newer publishable keys.
+        headers: { apikey: supabaseKey, Prefer: 'count=exact', Range: `${from}-${to}`, 'Range-Unit': 'items' },
+        signal: controller.signal,
+      })
+      if (!response.ok) return { error: new Error(`HTTP ${response.status}`) }
+      const count = Number(response.headers.get('content-range')?.split('/')[1]) || 0
+      return { data: await response.json(), count, error: null }
     })
-    if (!response.ok) throw new Error(`HTTP ${response.status}`)
-    const rows = await response.json()
-    return Array.isArray(rows) ? rows.filter((row) => row && typeof row.id === 'string' && row.name) : []
+    if (error) throw error
+    return rows.filter((row) => row && typeof row.id === 'string' && row.name)
   } finally {
     clearTimeout(timer)
   }

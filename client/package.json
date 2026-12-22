@@ -9,7 +9,7 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "models": "node scripts/prepare-3d-models.mjs",
-    "test": "node --test server/brandImport/brandImport.test.js src/lib/notFoundPicks.test.js src/lib/catalogueMatch.test.js src/lib/roomPlan.test.js src/lib/roomBooking.test.js src/lib/roomColours.test.js src/lib/homePicks.test.js src/lib/pillowChoice.test.js"
+    "test": "node --test server/brandImport/brandImport.test.js src/lib/notFoundPicks.test.js src/lib/catalogueMatch.test.js src/lib/colourGroups.test.js src/lib/readColours.test.js src/lib/pagedRows.test.js src/lib/fabricFacets.test.js src/lib/roomPlan.test.js src/lib/roomBooking.test.js src/lib/roomColours.test.js src/lib/homePicks.test.js src/lib/pillowChoice.test.js"
   },
   "dependencies": {
     "@react-three/fiber": "9.8.2",
