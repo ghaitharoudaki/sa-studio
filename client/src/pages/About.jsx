@@ -34,8 +34,28 @@ const pillars = [
   { titleKey: 'service', textKey: 'serviceText' },
 ]
 
+// The gaps between the samples are transparent, so they sit on either theme.
+function Samples({ image, width, height, label }) {
+  return (
+    <figure>
+      <img
+        src={`/images/about/${image}.webp`}
+        alt=""
+        width={width}
+        height={height}
+        loading="lazy"
+        className="h-auto w-full"
+        style={{ filter: 'drop-shadow(0 12px 18px rgba(28, 24, 21, 0.18))' }}
+      />
+      <figcaption className="mt-6 text-[11px] uppercase tracking-[0.28em] md:text-xs" style={{ color: 'var(--text-secondary)' }}>
+        {label}
+      </figcaption>
+    </figure>
+  )
+}
+
 export default function About() {
-  const { t } = useSite()
+  const { t, theme } = useSite()
   const { elementRef: heroRef, isVisible: heroVisible } = useReveal(0.2)
   const { elementRef: quoteRef, isVisible: quoteVisible } = useReveal(0.18)
   const { elementRef: storyRef, isVisible: storyVisible } = useReveal(0.18)
@@ -189,6 +209,20 @@ export default function About() {
           <p className="mt-6 text-[11px] uppercase tracking-[0.3em] md:mt-8 md:text-xs" style={{ color: 'var(--text-secondary)' }}>
             {t('aboutFounder')}
           </p>
+        </div>
+
+        <div className="mx-auto mt-12 grid max-w-sm items-center gap-10 text-center md:mt-20 md:max-w-6xl md:grid-cols-[614fr_250fr_584fr] md:gap-8 lg:gap-14">
+          <Samples image="about-wallpaper" width={614} height={560} label={t('wallpaper')} />
+          <img
+            src="/images/about/about-logo.webp"
+            alt=""
+            width={260}
+            height={372}
+            loading="lazy"
+            className="mx-auto h-auto w-24 md:w-full"
+            style={{ filter: theme === 'dark' ? 'brightness(0) invert(0.95)' : undefined }}
+          />
+          <Samples image="about-upholstery" width={584} height={382} label={t('upholstery')} />
         </div>
       </section>
 
