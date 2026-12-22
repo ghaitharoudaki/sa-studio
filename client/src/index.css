@@ -304,16 +304,19 @@
   .comparison-booking-link { display: inline-flex; min-height: 44px; align-items: center; padding: 8px 12px; background: var(--green); color: var(--text-on-accent); font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; }
   .comparison-mobile-products,
   .comparison-mobile-details { display: none; }
-  /* Phones: a 60px bar like Arte's (logo, booking, favourites, menu), flat with a hairline */
-  @media (max-width: 767px) {
-    .site-nav { box-shadow: none; }
-    .site-nav-top { min-height: 60px; padding-block: 0; }
-    .site-logo { height: 26px; }
+  /* Too narrow for a centred logo: the buttons beside it would run into it */
+  @media (max-width: 1100px) {
     .site-nav-logo-link {
       position: static;
       height: auto;
       transform: none;
     }
+  }
+  /* Phones: a 60px bar like Arte's (logo, booking, favourites, menu), flat with a hairline */
+  @media (max-width: 767px) {
+    .site-nav { box-shadow: none; }
+    .site-nav-top { min-height: 60px; padding-block: 0; }
+    .site-logo { height: 26px; }
     .site-nav-desktop-tools,
     .site-nav-row,
     .site-nav-chevron { display: none; }

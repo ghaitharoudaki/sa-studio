@@ -111,7 +111,7 @@ export default function Navbar() {
                 href={bookingLink}
                 target="_blank"
                 rel="noreferrer"
-                className="site-nav-booking whitespace-nowrap overflow-hidden text-ellipsis max-w-[160px] lg:max-w-none text-xs px-4 py-2 flex items-center justify-center shrink-0"
+                className="site-nav-booking whitespace-nowrap text-xs px-4 py-2 flex items-center justify-center shrink-0"
               >
                 <span>{t('bookSession')}</span>
               </a>
