@@ -826,6 +826,11 @@
 
   /* Hero carousel */
   .hero-carousel { height: calc(100svh - 150px); min-height: 520px; max-height: 920px; }
+  /* Closing the header's link row frees 42px: the hero takes it at the same pace, so no strip shows below */
+  @media (min-width: 768px) {
+    .hero-carousel { transition: height 360ms var(--nav-ease), max-height 360ms var(--nav-ease); }
+    body:has(.site-nav-row:not(.is-open)) .hero-carousel { height: calc(100svh - 108px); max-height: 962px; }
+  }
   /* Dark only behind the text, so the photo stays clear; in px because the text is as tall on short screens */
   .hero-shade { background: linear-gradient(0deg, rgba(13, 12, 10, 0.82) 0%, rgba(13, 12, 10, 0.56) 290px, rgba(13, 12, 10, 0.16) 560px, rgba(13, 12, 10, 0.04) 100%); }
   /* Slide dots: 44px targets so the dots never touch, 8px dot / 28px pill when active */
