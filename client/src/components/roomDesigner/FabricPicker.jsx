@@ -1,10 +1,11 @@
 // Catalogue fabrics for a couch, pillow, curtain or wall, as small photos.
 // Saved favourites come first. The chosen one opens a strip with its colours.
-import { Fragment, useDeferredValue, useMemo, useState } from 'react'
+import { Fragment, useDeferredValue, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useSite } from '../../context/SiteContext'
 import { useFavorites } from '../../hooks/useFavorites'
-import { namedColours } from '../../lib/roomColours'
+import { COLOUR_DOTS, COLOUR_ORDER, colourLabel, getFabricColours } from '../../lib/colourGroups'
+import { colourFromPhoto, namedColours } from '../../lib/roomColours'
 import { roomCopy } from '../../lib/roomCopy'
 import { shortColourName } from '../../lib/swatch'
 import { canCover } from './fabricFinish'
@@ -42,6 +43,31 @@ function Colours({ fabric, value, colours, failed, onRetry, onChoose }) {
   )
 }
 
+function ColourFilter({ groups, value, onChange }) {
+  const { language } = useSite()
+  const { c } = roomCopy(language)
+  return (
+    <div className="room-filter" role="group" aria-label={c('filterColour')}>
+      <p>
+        <span>{c('filterColour')}{value && `: ${colourLabel(value, language)}`}</span>
+        {value && <button type="button" className="room-text-button" onClick={() => onChange('')}>{c('allColours')}</button>}
+      </p>
+      {groups.map((group) => (
+        <button
+          key={group}
+          type="button"
+          className="room-dot"
+          style={{ '--dot': COLOUR_DOTS[group] }}
+          aria-label={colourLabel(group, language)}
+          title={colourLabel(group, language)}
+          aria-pressed={group === value}
+          onClick={() => onChange(group === value ? '' : group)}
+        />
+      ))}
+    </div>
+  )
+}
+
 // value: the cover in use, null for plain, or undefined when several things
 // being edited together differ. palette: what useFabricColours returns.
 export default function FabricPicker({ target, value, label, onChoose, palette, plainLabel = '' }) {
@@ -49,6 +75,9 @@ export default function FabricPicker({ target, value, label, onChoose, palette, 
   const { c } = roomCopy(language)
   const { favoriteIds } = useFavorites()
   const [query, setQuery] = useState('')
+  const [colour, setColour] = useState('')
+  const [loadingId, setLoadingId] = useState(null)
+  const lastTap = useRef(0)
   const [shown, setShown] = useState(PAGE)
   // What was already chosen when the list opened goes first, so it and its
   // colours are in sight. Later choices stay where they were tapped.
@@ -60,10 +89,36 @@ export default function FabricPicker({ target, value, label, onChoose, palette, 
     const rank = (fabric) => (fabric.id === first ? 0 : saved.has(fabric.id) ? 1 : 2)
     return fabrics.filter((fabric) => canCover(fabric, target)).sort((a, b) => rank(a) - rank(b))
   }, [fabrics, favoriteIds, target, first])
+  const groups = useMemo(() => {
+    const found = new Set(available.flatMap(getFabricColours))
+    return COLOUR_ORDER.filter((group) => found.has(group))
+  }, [available])
   const matches = useMemo(() => {
     const words = search.split(/\s+/).filter(Boolean)
-    return words.length ? available.filter((fabric) => words.every((word) => searchText(fabric).includes(word))) : available
-  }, [available, search])
+    return available.filter((fabric) => (!colour || getFabricColours(fabric).includes(colour))
+      && words.every((word) => searchText(fabric).includes(word)))
+  }, [available, search, colour])
+
+  const choose = (cover) => {
+    lastTap.current += 1
+    setLoadingId(null)
+    onChoose(cover)
+  }
+  // With a colour picked, a fabric is used in the colour its photo shows. The
+  // colour's name may have to load first; a later tap wins over it.
+  const chooseFabric = async (fabric) => {
+    const photo = fabric.color_groups?.[colour]
+    if (!photo) {
+      choose({ fabricId: fabric.id, colour: '' })
+      return
+    }
+    lastTap.current += 1
+    const tap = lastTap.current
+    setLoadingId(fabric.id)
+    // If they can't load, the main colour is used and the strip offers a retry.
+    const colours = palette.coloursById.get(fabric.id) || await palette.load(fabric.id).catch(() => [])
+    if (tap === lastTap.current) choose({ fabricId: fabric.id, colour: colourFromPhoto(colours, photo) })
+  }
 
   if (fabricsError && !fabrics.length) {
     return (
@@ -89,9 +144,19 @@ export default function FabricPicker({ target, value, label, onChoose, palette, 
         placeholder={c('searchFabrics')}
         aria-label={c('searchFabrics')}
       />
+      {groups.length > 1 && (
+        <ColourFilter
+          groups={groups}
+          value={colour}
+          onChange={(group) => {
+            setColour(group)
+            setShown(PAGE)
+          }}
+        />
+      )}
       <div className="room-swatches" role="group" aria-label={label}>
         {plainLabel && (
-          <button type="button" className="room-swatch" aria-pressed={value === null} title={plainLabel} onClick={() => onChoose(null)}>
+          <button type="button" className="room-swatch" aria-pressed={value === null} title={plainLabel} onClick={() => choose(null)}>
             <span className="room-swatch-plain" aria-hidden="true" />
             <span className="room-swatch-name is-whole">{plainLabel}</span>
           </button>
@@ -104,10 +169,11 @@ export default function FabricPicker({ target, value, label, onChoose, palette, 
                 type="button"
                 className="room-swatch"
                 aria-pressed={chosen}
+                aria-busy={fabric.id === loadingId}
                 title={fabric.collection ? `${fabric.name}, ${fabric.collection}` : fabric.name}
-                onClick={() => !chosen && onChoose({ fabricId: fabric.id, colour: '' })}
+                onClick={() => (colour || !chosen) && chooseFabric(fabric)}
               >
-                <img src={fabric.swatch_image || fabric.image || fabric.images[0]} alt="" loading="lazy" decoding="async" />
+                <img src={fabric.color_groups?.[colour] || fabric.swatch_image || fabric.image || fabric.images[0]} alt="" loading="lazy" decoding="async" />
                 <span className="room-swatch-name">{fabric.name}</span>
               </button>
               {chosen && (
@@ -122,7 +188,7 @@ export default function FabricPicker({ target, value, label, onChoose, palette, 
                     colours={palette.coloursById.get(fabric.id)}
                     failed={palette.failedIds.has(fabric.id)}
                     onRetry={palette.retry}
-                    onChoose={(colour) => onChoose({ fabricId: fabric.id, colour })}
+                    onChoose={(name) => choose({ fabricId: fabric.id, colour: name })}
                   />
                 </div>
               )}

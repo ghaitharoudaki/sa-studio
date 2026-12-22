@@ -16,6 +16,9 @@ export function namedColours(colours = []) {
 
 export const findColour = (colours, name) => namedColours(colours).find((entry) => entry.name === name)?.colour || null
 
+// The name of the colour with this photo, or '' (the main one).
+export const colourFromPhoto = (colours, photo) => namedColours(colours).find(({ colour }) => colour.image === photo)?.name || ''
+
 // Every cover in a room.
 export const coversIn = (room) => [
   ...Object.values(room.walls).filter((wall) => wall.kind === 'wallpaper'),

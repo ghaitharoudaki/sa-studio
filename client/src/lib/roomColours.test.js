@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { addItem, clearRoom, createRoom, setCover, setPillowCount, setWall } from './roomPlan.js'
-import { fabricIdsIn, findColour, lookOf, namedColours } from './roomColours.js'
+import { colourFromPhoto, fabricIdsIn, findColour, lookOf, namedColours } from './roomColours.js'
 
 const blue = { id: 1, color_name: 'Blue' }
 const otherBlue = { id: 2, color_name: 'Blue ' }
@@ -11,6 +11,12 @@ const fabrics = new Map([['velvet', velvet]])
 test('two colours with the same name can both be chosen', () => {
   assert.deepEqual(namedColours([blue, otherBlue]).map(({ name }) => name), ['Blue', 'Blue (2)'])
   assert.equal(findColour([blue, otherBlue], 'Blue (2)'), otherBlue)
+})
+
+test('finds the colour a photo belongs to, or the main one', () => {
+  const colours = [{ ...blue, image: 'a.webp' }, { ...otherBlue, image: 'b.webp' }]
+  assert.equal(colourFromPhoto(colours, 'b.webp'), 'Blue (2)')
+  assert.equal(colourFromPhoto(colours, 'gone.webp'), '')
 })
 
 test('a colour is shown only once it is known', () => {

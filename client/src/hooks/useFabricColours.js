@@ -3,7 +3,8 @@ import { fetchFabricColors } from '../data/fabrics'
 
 // The colours of the fabrics with these ids, fetched once each.
 // Returns coloursById (a Map with an entry for each list that has loaded),
-// failedIds (a Set) and retry, which asks again for the ones that failed.
+// failedIds (a Set), retry, which asks again for the ones that failed, and
+// load, which fetches one fabric's colours before it is used.
 export function useFabricColours(ids) {
   const [lists, setLists] = useState({})
   const [failed, setFailed] = useState({})
@@ -32,5 +33,10 @@ export function useFabricColours(ids) {
     setFailed({})
     setAttempt((count) => count + 1)
   }, [])
-  return { coloursById, failedIds, retry }
+  const load = useCallback(async (id) => {
+    const colours = await fetchFabricColors(id, { throwOnError: true })
+    setLists((current) => ({ ...current, [id]: colours }))
+    return colours
+  }, [])
+  return { coloursById, failedIds, retry, load }
 }
