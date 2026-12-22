@@ -310,6 +310,8 @@ const translations = {
     backToHome: 'Back to Home',
     // Contact
     contactName: 'Name',
+    contactNamePlaceholder: 'e.g. Lina Haddad',
+    yourMessagePlaceholder: 'e.g. I’d like to see green velvets for a three-seat sofa.',
     // Home block 1: Material Lab (Arte layout)
     homeRoomEyebrow: 'Room designer',
     homeRoomTitle: 'See our fabrics in a room like yours',
@@ -805,6 +807,8 @@ const translations = {
     backToHome: 'العودة إلى الرئيسية',
     // Contact
     contactName: 'الاسم',
+    contactNamePlaceholder: 'مثلاً: لينا حداد',
+    yourMessagePlaceholder: 'مثلاً: أودّ رؤية أقمشة مخملية خضراء لكنبة بثلاثة مقاعد.',
     // Home block 1: Material Lab (Arte layout)
     homeRoomEyebrow: 'مصمّم الغرف',
     homeRoomTitle: 'شاهد أقمشتنا في غرفة تشبه غرفتك',

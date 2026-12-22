@@ -14,7 +14,7 @@ const MESSAGE_MAX = 1000
 const MESSAGE_WARN = 900
 
 const DETAIL_LINK = 'inline-flex min-h-[44px] items-center gap-2.5 text-[15px] text-[var(--text-primary)] underline decoration-[var(--border-strong)] decoration-1 underline-offset-4 transition-colors hover:decoration-current md:text-base'
-const FIELD = 'mt-2 block w-full rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-4 py-3 text-base text-[var(--text-primary)] transition-colors focus:border-[var(--green)]'
+const FIELD = 'mt-2 block w-full rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-4 py-3 text-base text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] transition-colors focus:border-[var(--green)]'
 
 // Phone numbers and email addresses keep their left-to-right order inside Arabic text.
 function Ltr({ children }) {
@@ -183,6 +183,7 @@ function MessageBuilder() {
               id="builder-name"
               name="name"
               autoComplete="name"
+              placeholder={t('contactNamePlaceholder')}
               value={name}
               onChange={(event) => setName(event.target.value)}
               className={`${FIELD} min-h-[48px]`}
@@ -196,6 +197,7 @@ function MessageBuilder() {
               name="message"
               rows="3"
               maxLength={MESSAGE_MAX}
+              placeholder={t('yourMessagePlaceholder')}
               value={message}
               onChange={(event) => setMessage(event.target.value)}
               aria-describedby="builder-count"
