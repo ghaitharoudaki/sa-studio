@@ -5,16 +5,15 @@ import { useSite } from '../context/SiteContext'
 import SEO from '../components/SEO'
 import ShowroomStatus from '../components/ShowroomStatus'
 import { ChevronIcon, MailIcon, PhoneIcon, WhatsAppIcon } from '../components/home/Icons'
-import { BODY, CONTAINER, EYEBROW, H2, ISOLATE, PRIMARY_PILL, SECONDARY_PILL } from '../components/home/ui'
-import { whatsappLink } from '../lib/whatsapp'
+import { BLOCK_BODY, BLOCK_H2, BLOCK_TEXT, BLOCK_Y, BODY, CONTAINER, H2, ISOLATE, PRIMARY_PILL, SECONDARY_PILL, UNDERLINE_LINK } from '../components/home/ui'
+import { genericBookingMessage, whatsappLink } from '../lib/booking'
 import { CONTACT_RATE_LIMIT_KEY, CONTACT_RATE_LIMIT_MS } from '../lib/contactValidation'
 
-const SECTION = `${CONTAINER} py-10 md:py-16`
-const TOPICS = ['topicVisit', 'topicProject', 'topicFabric', 'topicTrade', 'topicOther']
+const TOPICS = ['topicVisit', 'topicFabric', 'topicProject', 'topicTrade', 'topicOther']
 const MESSAGE_MAX = 1000
 const MESSAGE_WARN = 900
 
-const QUICK_CARD = 'flex min-h-[64px] items-center gap-3 rounded-2xl border border-[var(--border-strong)] bg-[var(--surface)] px-4 py-3 md:min-h-[88px] md:gap-4 md:p-5 transition-colors duration-200 hover:border-[var(--green)]'
+const DETAIL_LINK = 'inline-flex min-h-[44px] items-center gap-2.5 text-[15px] text-[var(--text-primary)] underline decoration-[var(--border-strong)] decoration-1 underline-offset-4 transition-colors hover:decoration-current md:text-base'
 const FIELD = 'mt-2 block w-full rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-4 py-3 text-base text-[var(--text-primary)] transition-colors focus:border-[var(--green)]'
 
 // Phone numbers and email addresses keep their left-to-right order inside Arabic text.
@@ -22,31 +21,66 @@ function Ltr({ children }) {
   return <span dir="ltr" style={ISOLATE}>{children}</span>
 }
 
-function QuickContact() {
-  const { t } = useSite()
-  const cards = [
-    { key: 'whatsapp', href: whatsappLink(t('contactGenericMessage')), external: true, icon: WhatsAppIcon, label: t('whatsapp'), detail: CONTACT_PHONE_DISPLAY },
-    { key: 'call', href: CONTACT_PHONE_TEL, icon: PhoneIcon, label: t('call'), detail: CONTACT_PHONE_DISPLAY },
-    { key: 'email', href: `mailto:${CONTACT_EMAIL}`, icon: MailIcon, label: t('email'), detail: CONTACT_EMAIL },
-  ]
+// Everything needed to visit or get in touch: the open showroom, one button to
+// book a session, and the phone and email for anyone who'd rather use those.
+function Visit({ showroom }) {
+  const { t, language } = useSite()
 
   return (
-    <ul role="list" className="mt-8 grid gap-3 sm:grid-cols-3 md:mt-10">
-      {cards.map((card) => {
-        const Icon = card.icon
-        return (
-          <li key={card.key}>
-            <a href={card.href} className={QUICK_CARD} {...(card.external ? { target: '_blank', rel: 'noreferrer' } : {})}>
-              <Icon className="h-5 w-5 shrink-0 text-[var(--green-text)] md:h-6 md:w-6" />
-              <span className="min-w-0">
-                <span className="block text-[15px] font-medium text-[var(--text-primary)] md:text-base">{card.label}</span>
-                <span className="block text-[13px] text-[var(--text-secondary)] [overflow-wrap:anywhere] md:text-sm"><Ltr>{card.detail}</Ltr></span>
-              </span>
+    <section className="py-8 md:py-16 lg:py-20">
+      <div className={`${CONTAINER} grid items-center gap-10 lg:grid-cols-[1fr_1.1fr] lg:gap-16`}>
+        <div className="mx-auto w-full max-w-[480px] text-center">
+          <h1 className="font-serif text-[1.75rem] font-light leading-tight text-[var(--text-primary)] md:text-5xl md:leading-tight">
+            {t('contactUs')}
+          </h1>
+          <p className={`${BLOCK_BODY} text-balance`}>{t('contactIntro')}</p>
+
+          <h2 className="mt-8 text-[15px] font-medium text-[var(--text-primary)] md:mt-10 md:text-base">{t('showroom')}</h2>
+          <address className={`${BODY} mt-1 text-balance not-italic`}>{t(showroom.addressKey)}</address>
+          <p className={BODY}>{t('showroomHours')}</p>
+          <ShowroomStatus className="mt-1 justify-center text-[15px] font-medium leading-7 text-[var(--green-text)] lg:text-base" />
+
+          <div className="mt-6 flex flex-wrap justify-center gap-3 md:mt-8">
+            <a href={whatsappLink(genericBookingMessage(language))} target="_blank" rel="noreferrer" className={`${PRIMARY_PILL} w-full sm:w-auto`}>
+              <WhatsAppIcon className="h-5 w-5" />
+              {t('bookSession')}
             </a>
-          </li>
-        )
-      })}
-    </ul>
+            <a href={showroom.mapsLink} target="_blank" rel="noreferrer" className={`${SECONDARY_PILL} w-full sm:w-auto`}>
+              {t('getDirections')}
+            </a>
+          </div>
+
+          <ul role="list" className="mt-6 flex flex-wrap justify-center gap-x-8 md:mt-8">
+            <li>
+              <a href={CONTACT_PHONE_TEL} className={DETAIL_LINK}>
+                <PhoneIcon className="h-4 w-4 shrink-0" />
+                <span className="sr-only">{t('call')} </span>
+                <Ltr>{CONTACT_PHONE_DISPLAY}</Ltr>
+              </a>
+            </li>
+            <li>
+              <a href={`mailto:${CONTACT_EMAIL}`} className={DETAIL_LINK}>
+                <MailIcon className="h-4 w-4 shrink-0" />
+                <span className="sr-only">{t('email')} </span>
+                <Ltr>{CONTACT_EMAIL}</Ltr>
+              </a>
+            </li>
+          </ul>
+        </div>
+
+        <picture>
+          <source srcSet="/images/contact-showroom.webp" type="image/webp" />
+          <img
+            src="/Contact%20Page%20Pic.jpg"
+            alt={t('contactImageAlt')}
+            width="1200"
+            height="1200"
+            decoding="async"
+            className="aspect-[4/3] h-auto w-full object-cover object-[50%_70%] lg:aspect-square"
+          />
+        </picture>
+      </div>
+    </section>
   )
 }
 
@@ -107,148 +141,115 @@ function MessageBuilder() {
   const nearLimit = message.length > MESSAGE_WARN
 
   return (
-    <section aria-labelledby="builder-title" className="border-t border-[var(--border)]">
-      <div className={`${SECTION} grid gap-8 md:gap-10 lg:grid-cols-2 lg:gap-14`}>
-        <div>
-          <h2 id="builder-title" className={`${H2} max-w-md`}>{t('builderTitle')}</h2>
-          <p className={`${BODY} mt-4 max-w-md`}>{t('builderIntro')}</p>
+    <section aria-labelledby="builder-title" className={`${BLOCK_Y} bg-[var(--surface-muted)]`}>
+      <div className={CONTAINER}>
+        <div className={BLOCK_TEXT}>
+          <h2 id="builder-title" className={BLOCK_H2}>{t('builderTitle')}</h2>
+          <p className={`${BLOCK_BODY} text-balance`}>{t('builderIntro')}</p>
+        </div>
 
-          <form onSubmit={handleSubmit} noValidate className="mt-6 max-w-2xl md:mt-8">
-            <p id="topic-label" className="text-sm font-medium text-[var(--text-primary)]">{t('builderTopic')}</p>
-            <div role="radiogroup" aria-labelledby="topic-label" className="mt-3 flex flex-wrap gap-2">
-              {TOPICS.map((key, index) => {
-                const selected = topic === key
-                const focusable = topic ? selected : index === 0
-                return (
-                  <button
-                    key={key}
-                    ref={(element) => { chipRefs.current[index] = element }}
-                    type="button"
-                    role="radio"
-                    aria-checked={selected}
-                    tabIndex={focusable ? 0 : -1}
-                    onClick={() => setTopic(key)}
-                    onKeyDown={(event) => onChipKeyDown(event, index)}
-                    className={`inline-flex min-h-[44px] items-center gap-2 rounded-full border px-4 text-sm transition-colors duration-200 ${selected
-                      ? 'border-transparent bg-[var(--green)] text-white'
-                      : 'border-[var(--border-strong)] text-[var(--text-primary)] hover:border-[var(--green)]'}`}
-                  >
-                    {selected && (
-                      <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10" /></svg>
-                    )}
-                    {t(key)}
-                  </button>
-                )
-              })}
-            </div>
-  
-            <div className="mt-8">
-              <label htmlFor="builder-name" className="block text-sm font-medium text-[var(--text-primary)]">{t('contactName')}</label>
-              <input
-                id="builder-name"
-                name="name"
-                autoComplete="name"
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-                className={`${FIELD} min-h-[48px]`}
-              />
-            </div>
-  
-            <div className="mt-6">
-              <label htmlFor="builder-message" className="block text-sm font-medium text-[var(--text-primary)]">{t('yourMessage')}</label>
-              <textarea
-                id="builder-message"
-                name="message"
-                rows="3"
-                maxLength={MESSAGE_MAX}
-                value={message}
-                onChange={(event) => setMessage(event.target.value)}
-                aria-describedby="builder-count"
-                className={`${FIELD} resize-y leading-7`}
-              />
-              <p id="builder-count" className={`mt-2 text-end text-xs tabular-nums ${nearLimit ? 'text-[var(--burgundy-text)]' : 'text-[var(--text-secondary)]'}`}>
-                {message.length} / {MESSAGE_MAX}
-              </p>
-            </div>
-  
-            {/* Honeypot: hidden from people and screen readers. */}
-            <label className="contact-honeypot" aria-hidden="true">
-              <span>Website</span>
-              <input name="website" tabIndex="-1" autoComplete="off" />
-            </label>
-  
-            {notice === 'limited' && (
-              <p role="alert" className="mt-6 text-sm text-[var(--burgundy-text)]">{t('contactRateLimited')}</p>
-            )}
-  
-            <button type="submit" className={`${PRIMARY_PILL} mt-6 w-full sm:w-auto`}>
-              <WhatsAppIcon className="h-5 w-5" />
-              {t('sendOnWhatsApp')}
-            </button>
-  
-            <p role="status" className="mt-4 text-sm leading-6 text-[var(--text-secondary)]">
-              {notice === 'sent' && (
-                <>
-                  {afterBefore}
-                  <a href={CONTACT_PHONE_TEL} className="py-2 font-medium text-[var(--green-text)] underline underline-offset-4">
-                    <Ltr>{CONTACT_PHONE_DISPLAY}</Ltr>
-                  </a>
-                  {afterAfter}
-                </>
-              )}
+        <form onSubmit={handleSubmit} noValidate className="mx-auto mt-8 max-w-[560px] md:mt-10">
+          <p id="topic-label" className="text-sm font-medium text-[var(--text-primary)]">{t('builderTopic')}</p>
+          <div role="radiogroup" aria-labelledby="topic-label" className="mt-3 flex flex-wrap gap-2">
+            {TOPICS.map((key, index) => {
+              const selected = topic === key
+              const focusable = topic ? selected : index === 0
+              return (
+                <button
+                  key={key}
+                  ref={(element) => { chipRefs.current[index] = element }}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  tabIndex={focusable ? 0 : -1}
+                  onClick={() => setTopic(key)}
+                  onKeyDown={(event) => onChipKeyDown(event, index)}
+                  className={`inline-flex min-h-[44px] items-center gap-2 rounded-full border px-4 text-sm transition-colors duration-200 ${selected
+                    ? 'border-transparent bg-[var(--green)] text-white'
+                    : 'border-[var(--border-strong)] text-[var(--text-primary)] hover:border-[var(--green)]'}`}
+                >
+                  {selected && (
+                    <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10" /></svg>
+                  )}
+                  {t(key)}
+                </button>
+              )
+            })}
+          </div>
+
+          <div className="mt-8">
+            <label htmlFor="builder-name" className="block text-sm font-medium text-[var(--text-primary)]">{t('contactName')}</label>
+            <input
+              id="builder-name"
+              name="name"
+              autoComplete="name"
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              className={`${FIELD} min-h-[48px]`}
+            />
+          </div>
+
+          <div className="mt-6">
+            <label htmlFor="builder-message" className="block text-sm font-medium text-[var(--text-primary)]">{t('yourMessage')}</label>
+            <textarea
+              id="builder-message"
+              name="message"
+              rows="3"
+              maxLength={MESSAGE_MAX}
+              value={message}
+              onChange={(event) => setMessage(event.target.value)}
+              aria-describedby="builder-count"
+              className={`${FIELD} resize-y leading-7`}
+            />
+            <p id="builder-count" className="mt-2 text-end text-xs tabular-nums text-[var(--burgundy-text)]">
+              {nearLimit && `${message.length} / ${MESSAGE_MAX}`}
             </p>
-          </form>
-        </div>
+          </div>
 
-        {/* After the form on phones, beside it (start side) on desktop */}
-        <div className="overflow-hidden rounded-2xl bg-[var(--surface-muted)] lg:order-first">
-          <img
-            src="/Contact%20Page%20Pic.jpg"
-            alt={t('contactImageAlt')}
-            loading="lazy"
-            decoding="async"
-            className="h-[360px] w-full object-cover lg:h-full lg:min-h-[560px]"
-          />
-        </div>
+          {/* Honeypot: hidden from people and screen readers. */}
+          <label className="contact-honeypot" aria-hidden="true">
+            <span>Website</span>
+            <input name="website" tabIndex="-1" autoComplete="off" />
+          </label>
+
+          {notice === 'limited' && (
+            <p role="alert" className="mt-6 text-sm text-[var(--burgundy-text)]">{t('contactRateLimited')}</p>
+          )}
+
+          <button type="submit" className={`${PRIMARY_PILL} mt-6 w-full`}>
+            <WhatsAppIcon className="h-5 w-5" />
+            {t('sendOnWhatsApp')}
+          </button>
+
+          <p role="status" className="mt-4 text-center text-sm leading-6 text-[var(--text-secondary)]">
+            {notice === 'sent' && (
+              <>
+                {afterBefore}
+                <a href={CONTACT_PHONE_TEL} className="py-2 font-medium text-[var(--green-text)] underline underline-offset-4">
+                  <Ltr>{CONTACT_PHONE_DISPLAY}</Ltr>
+                </a>
+                {afterAfter}
+              </>
+            )}
+          </p>
+        </form>
       </div>
     </section>
   )
 }
 
-function ShowroomCard({ showroom }) {
+// A showroom that isn't open yet: no hours or phone, so nobody drives there for nothing.
+function ComingShowroom({ showroom }) {
   const { t } = useSite()
-  const soon = Boolean(showroom.openingSoon)
-
   return (
-    <article
-      className={`rounded-2xl border border-[var(--border)] p-5 md:p-6 lg:p-8 ${soon
-        ? 'bg-[var(--surface-muted)]'
-        : 'border-s-4 border-s-[var(--green)] bg-[var(--surface)]'}`}
-    >
-      <p className={EYEBROW}>{t(showroom.areaKey)}</p>
-      <h3 className="mt-2 font-serif text-xl leading-tight text-[var(--text-primary)] md:mt-3 md:text-3xl">{t(showroom.nameKey)}</h3>
-      {soon && (
-        <p className="mt-4 inline-flex rounded-full border border-[var(--border-strong)] px-3 py-1 text-xs font-medium text-[var(--text-primary)]">
-          {t('openingSoon')}
-        </p>
-      )}
-      <address className={`${BODY} mt-4 not-italic`}>{t(showroom.addressKey)}</address>
-      {/* No hours or phone until it opens, so nobody drives there for nothing. */}
-      {!soon && <p className={BODY}>{t('showroomHours')}</p>}
-      {!soon && <ShowroomStatus className="mt-1 text-[15px] font-medium leading-7 text-[var(--green-text)] lg:text-base" />}
-
-      <div className="mt-6 flex flex-wrap gap-3">
-        <a href={showroom.mapsLink} target="_blank" rel="noreferrer" className={soon ? SECONDARY_PILL : PRIMARY_PILL}>
-          {t('getDirections')}
-        </a>
-        {!soon && (
-          <a href={CONTACT_PHONE_TEL} className={SECONDARY_PILL}>
-            <PhoneIcon className="h-4 w-4" />
-            {t('call')}
-          </a>
-        )}
+    <section className={BLOCK_Y}>
+      <div className={`${CONTAINER} text-center`}>
+        <p className={BODY}>{t('openingSoon')}</p>
+        <h2 className={BLOCK_H2}>{t('secondShowroom')}</h2>
+        <address className={`${BLOCK_BODY} not-italic`}>{t(showroom.addressKey)}</address>
+        <a href={showroom.mapsLink} target="_blank" rel="noreferrer" className={UNDERLINE_LINK}>{t('seeOnMap')}</a>
       </div>
-    </article>
+    </section>
   )
 }
 
@@ -258,7 +259,7 @@ function Faq() {
 
   return (
     <section aria-labelledby="faq-title" className="border-t border-[var(--border)]">
-      <div className={SECTION}>
+      <div className={`${CONTAINER} py-10 md:py-16`}>
         <h2 id="faq-title" className={H2}>{t('faqTitle')}</h2>
         <div className="mt-6 max-w-3xl border-t border-[var(--border-strong)] md:mt-8">
           {CONTACT_FAQ.map((item) => (
@@ -277,34 +278,14 @@ function Faq() {
 }
 
 export default function Contact() {
-  const { t } = useSite()
-  // The open showroom comes first (on phones it is the first card you see).
-  const showrooms = [...SHOWROOMS].sort((a, b) => Number(Boolean(a.openingSoon)) - Number(Boolean(b.openingSoon)))
+  const open = SHOWROOMS.find((showroom) => !showroom.openingSoon)
 
   return (
     <div className="contact-page bg-[var(--bg)]">
       <SEO route="/contact" />
-
-      <section className={SECTION}>
-        <p className={EYEBROW}>{t('contactEyebrow')}</p>
-        <h1 className="mt-3 font-serif text-[1.75rem] font-normal leading-tight text-[var(--text-primary)] md:mt-4 md:text-6xl">
-          {t('contactUs')}
-        </h1>
-        <p className={`${BODY} mt-4 max-w-xl md:mt-5`}>{t('contactIntro')}</p>
-        <QuickContact />
-      </section>
-
+      <Visit showroom={open} />
       <MessageBuilder />
-
-      <section aria-labelledby="showrooms-title" className="border-t border-[var(--border)]">
-        <div className={SECTION}>
-          <h2 id="showrooms-title" className={H2}>{t('visitDamascus')}</h2>
-          <div className="mt-6 grid gap-4 md:mt-8 md:grid-cols-2 md:gap-6">
-            {showrooms.map((showroom) => <ShowroomCard key={showroom.id} showroom={showroom} />)}
-          </div>
-        </div>
-      </section>
-
+      {SHOWROOMS.filter((showroom) => showroom.openingSoon).map((showroom) => <ComingShowroom key={showroom.id} showroom={showroom} />)}
       <Faq />
     </div>
   )

@@ -363,7 +363,7 @@
   .fd-more-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
-/* ---- Phones: centred head, heading above the view, 4 swatches a row ---- */
+/* ---- Phones: centred head, heading above the swatches, 4 swatches a row ---- */
 @media (max-width: 767px) {
   /* Phone sizes follow Arte's product page: 15–16px text, 20px headings, 48px between sections */
   .fd-page { padding-bottom: 96px; }
@@ -384,13 +384,13 @@
   .fd-colours {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas:
-      'title'
       'view'
+      'title'
       'swatches';
     grid-template-rows: auto;
-    margin-top: 48px;
+    margin-top: 24px;
   }
-  .fd-colours-title { margin: 0 0 20px; font-size: 1.1875rem; text-align: center; }
+  .fd-colours-title { margin: 24px 0 0; font-size: 1.1875rem; text-align: center; }
   .fd-swatches {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));

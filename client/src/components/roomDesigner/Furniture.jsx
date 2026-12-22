@@ -1,8 +1,8 @@
 // A piece standing in the room (or hanging from its ceiling). It can be
-// dragged across the floor and stops at the walls.
+// dragged across the floor and stops at the walls and at other pieces.
 import { Suspense, useMemo, useRef } from 'react'
 import { MathUtils, Plane, Vector3 } from 'three'
-import { PIECES, clampPosition } from '../../lib/roomPlan'
+import { PIECES, fitOnFloor } from '../../lib/roomPlan'
 import { MARK_COLOUR } from './FrameMark'
 import PartBoundary from './PartBoundary'
 import PieceShape from './pieceShapes'
@@ -30,8 +30,9 @@ function PieceMark({ width, depth }) {
   )
 }
 
-export default function RoomPiece({ item, size, selected, locked, tier, lookFor, controlsRef, onSelect, onMove, onPartFail }) {
+export default function RoomPiece({ item, room, selected, locked, tier, lookFor, controlsRef, onSelect, onMove, onPartFail }) {
   const groupRef = useRef(null)
+  const { size } = room
   const { width, depth, height, layer } = PIECES[item.type]
   const hanging = layer === 'ceiling'
   const reach = useMemo(() => {
@@ -56,7 +57,7 @@ export default function RoomPiece({ item, size, selected, locked, tier, lookFor,
       return {
         follow(ray) {
           if (!ray.intersectPlane(plane, hit)) return
-          spot = clampPosition(size, item, hit.x - grab.x, hit.z - grab.z)
+          spot = fitOnFloor(room, item, hit.x - grab.x, hit.z - grab.z, spot || item)
           show(spot)
         },
         drop: () => spot && onMove(spot.x, spot.z),

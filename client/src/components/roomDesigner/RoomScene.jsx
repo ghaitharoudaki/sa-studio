@@ -91,7 +91,7 @@ export default function RoomScene({ room, lookFor, selection, locked, tier, dark
       {room.items.map((item) => {
         const shared = {
           item,
-          size: room.size,
+          room,
           selected: selection?.kind === 'item' && selection.id === item.id,
           locked,
           tier,

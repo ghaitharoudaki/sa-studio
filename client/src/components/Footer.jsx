@@ -1,7 +1,8 @@
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import darkLogo from '../assets/logo-dark.png'
 import { useSite } from '../context/SiteContext'
-import { INSTAGRAM_LINK, SHOWROOMS, WHATSAPP_BASE } from '../data/fabrics'
+import { INSTAGRAM_LINK, SHOWROOMS } from '../data/fabrics'
+import { genericBookingMessage, whatsappLink } from '../lib/booking'
 
 const ISOLATE = { unicodeBidi: 'isolate' }
 
@@ -11,7 +12,9 @@ const ISOLATE = { unicodeBidi: 'isolate' }
 // Phones get a short, start-aligned list (one row per showroom, a small Map link);
 // from md up it is the centred showroom poster with outlined map buttons.
 export default function Footer() {
-  const { t } = useSite()
+  const { t, language, bookingMessage } = useSite()
+  // The contact page has just shown both showrooms in full.
+  const showShowrooms = !/\/contact\/?$/.test(useLocation().pathname)
   return (
     <footer className="site-footer relative overflow-hidden text-white">
       <picture className="absolute inset-0 block h-full w-full">
@@ -32,7 +35,7 @@ export default function Footer() {
         style={{ background: 'radial-gradient(circle at center, rgba(0,0,0,0.15) 0%, rgba(0,0,0,0.5) 100%)' }}
       />
 
-      <div className="relative z-10 px-4 py-10 sm:px-8 md:flex md:min-h-[560px] md:items-center md:justify-center md:px-10 md:py-16 md:text-center lg:min-h-[640px] lg:px-14">
+      {showShowrooms && <div className="relative z-10 px-4 py-10 sm:px-8 md:flex md:min-h-[560px] md:items-center md:justify-center md:px-10 md:py-16 md:text-center lg:min-h-[640px] lg:px-14">
         <div className="mx-auto max-w-xl md:flex md:max-w-3xl md:flex-col md:items-center">
           <p className="hidden text-xs font-semibold uppercase tracking-[0.28em] md:block">{t('visitOurShowroom')}</p>
 
@@ -67,7 +70,7 @@ export default function Footer() {
                   ) : (
                     <p className="text-sm leading-6 text-white/90 md:mt-2">
                       {t('showroomHours')}
-                      {/* The Message us button below reaches the same number on phones */}
+                      {/* The booking button below reaches the same number on phones */}
                       <span className="hidden md:inline"> · <span dir="ltr" style={ISOLATE}>{showroom.whatsapp}</span></span>
                     </p>
                   )}
@@ -87,15 +90,15 @@ export default function Footer() {
           </ul>
 
           <a
-            href={WHATSAPP_BASE}
+            href={whatsappLink(bookingMessage || genericBookingMessage(language))}
             target="_blank"
             rel="noreferrer"
             className="footer-message mt-6 flex min-h-[44px] w-full items-center justify-center rounded-full px-6 text-xs font-bold uppercase tracking-[0.18em] transition-transform duration-200 motion-safe:hover:-translate-y-0.5 md:mt-10 md:inline-flex md:min-h-[48px] md:w-auto md:max-w-xs"
           >
-            {t('messageUs')}
+            {t('bookSession')}
           </a>
         </div>
-      </div>
+      </div>}
 
       <div className="relative z-10 border-t border-white/20 px-4 py-5 sm:px-8 md:py-12 lg:px-20">
         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between md:gap-10">

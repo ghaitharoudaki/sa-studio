@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   MAX_ITEMS, PIECES, WALLS, addItem, clampPosition, clearRoom, createRoom, duplicateItem, footprint,
-  hangsOnWall, moveItem, removeItem, roomOnWall, rotateItem, sanitizeRoom, setCover, setCurtains, setPillowCount, setRoomSize,
+  fitOnFloor, fitOnWall, hangsOnWall, moveItem, removeItem, roomOnWall, rotateItem, sanitizeRoom, setCover, setCurtains, setPillowCount, setRoomSize,
   setWall, setWallPiece, wallFacesView, wallFrame,
 } from './roomPlan.js'
 
@@ -86,6 +86,7 @@ test('a copy keeps the fabric and angle', () => {
 
 test('the room stops at the piece limit', () => {
   let room = empty()
+  room = setRoomSize(room, { width: 10, length: 10 })
   for (let i = 0; i < MAX_ITEMS + 5; i += 1) room = addItem(room, 'plant')
   assert.equal(room.items.length, MAX_ITEMS)
   assert.equal(duplicateItem(room, room.items[0].id), room)
@@ -140,14 +141,15 @@ test('a door stays on the floor and keeps its size', () => {
 })
 
 test('wall pieces go side by side while there is space', () => {
-  let room = setRoomSize(empty(), { width: 5 })
+  let room = setRoomSize(empty(), { width: 6.5 })
   room = addItem(addItem(addItem(room, 'window', 'back'), 'window', 'back'), 'window', 'back')
   const [a, b, c] = room.items
   for (const [one, other] of [[a, b], [b, c], [a, c]]) assert.ok(Math.abs(one.along - other.along) >= (one.width + other.width) / 2)
-  // No space left: still added, on the wall, and not hidden behind another.
+  // The first moves over so that a 4 m wall takes two with their curtains. A third is not added.
   room = addItem(addItem(empty(), 'window', 'back'), 'window', 'back')
-  assert.ok(Math.abs(room.items[0].along - room.items[1].along) > 1)
+  assert.equal(room.items.length, 2)
   assert.ok(inside(room))
+  assert.equal(addItem(room, 'window', 'back'), room)
 })
 
 test('curtains can be taken down, drawn and covered', () => {
@@ -239,4 +241,158 @@ test('a damaged saved room is repaired or refused', () => {
 
 test('clampPosition does not change a position that is already inside', () => {
   assert.deepEqual(clampPosition({ width: 4, length: 5 }, { type: 'plant', rotation: 0 }, 0.5, -0.5), { x: 0.5, z: -0.5 })
+})
+
+// Checked a different way from roomPlan.js: by looking for points that are
+// inside two pieces at once.
+const fills = (size, item) => {
+  const { width, depth, height, layer, parts = [{ width, depth, high: height }] } = PIECES[item.type]
+  const base = layer === 'ceiling' ? size.height - height : 0
+  const angle = (item.rotation * Math.PI) / 180
+  return (x, y, z) => parts.some((part) => {
+    const dx = x - item.x
+    const dz = z - item.z
+    const aside = dx * Math.cos(angle) - dz * Math.sin(angle) - (part.x || 0)
+    const ahead = dx * Math.sin(angle) + dz * Math.cos(angle) - (part.z || 0)
+    return Math.abs(aside) < part.width / 2 - 0.005 && Math.abs(ahead) < part.depth / 2 - 0.005
+      && y > base + (part.low || 0) && y < base + part.high
+  })
+}
+const apart = (room) => {
+  const { width, length } = room.size
+  const pieces = room.items.filter(({ type }) => PIECES[type].layer === 'floor' || PIECES[type].layer === 'ceiling')
+  const tests = pieces.map((item) => fills(room.size, item))
+  for (let x = -width / 2; x <= width / 2; x += 0.04) {
+    for (let z = -length / 2; z <= length / 2; z += 0.04) {
+      for (const y of [0.1, 0.45, 0.72, 0.8, 1, 1.5, 1.8]) if (tests.filter((test) => test(x, y, z)).length > 1) return false
+    }
+  }
+  return true
+}
+const at = (room, index) => ({ x: room.items[index].x, z: room.items[index].z })
+
+test('a piece dragged onto another stops against it', () => {
+  let room = addItem(addItem(empty(), 'couch2'), 'bedSingle')
+  const [couch, bed] = room.items
+  room = moveItem(room, bed.id, couch.x + 0.3, couch.z + 0.2)
+  assert.ok(apart(room))
+  assert.ok(inside(room))
+  assert.notDeepEqual(at(room, 1), { x: bed.x, z: bed.z })
+  // An arrow press against it changes nothing.
+  room = moveItem(empty(), 'none', 0, 0)
+  room = addItem(addItem(room, 'closet'), 'bookcase')
+  const [closet, shelf] = room.items
+  room = moveItem(room, shelf.id, closet.x + 1.05, closet.z)
+  const before = at(room, 1)
+  room = moveItem(room, shelf.id, before.x - 0.1, before.z)
+  assert.ok(Math.abs(room.items[1].x - before.x) < 1e-6)
+})
+
+test('turned pieces are compared by their real outline', () => {
+  let room = setRoomSize(empty(), { width: 8, length: 8 })
+  room = addItem(addItem(room, 'couch3'), 'couch3')
+  const [a, b] = room.items
+  room = moveItem(rotateItem(moveItem(room, a.id, 0, 0), a.id, 45), b.id, 3, 3)
+  room = rotateItem(room, b.id, 45)
+  // Side by side on the diagonal, closer than their upright outlines allow.
+  room = moveItem(room, b.id, 0.72, 0.72)
+  assert.ok(apart(room))
+  assert.ok(Math.hypot(room.items[1].x, room.items[1].z) < 1.1)
+})
+
+test('nothing runs into anything after hundreds of random changes', () => {
+  let seed = 7
+  const random = () => {
+    seed = (seed * 16807) % 2147483647
+    return seed / 2147483647
+  }
+  const pick = (list) => list[Math.floor(random() * list.length)]
+  const types = Object.keys(PIECES)
+  for (let round = 0; round < 6; round += 1) {
+    let room = createRoom()
+    for (let step = 0; step < 70; step += 1) {
+      const item = pick(room.items)
+      const metres = () => random() * 6 - 3
+      room = pick([
+        () => addItem(room, pick(types), pick(WALLS)),
+        () => (hangsOnWall(item.type) ? setWallPiece(room, item.id, { wall: pick(WALLS), along: metres(), up: random() * 2 }) : moveItem(room, item.id, metres(), metres())),
+        () => (hangsOnWall(item.type) ? setWallPiece(room, item.id, { width: random() * 3 }) : rotateItem(room, item.id, pick([1, -1, 2]) * PIECES[item.type].turn)),
+        () => setRoomSize(room, { [pick(['width', 'length', 'height'])]: 2.2 + random() * 3 }),
+        () => duplicateItem(room, item.id),
+        () => setCurtains(room, item.id, pick(['none', 'open', 'closed'])),
+      ])()
+    }
+    assert.ok(inside(room), `round ${round} inside`)
+    assert.ok(apart(room), `round ${round} apart`)
+    const onWalls = room.items.filter(({ type }) => hangsOnWall(type))
+    for (const a of onWalls) {
+      for (const b of onWalls) {
+        if (a.id >= b.id || a.wall !== b.wall) continue
+        const beside = Math.abs(a.along - b.along) >= (a.width + b.width) / 2 - 0.002
+        const above = a.up >= b.up + b.height - 0.002 || b.up >= a.up + a.height - 0.002
+        assert.ok(beside || above, `round ${round}: ${a.type} on ${b.type}`)
+      }
+    }
+    const rounded = (value) => JSON.stringify(value, (_, entry) => (typeof entry === 'number' ? Math.round(entry * 100) / 100 + 0 : entry))
+    assert.deepEqual(JSON.parse(rounded(sanitizeRoom(JSON.parse(JSON.stringify(room))))), JSON.parse(rounded(room)))
+  }
+})
+
+test('chairs go under tables and rugs under everything', () => {
+  let room = addItem(addItem(addItem(empty(), 'diningTable'), 'diningChair'), 'rug')
+  const [table, chair, rug] = room.items
+  room = moveItem(moveItem(room, table.id, 0, 0), rug.id, 0, 0)
+  assert.deepEqual(at(room, 2), { x: 0, z: 0 })
+  // Its seat goes under, until its back meets the edge.
+  room = moveItem(room, chair.id, 0, -0.1)
+  assert.ok(Math.abs(room.items[1].z + 0.29) < 0.002, `${room.items[1].z}`)
+  assert.ok(apart(room))
+})
+
+test('a piece turns only as far as there is space', () => {
+  let room = setRoomSize(empty(), { width: 2.4, length: 2.4 })
+  room = addItem(addItem(room, 'couch3'), 'couch3')
+  assert.equal(room.items.length, 2)
+  const turned = rotateItem(room, room.items[1].id, 45)
+  assert.ok(apart(turned))
+  assert.equal(turned.items[1].rotation, 180)
+  // Full: a third couch isn't added, and the walls can't close in on them.
+  assert.equal(addItem(room, 'couch3'), room)
+  const wide = setRoomSize(addItem(setRoomSize(room, { length: 4 }), 'couch3'), { length: 2.4 })
+  assert.equal(wide.size.length, 4)
+})
+
+test('a drag with no space left stays at its last place', () => {
+  let room = setRoomSize(empty(), { width: 2.4, length: 2.4 })
+  room = addItem(addItem(addItem(room, 'couch3'), 'couch3'), 'ottoman')
+  const [, , stool] = room.items
+  if (stool) {
+    const last = { x: stool.x, z: stool.z }
+    const spot = fitOnFloor(room, stool, room.items[0].x, room.items[0].z, last)
+    assert.ok(apart({ ...room, items: room.items.map((item) => (item.id === stool.id ? { ...item, ...spot } : item)) }))
+  }
+})
+
+test('wall pieces stop against each other', () => {
+  let room = addItem(addItem(empty(), 'picture', 'back'), 'wallTv', 'back')
+  const [picture, tv] = room.items
+  const moved = fitOnWall(room, tv, { along: picture.along, up: picture.up })
+  assert.ok(Math.abs(moved.along - picture.along) >= (moved.width + picture.width) / 2 - 0.002 || moved.up + moved.height <= picture.up + 0.002 || moved.up >= picture.up + picture.height - 0.002)
+  // A wall with no space left is refused.
+  room = addItem(addItem(room, 'window', 'left'), 'window', 'left')
+  assert.equal(setWallPiece(addItem(room, 'window', 'right'), 'p5', { wall: 'left' }).items[4].wall, 'right')
+})
+
+test('a saved room with pieces in each other is put right', () => {
+  const saved = {
+    ...empty(),
+    items: [
+      { id: 'p1', type: 'bedSingle', x: 0.5, z: 0, rotation: 270, cover: null, pillows: [null] },
+      { id: 'p2', type: 'couch2', x: 1, z: 0.3, rotation: 270, cover: null, pillows: [null] },
+    ],
+  }
+  const room = sanitizeRoom(saved)
+  assert.equal(room.items.length, 2)
+  assert.ok(apart(room))
+  assert.ok(inside(room))
 })

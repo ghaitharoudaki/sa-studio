@@ -75,7 +75,7 @@ export function SizePanel({ room, change }) {
           min={min}
           max={max}
           value={room.size[name]}
-          onChange={(value) => change((current) => setRoomSize(current, { [name]: value }), `size-${name}`)}
+          onChange={(value) => change((current) => setRoomSize(current, { [name]: value }), `size-${name}`, c('blockedSize'))}
         />
       ))}
     </>

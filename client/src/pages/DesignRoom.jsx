@@ -25,6 +25,7 @@ const RoomScene = lazy(() => import('../components/roomDesigner/RoomScene'))
 
 const TABS = [['size', 'tabRoom'], ['walls', 'tabWalls'], ['furniture', 'tabFurniture']]
 const NUDGE_METRES = 0.1
+const NOTICE_MS = 5000
 // The side to look from so that a wall is across the room.
 const WALL_VIEW = { back: 0, right: -90, front: 180, left: 90 }
 
@@ -74,7 +75,7 @@ function Designer({ tier }) {
   const { t, theme, language, fabrics, setBookingMessage } = useSite()
   const { c, cf } = roomCopy(language)
   const reducedMotion = Boolean(useReducedMotion())
-  const { room, change, undo, canUndo } = useRoomPlan()
+  const { room, change: applyChange, undo, canUndo } = useRoomPlan()
   const [tab, setTab] = useState('furniture')
   const [selection, setSelection] = useState(null)
   const [wall, setWall] = useState('back')
@@ -86,12 +87,30 @@ function Designer({ tier }) {
   const touchScreen = useMediaQuery('(pointer: coarse)')
   const [picture, setPicture] = useState('idle')
   const [said, setSaid] = useState('')
+  const [notice, setNotice] = useState(null)
   const controlsRef = useRef(null)
   const captureRef = useRef(null)
   const canvasRef = useRef(null)
   const tabRefs = useRef({})
   const stageRef = useRef(null)
   const panelRef = useRef(null)
+
+  // Why the last change couldn't be made, shown over the room for a moment.
+  useEffect(() => {
+    if (!notice) return undefined
+    const timer = window.setTimeout(() => setNotice(null), NOTICE_MS)
+    return () => window.clearTimeout(timer)
+  }, [notice])
+
+  // blocked: what to say if the change leaves the room as it was.
+  const change = (next, group = null, blocked = '') => {
+    if (blocked && next(room) === room) {
+      setNotice({ text: blocked })
+      return
+    }
+    setNotice(null)
+    applyChange(next, group)
+  }
 
   const fabricsById = useMemo(() => new Map(fabrics.map((fabric) => [fabric.id, fabric])), [fabrics])
   const fabricIds = useMemo(() => fabricIdsIn(room), [room])
@@ -171,14 +190,17 @@ function Designer({ tier }) {
   // Adding and copying select the new piece, so it can be placed straight away.
   const insert = (next, type) => {
     const updated = next(room)
-    if (updated === room) return
+    if (updated === room) {
+      setNotice({ text: c(hangsOnWall(type) ? 'blockedWall' : 'blockedFloor') })
+      return
+    }
     change(() => updated)
     const added = updated.items.at(-1)
     setSelection({ kind: 'item', id: added.id })
     openPieceTab(added)
     setSaid(cf('saidAdded', { name: c(type) }))
   }
-  const rotate = (direction) => !itemOnWall && change((current) => rotateItem(current, item.id, direction * PIECES[item.type].turn))
+  const rotate = (direction) => !itemOnWall && change((current) => rotateItem(current, item.id, direction * PIECES[item.type].turn), null, c('blockedTurn'))
   const remove = () => {
     change((current) => removeItem(current, item.id))
     setSelection(null)
@@ -192,8 +214,10 @@ function Designer({ tier }) {
     change((current) => (place.wall ? setWallPiece(current, id, place) : moveItem(current, id, place.x, place.z)))
   }
   const changeWall = (id) => {
-    movePiece(item.id, { wall: id })
     showWall(id)
+    if (id === item.wall) return
+    if (setWallPiece(room, item.id, { wall: id }) === room) setNotice({ text: c('blockedWall') })
+    else movePiece(item.id, { wall: id })
   }
   // "right" and "away" are as seen on screen, to the nearest side of the room.
   // On a wall, "away" is up.
@@ -350,7 +374,8 @@ function Designer({ tier }) {
               <RoomIcon name="undo" />
               {c('undo')}
             </button>
-            {!touched && !item && <p className="fabric-3d-hint">{c(touchScreen ? 'hintTouch' : 'hint')}</p>}
+            <div className="room-notice" role="status">{notice && <p className="fabric-3d-hint">{notice.text}</p>}</div>
+            {!touched && !item && !notice && <p className="fabric-3d-hint">{c(touchScreen ? 'hintTouch' : 'hint')}</p>}
             {item && (
               <PieceTools
                 name={c(item.type)}

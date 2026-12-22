@@ -128,7 +128,7 @@ function CurtainOptions({ item, change, palette }) {
         label={c('curtains')}
         options={[['none', c('curtainsNone')], ['open', c('curtainsOpen')], ['closed', c('curtainsClosed')]]}
         value={curtains ? (curtains.closed ? 'closed' : 'open') : 'none'}
-        onChoose={(hang) => change((current) => setCurtains(current, item.id, hang))}
+        onChoose={(hang) => change((current) => setCurtains(current, item.id, hang), null, c('blockedCurtains'))}
       />
       {curtains && (
         <FabricPicker

@@ -187,10 +187,10 @@ export default function HeroCarousel() {
             {t('exploreCollections')}
           </Link>
           <Link
-            to="/about"
+            to="/design-your-room"
             className="inline-flex min-h-[44px] items-center px-5 sm:min-h-[46px] sm:px-7 rounded-full border border-white/60 text-white text-xs sm:text-[13px] font-medium tracking-[0.14em] uppercase transition-colors hover:bg-white hover:text-[#1C1815]"
           >
-            {t('viewOurStory')}
+            {t('designRoom')}
           </Link>
         </div>
       </div>

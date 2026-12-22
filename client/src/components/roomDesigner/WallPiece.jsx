@@ -4,7 +4,7 @@
 import { Suspense, useEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { CanvasTexture, MeshBasicMaterial, Plane, SRGBColorSpace, Vector3 } from 'three'
-import { WALLS, setWallPiece, wallFrame } from '../../lib/roomPlan'
+import { PIECES, WALLS, fitOnWall, wallFrame } from '../../lib/roomPlan'
 import { makeCurtainPanelGeometry } from '../fabric3d/proceduralGeometry'
 import { Piece } from '../fabric3d/rooms/RoomParts'
 import { useFixedMaterial } from '../fabric3d/rooms/roomHooks'
@@ -15,7 +15,7 @@ import { Box, Television } from './pieceShapes'
 import { usePieceDrag } from './usePieceDrag'
 
 const FRAME = 0.06
-const ROD = { z: 0.1, above: 0.12, beyond: 0.28, radius: 0.013 }
+const ROD = { z: 0.1, radius: 0.013, ...PIECES.window.curtains }
 
 // A soft view of sky over distant greenery.
 function useDaylight() {
@@ -128,10 +128,11 @@ const SHAPES = {
   picture: ({ item }) => <Piece model="pictureFrame" position={[0, item.height / 2, 0.015]} />,
 }
 
-export default function WallPiece({ item, size, selected, locked, tier, lookFor, controlsRef, onSelect, onMove, onPartFail }) {
+export default function WallPiece({ item, room, selected, locked, tier, lookFor, controlsRef, onSelect, onMove, onPartFail }) {
   const wallRef = useRef(null)
   const pieceRef = useRef(null)
   const camera = useThree((state) => state.camera)
+  const { size } = room
   const wall = wallFrame(size, item.wall)
   const { width, height } = item
   const Shape = SHAPES[item.type]
@@ -166,7 +167,6 @@ export default function WallPiece({ item, size, selected, locked, tier, lookFor,
       }
       const start = meet(startRay, item.wall) || item
       const grab = { along: start.along - item.along, up: start.up - item.up }
-      const room = { size, items: [item] }
       let place = null
       const show = (shown) => {
         const frame = wallFrame(size, shown.wall)
@@ -179,10 +179,10 @@ export default function WallPiece({ item, size, selected, locked, tier, lookFor,
           const met = WALLS.map((name) => meet(ray, name)).filter(Boolean)
           const target = met.find(({ onWall }) => onWall) || met.find((spot) => spot.wall === (place?.wall ?? item.wall))
           if (!target) return
-          place = { wall: target.wall, along: target.along - grab.along, up: target.up - grab.up }
-          show(setWallPiece(room, item.id, place).items[0])
+          place = fitOnWall(room, item, { wall: target.wall, along: target.along - grab.along, up: target.up - grab.up }, place || item)
+          show(place)
         },
-        drop: () => place && onMove(place),
+        drop: () => place && onMove({ wall: place.wall, along: place.along, up: place.up }),
         cancel: () => show(item),
       }
     },
