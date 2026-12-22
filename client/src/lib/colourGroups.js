@@ -46,15 +46,21 @@ const toLch = (red, green, blue) => {
 export function colourGroupOf(red, green, blue) {
   const { l, c, h } = toLch(red, green, blue)
   if (l < 12 || (l < 22 && c < 8)) return 'black'
-  if (c < 5) return l > 86 ? 'white' : l > 25 ? 'grey' : 'black'
-  if (l > 88 && c < 9) return 'white'
-  // Muted warm tones: sand and taupe above, wood and earth below.
-  if ((h >= 40 && h < 105 && c < 28) || (h >= 20 && h < 40 && c < 11)) {
-    if (l > 62) return 'beige'
-    return c < 9 ? 'grey' : 'brown'
+  // Teals and blues read as a colour with very little chroma.
+  const cool = h >= 170 && h < 290
+  if (c < (cool ? 3.5 : 5)) return l > 86 ? 'white' : l > 25 ? 'grey' : 'black'
+  if (l > 86 && c < 9) return 'white'
+  // Muted warm tones: sand above, taupe, wood and earth below.
+  if ((h >= 40 && h < 98 && c < 28) || (h >= 20 && h < 40 && c < 11)) {
+    if (l > 67) return 'beige'
+    return c < 7 ? 'grey' : 'brown'
   }
-  // Pale blues have little chroma but still read as blue.
-  if (c < (h >= 200 && h < 290 ? 6.5 : 8)) return 'grey'
+  // Greenish: cream and stone, then sage and olive.
+  if (h >= 98 && h < 110 && c < 28) {
+    if (l > 86) return 'beige'
+    return c < 9 ? 'grey' : 'green'
+  }
+  if (!cool && c < (h >= 110 && h < 170 ? 6 : 8)) return 'grey'
   if (h < 45 || h >= 345) return l > 65 || (l > 50 && c < 25) ? 'pink' : 'red'
   if (h < 70) return l < 50 && c < 42 ? 'brown' : 'orange'
   if (h < 102) return l < 50 ? 'brown' : 'yellow'
@@ -65,6 +71,9 @@ export function colourGroupOf(red, green, blue) {
 }
 
 const SECOND_COLOUR_SHARE = 0.25
+// Beige and grey are the ground of many patterns, so they need half the photo.
+const NEUTRAL_SHARE = 0.5
+const isGround = ({ group, share }) => (group === 'beige' || group === 'grey') && share < NEUTRAL_SHARE
 // Trims are photographed as a thin band across a wide white picture.
 const MIN_CONTENT_SHARE = 0.05
 const BACKGROUND_TOLERANCE = 18
@@ -95,10 +104,12 @@ export function groupsFromPixels(data, width, height) {
   let result = count(trimmed)
   // Nearly all of it matches the background: a white trim on white.
   if (trimmed && result.total < 0.25 * box.width * box.height) result = count(false)
-  return [...result.counts.entries()]
+  const main = [...result.counts.entries()]
     .map(([group, n]) => ({ group, share: n / result.total }))
     .sort((a, b) => b.share - a.share)
     .filter((entry, index) => index === 0 || (index === 1 && entry.share >= SECOND_COLOUR_SHARE))
+  const strict = main.filter((entry) => !isGround(entry))
+  return strict.length ? strict : main.slice(0, 1)
 }
 
 const inOrder = (map) => Object.fromEntries(COLOUR_ORDER.filter((group) => group in map).map((group) => [group, map[group]]))

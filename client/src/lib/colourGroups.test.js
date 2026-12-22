@@ -27,7 +27,11 @@ test('names the shades between two colours', () => {
   assert.equal(colourGroupOf(92, 32, 36), 'red', 'burgundy')
   assert.equal(colourGroupOf(160, 122, 124), 'pink', 'dusty pink')
   assert.equal(colourGroupOf(170, 188, 200), 'blue', 'pale blue')
-  assert.equal(colourGroupOf(165, 155, 145), 'beige', 'taupe')
+  assert.equal(colourGroupOf(165, 155, 145), 'grey', 'greige')
+  assert.equal(colourGroupOf(165, 150, 128), 'brown', 'taupe')
+  assert.equal(colourGroupOf(118, 131, 136), 'blue', 'slate')
+  assert.equal(colourGroupOf(160, 176, 173), 'green', 'soft teal')
+  assert.equal(colourGroupOf(200, 200, 172), 'green', 'sage')
   assert.equal(colourGroupOf(70, 45, 30), 'brown', 'dark wood')
 })
 
@@ -46,8 +50,17 @@ test('a plain white fabric is white', () => {
 })
 
 test('a pattern can have two colours, largest first', () => {
-  const stripes = picture(60, 60, (x) => (x % 10 < 6 ? [45, 85, 145] : [205, 190, 165]))
-  assert.deepEqual(names(groupsFromPixels(...stripes)), ['blue', 'beige'])
+  const stripes = picture(60, 60, (x) => (x % 10 < 6 ? [45, 85, 145] : [245, 244, 240]))
+  assert.deepEqual(names(groupsFromPixels(...stripes)), ['blue', 'white'])
+})
+
+test('beige and grey count only when they cover at least half the photo', () => {
+  const on = (ground, share) => names(groupsFromPixels(...picture(60, 60, (x) => (x % 10 < share ? ground : [45, 85, 145]))))
+  assert.deepEqual(on([205, 190, 165], 4), ['blue'])
+  assert.deepEqual(on([205, 190, 165], 6), ['beige', 'blue'])
+  // Nothing else is big enough to name, so the photo keeps it.
+  const mixed = picture(60, 60, (x) => [[135, 135, 137], [165, 30, 40], [135, 135, 137], [45, 85, 145], [70, 115, 75]][x % 5])
+  assert.deepEqual(names(groupsFromPixels(...mixed)), ['grey'])
 })
 
 test('a small accent is left out', () => {

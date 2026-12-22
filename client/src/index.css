@@ -38,6 +38,7 @@
     /* Borders on form controls: at least 3:1 against the page (WCAG 1.4.11) */
     --border-strong: #8C8272;
     --nav-h: 150px;
+    --nav-ease: cubic-bezier(0.22, 1, 0.36, 1);
   }
   /* Dark theme: charcoal linen with the brand burgundy (#6B2A2A) as solid fills.
      --burgundy and --green are fills only (cream or white text on them);
@@ -201,10 +202,11 @@
     overflow: hidden;
     opacity: 0;
     transform: translateY(-6px);
-    transition: opacity 220ms ease, transform 260ms ease;
+    transition: max-height 360ms var(--nav-ease), opacity 260ms ease, transform 360ms var(--nav-ease);
   }
+  /* The links' own height: a larger limit would make the row pause as it closes. */
   .site-nav-row.is-open {
-    max-height: 48px;
+    max-height: 42px;
     opacity: 1;
     transform: translateY(0);
   }
@@ -246,7 +248,7 @@
     color: var(--nav-text);
     cursor: pointer;
     transform: translateX(-50%);
-    transition: color 180ms ease, transform 260ms ease;
+    transition: color 180ms ease, transform 360ms var(--nav-ease);
   }
   .site-nav-chevron svg { width: 16px; height: 16px; }
   .site-nav-chevron.is-open { transform: translateX(-50%) rotate(180deg); }
@@ -392,7 +394,7 @@
       background: var(--surface);
       box-shadow: -12px 0 30px rgba(28, 24, 21, 0.12);
       transform: translateX(100%);
-      transition: transform 260ms ease;
+      transition: transform 360ms var(--nav-ease);
     }
     .site-nav-mobile-panel.is-open { transform: translateX(0); }
     .site-nav-mobile-links { display: flex; flex-direction: column; }

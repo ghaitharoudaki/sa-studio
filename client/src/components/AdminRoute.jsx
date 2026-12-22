@@ -11,7 +11,8 @@ const LOCKOUT_KEY = 'sa-studio-admin-login'
 const FREE_ATTEMPTS = 5
 const BASE_LOCKOUT_MS = 30 * 1000
 const MAX_LOCKOUT_MS = 15 * 60 * 1000
-const ACTIVITY_EVENTS = ['pointerdown', 'keydown', 'scroll', 'touchstart']
+// 'sa-admin-busy' comes from ColourSorter: a long sort counts as activity.
+const ACTIVITY_EVENTS = ['pointerdown', 'keydown', 'scroll', 'touchstart', 'sa-admin-busy']
 
 // Client-side brake on password guessing. Supabase Auth also rate-limits on the
 // server; this just stops a browser from hammering the endpoint.
