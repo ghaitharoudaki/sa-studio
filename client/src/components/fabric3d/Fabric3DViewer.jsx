@@ -10,7 +10,7 @@ import { getCategoryTranslationKey } from '../../lib/i18nHelpers'
 import { fabricBookingMessage, whatsappLink } from '../../lib/booking'
 import { parsePillow, plainPillow } from '../../lib/pillowChoice'
 import { lookOf } from '../../lib/roomColours'
-import { colorHasOwnTexture, getRepeatCm, getScenesForFabric, mainTexture, photoPanelCm, photoTileCm, shortColourName, textureForColor } from '../../lib/swatch'
+import { borderWidthCm, colorHasOwnTexture, getRepeatCm, getScenesForFabric, mainTexture, photoPanelCm, photoTileCm, shortColourName, textureForColor } from '../../lib/swatch'
 import { getDevice3DSupport } from '../../lib/webgl3d'
 import { finishFor } from '../roomDesigner/fabricFinish'
 import { DEFAULT_SHADE, OUTDOOR_SKY, backdropTones, clampShade } from './backdropTones'
@@ -227,7 +227,7 @@ export default function Fabric3DViewer({ fabric, colors = [], activeColorId = nu
   const colourName = selectedColor?.color_name || t('view3dMainColour')
   const colourSwatchMissing = Boolean(selectedColor) && (!colorHasOwnTexture(selectedColor) || colourSwatchFailed)
   const colourBusy = shownStatus === 'ready' && shownUrl !== swatchUrl && !failedUrls.has(swatchUrl)
-  const repeatCm = swatch?.photo ? photoTileCm(fabric, current?.category) : getRepeatCm(fabric, current?.category)
+  const repeatCm = sceneId === 'borders' ? borderWidthCm(fabric) : swatch?.photo ? photoTileCm(fabric, current?.category) : getRepeatCm(fabric, current?.category)
   // A wallpaper's photo hangs full height on the wall instead of being tiled
   // (only the wall scene uses this).
   const panelCm = swatch?.photo ? photoPanelCm(fabric) : 0

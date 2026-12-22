@@ -23,7 +23,7 @@ const FABRIC_LOOKS = {
   },
   // Shaded with the pillow it is sewn onto (see borderPillow.js).
   borders: {
-    high: { roughness: 0.7, sheen: 0.5, sheenRoughness: 0.4, vertexColors: true },
+    high: { roughness: 0.75, sheen: 0.12, sheenRoughness: 0.4, vertexColors: true },
     mid: { roughness: 0.8, vertexColors: true },
   },
 }

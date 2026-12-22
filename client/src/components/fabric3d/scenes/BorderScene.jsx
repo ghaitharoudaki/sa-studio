@@ -18,9 +18,10 @@ export default function BorderScene({ scene, swatchUrl, swatchIsPhoto, repeatCm,
   const border = useFabricSurface({
     url: swatchUrl,
     photo: swatchIsPhoto,
+    strip: true,
     scene,
     tier,
-    repeatX: uvRepeat(PROCEDURAL_UV_METRES_PER_UNIT, repeatCm),
+    repeatX: uvRepeat(PROCEDURAL_UV_METRES_PER_UNIT, band * 100),
     repeatY: 1,
     callbacks: textureCallbacks,
   })

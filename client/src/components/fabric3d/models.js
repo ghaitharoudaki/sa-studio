@@ -111,7 +111,7 @@ export const SCENE_PRESETS = {
     azimuthRange: null,
   },
   borders: {
-    target: [0, 0.24, 0],
+    target: [0, 0.27, 0],
     azimuthDeg: 34,
     eyeHeight: 0.5,
     distance: 1.25,

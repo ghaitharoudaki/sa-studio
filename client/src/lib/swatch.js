@@ -104,6 +104,14 @@ export function photoTileCm(fabric, category) {
   return scene === 'wall' ? Math.max(fallback, specRepeatCm(fabric)) : fallback
 }
 
+// How wide a border is, in cm: the size set in the admin area, else the width
+// its specs state ("9 cm"), else the default.
+export function borderWidthCm(fabric) {
+  const stated = specLengthCm(specValue(fabric, 'width'))
+  const usable = fabric?.pattern_repeat_cm == null && stated >= 1 && stated <= 30
+  return usable ? stated : getRepeatCm(fabric, 'borders')
+}
+
 // Some imported colour names are file names
 // ("Brand_Design_MO4040_Flatshot_Web_LR"); small labels show just their code.
 // Any other name is returned as it is.
