@@ -1,4 +1,6 @@
 import { supabase } from '../lib/supabase'
+import { normalizeColourMap } from '../lib/colourGroups'
+import { fetchAllRows } from '../lib/pagedRows'
 
 export const WHATSAPP_NUMBER = '963944231337'
 export const WHATSAPP_BASE = `https://wa.me/${WHATSAPP_NUMBER}`
@@ -181,6 +183,8 @@ const normalizeFabric = (item) => {
     pattern_repeat_cm: normalizeRepeatCm(item?.pattern_repeat_cm),
     swatch_source: SWATCH_SOURCES.includes(item?.swatch_source) ? item.swatch_source : '',
     swatch_crop: normalizeSwatchCrop(item?.swatch_crop),
+    color_groups: normalizeColourMap(item?.color_groups),
+    color_groups_edited: item?.color_groups_edited === true,
     published,
     source_brand: sourceBrand,
     source_url: sourceUrl,
@@ -279,6 +283,7 @@ const toWritableFabric = (formData) => {
     swatch_crop: normalized.swatch_crop,
   }
   if (formData?.texture != null) row.texture = normalized.texture
+  addColourFields(row, formData, normalized)
   return stripMissingSwatchFields(row)
 }
 
@@ -309,6 +314,23 @@ function stripMissingSwatchFields(row) {
   return Object.fromEntries(Object.entries(row).filter(([key]) => !SWATCH_FIELDS.includes(key)))
 }
 
+// The colour filter's columns arrive with 20261222_add_fabric_color_groups.
+// Until it is applied, reads and writes leave them out.
+const COLOUR_COLUMNS = ['color_groups', 'color_groups_edited']
+let colourColumnsMissing = false
+
+const isMissingColourColumn = (error) => (
+  ['42703', 'PGRST204'].includes(error?.code) && /color_groups/.test(error?.message || '')
+)
+
+// Colour fields are written only when the caller sets them.
+function addColourFields(row, formData, normalized) {
+  for (const key of COLOUR_COLUMNS) {
+    if (colourColumnsMissing || formData?.[key] === undefined) delete row[key]
+    else row[key] = normalized[key]
+  }
+}
+
 const ensureAdminSession = async () => {
   const { data: current } = await supabase.auth.getSession()
   if (!current.session) {
@@ -331,9 +353,10 @@ const ensureAdminSession = async () => {
 const BASE_FABRIC_COLUMNS = 'id,name,reference,collection,categories,category,description,image,images,texture,specs,featured,created_at'
 const IMPORT_COLUMNS = ['published', 'source_brand', 'source_url', 'external_ref']
 
-// Two groups of columns arrive with migrations that may not be applied yet:
-// the import columns (20261219_fabric_import_drafts) and the 3D preview's
-// swatch columns (20261220_add_fabric_3d_swatch). A missing column makes
+// Three groups of columns arrive with migrations that may not be applied yet:
+// the import columns (20261219_fabric_import_drafts), the 3D preview's swatch
+// columns (20261220_add_fabric_3d_swatch) and the colour filter's columns
+// (20261222_add_fabric_color_groups). A missing column makes
 // Postgres answer 42703 (undefined column); the query then drops that group
 // and runs again, so the catalogue keeps working.
 const isMissingColumn = (error) => error?.code === '42703' || /column .* does not exist/i.test(error?.message || '')
@@ -343,15 +366,17 @@ const fabricColumns = () => [
   BASE_FABRIC_COLUMNS,
   ...(importColumnsMissing ? [] : IMPORT_COLUMNS),
   ...(swatchColumnsMissing ? [] : SWATCH_FIELDS),
+  ...(colourColumnsMissing ? [] : COLOUR_COLUMNS),
 ].join(',')
 
-// Each retry drops one group, so this runs at most three queries.
+// Each retry drops one group, so this runs at most four queries.
 async function selectFabrics(build) {
   for (;;) {
     const hasImportColumns = !importColumnsMissing
     const result = await build(fabricColumns(), hasImportColumns)
     if (!isMissingColumn(result.error)) return result
     if (!swatchColumnsMissing && isMissingSwatchColumn(result.error)) noteMissingSwatchColumns()
+    else if (!colourColumnsMissing && isMissingColourColumn(result.error)) colourColumnsMissing = true
     else if (!importColumnsMissing) importColumnsMissing = true
     else return result
   }
@@ -366,11 +391,12 @@ export async function fetchFabrics({ throwOnError = false, includeDrafts = false
     return readFallback()
   }
 
-  const { data, error } = await selectFabrics((columns, hasImportColumns) => {
-    let query = supabase.from('fabrics').select(columns)
+  // id breaks ties between fabrics added at the same moment.
+  const { data, error } = await fetchAllRows((from, to) => selectFabrics((columns, hasImportColumns) => {
+    let query = supabase.from('fabrics').select(columns, { count: 'exact' })
     if (hasImportColumns && !includeDrafts) query = query.eq('published', true)
-    return query.order('created_at', { ascending: false })
-  })
+    return query.order('created_at', { ascending: false }).order('id').range(from, to)
+  }))
 
   if (error) {
     console.error('Supabase fabrics fetch error:', error)
@@ -423,6 +449,39 @@ export async function fetchFabricColors(fabricId) {
   return (data || []).map((row) => ({ ...row, swatch_image: String(row.swatch_image || '').trim() }))
 }
 
+// Colour photos of several fabrics, as fabric id -> [{ image }].
+export async function fetchColourPhotos(fabricIds) {
+  const photos = new Map(fabricIds.map((id) => [id, []]))
+  if (!supabase || !fabricIds.length) return photos
+  const { data, error } = await fetchAllRows((from, to) => supabase
+    .from('fabric_colors')
+    .select('fabric_id,image', { count: 'exact' })
+    .in('fabric_id', fabricIds)
+    .order('id')
+    .range(from, to))
+  if (error) throw error
+  for (const row of data) photos.get(row.fabric_id)?.push({ image: row.image })
+  return photos
+}
+
+// Saves colours found by automatic sorting. A fabric corrected by hand is left
+// as it is; saved is false then.
+export async function saveColourGroups(fabricId, map) {
+  if (!supabase) return { saved: false, error: null }
+  const { data, error } = await supabase
+    .from('fabrics')
+    .update({ color_groups: map })
+    .eq('id', fabricId)
+    .eq('color_groups_edited', false)
+    .select('id')
+  if (error) {
+    return { saved: false, error: isMissingColourColumn(error) ? new Error('Run the colour filter migration in Supabase first.') : error }
+  }
+  return { saved: Boolean(data?.length), error: null }
+}
+
+export const colourFilterReady = () => Boolean(supabase) && !colourColumnsMissing
+
 export async function saveFabricColors(fabricId, colors) {
   if (!supabase) return { error: null }
   const { error: sessionError } = await ensureAdminSession()
@@ -457,6 +516,7 @@ export async function createFabric(formData) {
   const payload = normalizeFabric({ ...formData, id: makeId(formData?.name) })
   const { created_at: _createdAt, ...normalizedInsert } = payload
   const insertPayload = stripMissingSwatchFields(normalizedInsert)
+  addColourFields(insertPayload, formData, payload)
   // Import fields go to the database only when the importer sets them, so the
   // normal Add form keeps working before the import migration is applied.
   for (const key of IMPORT_COLUMNS) {
