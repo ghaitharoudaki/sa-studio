@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { ensureAdminSession, fetchColourPhotos, uploadThumb } from '../data/fabrics'
+import { ensureAdminSession, fetchColourPhotos, fetchThumbPaths, uploadThumb } from '../data/fabrics'
 import { mapLimit } from '../lib/brandImport'
 import { loadCroppableImage } from '../lib/swatchImage'
-import { encodeThumb, thumbPathFor } from '../lib/thumbs'
+import { encodeThumb, photosWithoutThumb } from '../lib/thumbs'
 
 // Admin: makes the small card copies (thumbs/<name>.webp) for photos saved
 // before thumbnails existed. New uploads get theirs straight away. Copies
@@ -43,10 +43,14 @@ export default function ThumbnailMaker({ fabrics }) {
         ;[fabric.image, ...(fabric.images || [])].forEach((url) => url && urls.add(url))
         ;(colourPhotos.get(fabric.id) || []).forEach(({ image }) => image && urls.add(image))
       })
-      const queue = [...urls].filter((url) => thumbPathFor(url))
-      setProgress({ done: 0, total: queue.length, made, skipped, failed })
+      // Look up the copies first: a photo that has one is never downloaded.
+      const { missing, present } = photosWithoutThumb(urls, await fetchThumbPaths())
+      const total = missing.length + present
+      skipped = present
+      done = present
+      setProgress({ done, total, made, skipped, failed })
 
-      await mapLimit(queue, 3, async (url) => {
+      await mapLimit(missing, 3, async (url) => {
         if (stopRef.current) return
         try {
           const image = await loadCroppableImage(url)
@@ -66,7 +70,7 @@ export default function ThumbnailMaker({ fabrics }) {
         }
         done += 1
         window.dispatchEvent(new Event('sa-admin-busy'))
-        setProgress({ done, total: queue.length, made, skipped, failed })
+        setProgress({ done, total, made, skipped, failed })
       })
     } catch (err) {
       console.error('Thumbnail run error:', err)

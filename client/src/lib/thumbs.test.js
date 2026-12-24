@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { storagePathOf, thumbPathFor, thumbUrlFor } from './thumbs.js'
+import { photosWithoutThumb, storagePathOf, thumbPathFor, thumbUrlFor } from './thumbs.js'
 
 const BASE = 'https://abc.supabase.co/storage/v1/object/public/fabric-images/'
 
@@ -16,6 +16,12 @@ test('swatches, thumbs and other sites get no copy', () => {
   assert.equal(thumbPathFor('/images/hero/hero-sofa.jpg'), '')
   assert.equal(thumbUrlFor('blob:https://x/1'), '')
   assert.equal(thumbUrlFor(''), '')
+})
+
+test('photos that already have a copy are left out', () => {
+  const urls = new Set([`${BASE}a.jpg`, `${BASE}b.webp`, `${BASE}swatches/c.webp`, 'https://example.com/d.jpg'])
+  assert.deepEqual(photosWithoutThumb(urls, new Set(['thumbs/a.webp'])), { missing: [`${BASE}b.webp`], present: 1 })
+  assert.deepEqual(photosWithoutThumb(urls, new Set(['thumbs/a.webp', 'thumbs/b.webp'])), { missing: [], present: 2 })
 })
 
 test('storage paths are read from public URLs only', () => {
