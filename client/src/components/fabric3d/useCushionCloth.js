@@ -52,7 +52,7 @@ export function useCushionCloth({ colour, finish, tier, callbacks }) {
     const made = makeFabricMaterial('sofa', tier)
     made.vertexColors = true
     // A full sheen turns the darker plain colours milky.
-    if (made.sheen) made.sheen *= 0.3
+    if (made.sheen) made.sheen *= 0.9
     return made
   }, [tier])
   const { texture } = useFabricTexture(finish?.url || '', {
