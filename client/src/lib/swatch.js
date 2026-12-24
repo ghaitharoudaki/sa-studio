@@ -118,7 +118,9 @@ export function borderWidthCm(fabric) {
 export function shortColourName(name) {
   const value = String(name || '').trim()
   if (!value.includes('_') || /\s/.test(value)) return value
-  return value.split('_').find((part) => /^[a-z]{0,4}\d{3,}[a-z0-9-]*$/i.test(part)) || value
+  // The code is the short part with at least three digits in a row:
+  // MO4010 in "…_QueenCobra_MO4010_Flatshot_Web_LR", B4-97001 in "Babylon_…_B4-97001_…".
+  return value.split('_').find((part) => /^(?=[a-z0-9-]*\d{3})[a-z0-9-]{2,14}$/i.test(part)) || value
 }
 
 // Texture repeat for a mesh whose UVs span uvMetresPerUnit metres per unit,
