@@ -58,3 +58,10 @@ test('zero specs are dropped', () => {
   assert.deepEqual(cleanSpecs({ Repeat: '0,00 cm - 0.00 in', Width: '70,00 cm', Weight: '113' }), { Width: '70,00 cm', Weight: '113' })
   assert.equal(cleanProduct({ collection: 'A, B', colors: [], specs: {} }).collection, 'A')
 })
+
+test('file-name colour labels keep their code', () => {
+  assert.deepEqual(cleanColours([
+    { name: 'Babylon_BetweenRivers_B4-97001_Packshot_Web_LR', image: '1' },
+    { name: 'MoooiWallcoveringMementoMoooi_QueenCobra_MO4010_Flatshot_Web_LR', image: '2' },
+  ]).map((c) => c.name), ['B4-97001', 'MO4010'])
+})

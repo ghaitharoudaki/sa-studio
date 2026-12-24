@@ -95,7 +95,7 @@ export default function FabricForm({ fabric = null, onSubmit, onCancel, isLoadin
 
   useEffect(() => {
     if (fabric?.id) {
-      fetchFabricColors(fabric.id).then((rows) => {
+      fetchFabricColors(fabric.id, { raw: true }).then((rows) => {
         savedPhotosRef.current = photoList(fabric.image, rows)
         setColorVariants(rows.map((r) => makeColorRow({ color_name: r.color_name, image: r.image, swatch_image: r.swatch_image || '' })))
       })

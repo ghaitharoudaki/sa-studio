@@ -7,7 +7,9 @@ import { Color, DoubleSide, MeshPhysicalMaterial, MeshStandardMaterial } from 't
 // standard material on mid-tier ones. Paper has no sheen on either.
 const FABRIC_LOOKS = {
   sofa: {
-    high: { roughness: 0.85, sheen: 0.6, sheenRoughness: 0.5 },
+    // A white sheen of 0.6 washed colours out (QA, 24 Dec 2026): the
+    // Céladon sofa read pale mint next to its mid-green swatch.
+    high: { roughness: 0.85, sheen: 0.2, sheenRoughness: 0.5 },
     mid: { roughness: 0.9 },
   },
   curtains: {
