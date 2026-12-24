@@ -480,7 +480,7 @@ export async function fetchFabricById(fabricId) {
 const COLOR_COLUMNS = 'id,fabric_id,color_name,image,swatch_image,sort_order'
 const LEGACY_COLOR_COLUMNS = 'id,fabric_id,color_name,image,sort_order'
 
-export async function fetchFabricColors(fabricId, { throwOnError = false } = {}) {
+export async function fetchFabricColors(fabricId, { throwOnError = false, raw = false } = {}) {
   if (!supabase) return []
   const queryColors = (columns) => supabase
     .from('fabric_colors')
@@ -501,7 +501,8 @@ export async function fetchFabricColors(fabricId, { throwOnError = false } = {})
   }
   // Some brands' colours were saved under their photo's file name
   // ("Babylon_BetweenRivers_B4-97001_Packshot_Web_LR"): show the code only.
-  return (data || []).map((row) => ({ ...row, color_name: shortColourName(row.color_name), swatch_image: String(row.swatch_image || '').trim() }))
+  // raw: the admin form edits the saved name, so it gets it unchanged.
+  return (data || []).map((row) => ({ ...row, color_name: raw ? row.color_name : shortColourName(row.color_name), swatch_image: String(row.swatch_image || '').trim() }))
 }
 
 // Colour photos of several fabrics, as fabric id -> [{ image }].
