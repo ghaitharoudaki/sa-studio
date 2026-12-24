@@ -1,7 +1,6 @@
 // Visitor numbers, shown in the Vercel dashboard under Analytics. No cookies.
 //
-// Only these addresses are ever reported. The admin area's address is secret and
-// falls through to "not found" in the router, so anything not listed is never sent.
+// Only these addresses are ever reported, so /admin and unknown addresses are never sent.
 const PUBLIC_PAGE = /^(?:\/ar)?(?:\/(?:collections(?:\/[^/]+)?|favorites|design-your-room|about|contact|privacy)?\/?)?$/
 
 export const isPublicPage = (pathname) => PUBLIC_PAGE.test(pathname)
