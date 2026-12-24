@@ -218,12 +218,16 @@ function CameraRig({ preset, reducedMotion, controlsRef }) {
 
 const STUDIO_FOG = [8, 18]
 
+// Below 1 so fabrics render close to their swatch photos: at 1 the
+// environment and key light together washed mid tones out (QA, 24 Dec 2026).
+const EXPOSURE = 0.8
+
 // showFloor is off while the room view lays its own floor over the studio's.
 // fog is [near, far] in metres; the room designer's camera stands further back.
 export default function SceneStage({ tier, reducedMotion, preset, backdrop = LIGHT_BACKDROP, fog = STUDIO_FOG, showFloor = true, controlsRef, onContextLost, children }) {
   const tones = backdrop
   const glOptions = useMemo(
-    () => ({ antialias: tier === 'high', powerPreference: 'default', toneMapping: NeutralToneMapping, toneMappingExposure: 1 }),
+    () => ({ antialias: tier === 'high', powerPreference: 'default', toneMapping: NeutralToneMapping, toneMappingExposure: EXPOSURE }),
     [tier],
   )
   const environmentRef = useRef(null)
