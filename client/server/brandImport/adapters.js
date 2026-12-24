@@ -544,9 +544,12 @@ async function collectionNamesByDesign(brand) {
   if (cached && Date.now() - cached.at < FILTER_TTL) return cached.map
   const start = new URL(brand.listing.collectionFilter, brand.site).href
   const fetched = await safeFetch(start, pageOptions(brand))
-  const groups = readCollectionFilter(fetched.text, fetched.url).filter((c) => c.count > 1)
+  const all = readCollectionFilter(fetched.text, fetched.url)
+  const groups = all.filter((c) => c.count > 1)
   const pattern = productPattern(brand, '')
   const map = new Map()
+  // One-design collections, by their link name ("aqua" -> "Aqua").
+  for (const c of all) if (c.count === 1) map.set(`single:${c.slug}`, c.name)
   const queue = [...groups]
   let missed = 0
   // Two at a time, with one retry: the site turns away bursts of requests.
@@ -564,17 +567,24 @@ async function collectionNamesByDesign(brand) {
     }
   }))
   // Only keep a complete list, so a bad moment isn't remembered.
-  if (!missed) filterCache.set(key, { at: Date.now(), map })
+  if (missed) return null
+  filterCache.set(key, { at: Date.now(), map })
   return map
 }
 
 async function htmlCollectionNamed(brand, query) {
   const result = await htmlCollection(brand, query)
   if (!brand.listing?.collectionFilter) return result
-  const map = await collectionNamesByDesign(brand).catch(() => new Map())
+  // If the list can't be read in full, name nothing rather than guess wrong.
+  const map = await collectionNamesByDesign(brand).catch(() => null)
+  if (!map) return result
   for (const product of result.products) {
-    const named = map.get(new URL(product.url).pathname.replace(/\/$/, ''))
-    if (named) product.collection = named
+    const path = new URL(product.url).pathname.replace(/\/$/, '')
+    const slug = path.split('/').pop()
+    const plain = slug.replace(/-collection$|-\d+$/, '')
+    const named = map.get(path) || map.get(`single:${slug}`) || map.get(`single:${plain}`)
+      || plain.split('-').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')
+    if (!product.collection) product.collection = named
   }
   return result
 }
