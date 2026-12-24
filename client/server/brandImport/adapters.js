@@ -518,8 +518,60 @@ async function imageListProduct(brand, url, collectionHint) {
   }
 }
 
+// Palazzo: read the site's "Collections" filter (name, design count) and open
+// the collections that hold more than one design, so each design gets its
+// collection's name. One-design collections share the design's name, which the
+// product reader fills in. Kept for a while: every Find would ask again.
+const filterCache = new Map()
+const FILTER_TTL = 10 * 60 * 1000
+
+export function readCollectionFilter(html, pageUrl) {
+  const out = []
+  for (const a of parse(html).querySelectorAll('a[href*="collection="]')) {
+    const href = new URL(a.getAttribute('href').replace(/&amp;/g, '&'), pageUrl)
+    const slug = href.searchParams.get('collection')
+    if (!slug || out.some((c) => c.slug === slug)) continue
+    const count = Number(a.querySelector('.count')?.text.replace(/\D/g, '') || 1)
+    const name = a.childNodes.filter((n) => n.nodeType === 3).map((n) => n.text).join(' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim()
+    if (name) out.push({ slug, name, count, url: new URL(`?collection=${encodeURIComponent(slug)}&filtering=1`, href).href })
+  }
+  return out
+}
+
+async function collectionNamesByDesign(brand) {
+  const key = brand.site
+  const cached = filterCache.get(key)
+  if (cached && Date.now() - cached.at < FILTER_TTL) return cached.map
+  const start = new URL(brand.listing.collectionFilter, brand.site).href
+  const fetched = await safeFetch(start, pageOptions(brand))
+  const groups = readCollectionFilter(fetched.text, fetched.url).filter((c) => c.count > 1)
+  const pattern = productPattern(brand, '')
+  const map = new Map()
+  const queue = [...groups]
+  await Promise.all(Array.from({ length: 4 }, async () => {
+    while (queue.length) {
+      const group = queue.shift()
+      const links = await linksFromListing(brand, group.url, pattern).catch(() => [])
+      for (const link of links) map.set(new URL(link.url).pathname.replace(/\/$/, ''), group.name)
+    }
+  }))
+  filterCache.set(key, { at: Date.now(), map })
+  return map
+}
+
+async function htmlCollectionNamed(brand, query) {
+  const result = await htmlCollection(brand, query)
+  if (!brand.listing?.collectionFilter) return result
+  const map = await collectionNamesByDesign(brand).catch(() => new Map())
+  for (const product of result.products) {
+    const named = map.get(new URL(product.url).pathname.replace(/\/$/, ''))
+    if (named) product.collection = named
+  }
+  return result
+}
+
 export const ADAPTERS = {
-  html: { collection: htmlCollection, product: htmlProduct },
+  html: { collection: htmlCollectionNamed, product: htmlProduct },
   wcStore: { collection: wcCollection, product: wcProduct },
   imageList: { collection: imageListCollection, product: imageListProduct },
 }
