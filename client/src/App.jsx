@@ -14,7 +14,8 @@ const DesignRoom = lazy(() => import('./pages/DesignRoom'))
 const About = lazy(() => import('./pages/About'))
 const Contact = lazy(() => import('./pages/Contact'))
 const Privacy = lazy(() => import('./pages/Privacy'))
-const HiddenAdminGate = lazy(() => import('./components/HiddenAdminGate'))
+const AdminRoute = lazy(() => import('./components/AdminRoute'))
+const NotFound = lazy(() => import('./pages/NotFound'))
 
 export default function App() {
   const { t } = useSite()
@@ -42,8 +43,9 @@ export default function App() {
             <Route path="/about"           element={<About />} />
             <Route path="/contact"         element={<Contact />} />
             <Route path="/privacy"         element={<Privacy />} />
-            {/* Unknown URLs show "not found"; the admin area lives at a secret path checked inside. */}
-            <Route path="*"                element={<HiddenAdminGate />} />
+            {/* The admin area needs an admin sign-in; the address itself is not a secret. */}
+            <Route path="/admin"           element={<AdminRoute />} />
+            <Route path="*"                element={<NotFound />} />
           </Routes>
         </Suspense>
       </main>
