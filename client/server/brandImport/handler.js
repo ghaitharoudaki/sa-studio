@@ -4,6 +4,7 @@
 import { ADAPTERS } from './adapters.js'
 import { getBrand, publicBrandList } from './brands.js'
 import { ImportError, safeFetch } from './fetcher.js'
+import { cleanProduct } from './clean.js'
 import { DEFAULT_SUPABASE_URL, DEFAULT_SUPABASE_ANON_KEY } from '../../src/lib/supabaseDefaults.js'
 
 const supabaseUrl = () => process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || DEFAULT_SUPABASE_URL
@@ -48,7 +49,8 @@ export async function handleImport({ action, brand: brandId, query, url, collect
 
   if (action === 'product') {
     if (!url) throw new ImportError('Missing product link.')
-    return { json: { product: await adapter.product(brand, String(url), String(collection || '').slice(0, 120)) } }
+    const product = await adapter.product(brand, String(url), String(collection || '').slice(0, 120))
+    return { json: { product: cleanProduct(product) } }
   }
 
   if (action === 'image') {

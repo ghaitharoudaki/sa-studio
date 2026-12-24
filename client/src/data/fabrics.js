@@ -1,4 +1,6 @@
 import { supabase } from '../lib/supabase'
+import { THUMB_FOLDER, encodeThumb, thumbPathFor } from '../lib/thumbs'
+import { prettyCollection } from '../lib/collectionName'
 import { normalizeColourMap } from '../lib/colourGroups'
 import { fetchAllRows } from '../lib/pagedRows'
 
@@ -144,7 +146,7 @@ const normalizeSwatchCrop = (value) => {
 const normalizeFabric = (item) => {
   const name = String(item?.name || 'Untitled fabric').trim()
   const reference = String(item?.reference || '').trim()
-  const collection = String(item?.collection || '').trim()
+  const collection = prettyCollection(item?.collection)
   const categories = Array.isArray(item?.categories)
     ? item.categories.map((c) => String(c || '').trim()).filter(Boolean)
     : item?.category
@@ -199,8 +201,9 @@ export async function uploadFabricImage(file) {
 
   const extension = IMAGE_TYPES[file.type]
   const path = `${Date.now()}-${crypto.randomUUID()}.${extension}`
+  // Every upload gets a new name, so browsers can keep it for a year.
   const { error } = await supabase.storage.from('fabric-images').upload(path, file, {
-    cacheControl: '3600',
+    cacheControl: '31536000',
     upsert: false,
     contentType: file.type,
   })
@@ -208,7 +211,55 @@ export async function uploadFabricImage(file) {
   if (error) return { data: null, error }
 
   const { data } = supabase.storage.from('fabric-images').getPublicUrl(path)
+  // The small copy for cards. A failure here never stops the upload: cards
+  // fall back to the full photo, and the admin's "Make thumbnails" retries.
+  await makeThumbFromFile(file, data.publicUrl).catch((thumbError) => console.warn('Thumbnail skipped:', thumbError))
   return { data: data.publicUrl, error: null }
+}
+
+// Saves the small card copy of a photo at thumbs/<name>.webp. Returns
+// { created } (false when the copy was already there) or { error }.
+export async function uploadThumb(photoUrl, blob) {
+  if (!supabase) return { error: new Error('Supabase is not configured') }
+  const path = thumbPathFor(photoUrl)
+  if (!path) return { error: new Error('This photo is not in the fabric-images bucket.') }
+  const { error } = await supabase.storage.from('fabric-images').upload(path, blob, {
+    cacheControl: '31536000',
+    upsert: false,
+    contentType: 'image/webp',
+  })
+  if (!error) return { created: true }
+  // The copy is already there: nothing to do.
+  if (error.statusCode === '409' || error.status === 409 || /exists|duplicate/i.test(error.message || '')) return { created: false }
+  return { error }
+}
+
+// The storage paths of every small copy already made, as a Set. Storage lists
+// at most 1,000 files per request.
+export async function fetchThumbPaths() {
+  const paths = new Set()
+  if (!supabase) return paths
+  for (let offset = 0; ;) {
+    const { data, error } = await supabase.storage.from('fabric-images')
+      .list(THUMB_FOLDER, { limit: 1000, offset, sortBy: { column: 'name', order: 'asc' } })
+    if (error) throw error
+    if (!data?.length) return paths
+    data.forEach(({ name }) => paths.add(`${THUMB_FOLDER}/${name}`))
+    offset += data.length
+  }
+}
+
+async function makeThumbFromFile(file, photoUrl) {
+  if (typeof createImageBitmap !== 'function' || typeof document === 'undefined') return
+  const bitmap = await createImageBitmap(file)
+  try {
+    const blob = await encodeThumb(bitmap)
+    if (blob.type !== 'image/webp') return // the copy must be WebP to sit at thumbs/<name>.webp
+    const { error } = await uploadThumb(photoUrl, blob)
+    if (error) throw error
+  } finally {
+    bitmap.close?.()
+  }
 }
 
 const SWATCH_TYPES = { 'image/webp': 'webp', 'image/jpeg': 'jpg' }

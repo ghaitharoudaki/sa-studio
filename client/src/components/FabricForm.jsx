@@ -472,7 +472,7 @@ export default function FabricForm({ fabric = null, onSubmit, onCancel, isLoadin
 
       <div>
         <label htmlFor="fabric-collection" className={labelClass}>{t('collection')}</label>
-        <input id="fabric-collection" value={form.collection} onChange={(event) => handleField('collection', titleCase(event.target.value))} className={inputClass} />
+        <input id="fabric-collection" required value={form.collection} onChange={(event) => handleField('collection', titleCase(event.target.value))} className={inputClass} />
       </div>
       <div>
         <label htmlFor="fabric-reference" className={labelClass}>{t('reference')} / SKU</label>

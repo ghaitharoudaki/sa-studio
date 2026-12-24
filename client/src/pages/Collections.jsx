@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, useSearchParams, useLocation } from 'react-router-dom'
-import { getWebpSource } from '../data/fabrics'
 import { useSite } from '../context/SiteContext'
 import { formatCount, getCategoryTranslationKey } from '../lib/i18nHelpers'
 import { buildFacets, collectionKey, fibreLabel, formatComposition, matchesFacets, readListParam } from '../lib/fabricFacets'
@@ -9,6 +8,7 @@ import { COLOUR_DOTS, cardPhoto, colourLabel } from '../lib/colourGroups'
 import { collectionsCopy } from '../lib/collectionsCopy'
 import { genericBookingMessage, whatsappLink } from '../lib/booking'
 import SEO from '../components/SEO'
+import CatalogueImage from '../components/CatalogueImage'
 import { useFavorites } from '../hooks/useFavorites'
 import { useModalBehavior } from '../hooks/useModalBehavior'
 import './Collections.css'
@@ -77,15 +77,7 @@ function FabricCard({ fabric, photo, compareIds, onToggleCompare, eager = false 
       <div className={`cat-card-media ${fabric.texture || 'tex-forest'}`}>
         <Link to={to} className="cat-card-media-link" tabIndex={-1} aria-hidden="true">
           {photo ? (
-            <picture>
-              {getWebpSource(photo) && <source srcSet={getWebpSource(photo)} type="image/webp" />}
-              <img
-                src={photo}
-                alt=""
-                loading={eager ? 'eager' : 'lazy'}
-                decoding="async"
-              />
-            </picture>
+            <CatalogueImage src={photo} loading={eager ? 'eager' : 'lazy'} />
           ) : null}
         </Link>
         <div className={`cat-card-actions ${favorite || comparing ? 'is-pinned' : ''}`}>
@@ -128,10 +120,7 @@ function CollectionCard({ collection, onOpen, eager = false }) {
       <button type="button" className="cat-card-whole" onClick={() => onOpen(collection.key)} aria-label={cf('openCollection', { name: collection.label })}>
         <span className={`cat-card-media ${cover?.texture || 'tex-forest'}`}>
           {collection.photo ? (
-            <picture>
-              {getWebpSource(collection.photo) && <source srcSet={getWebpSource(collection.photo)} type="image/webp" />}
-              <img src={collection.photo} alt="" loading={eager ? 'eager' : 'lazy'} decoding="async" />
-            </picture>
+            <CatalogueImage src={collection.photo} loading={eager ? 'eager' : 'lazy'} />
           ) : null}
         </span>
         <span className="cat-card-copy">
@@ -219,8 +208,7 @@ function ComparisonDialog({ fabrics, onClose, onRemove }) {
               <div className={`comparison-mobile-image ${fabric.texture || 'tex-forest'}`}>
                 {fabric.image ? (
                   <picture>
-                    {getWebpSource(fabric.image) && <source srcSet={getWebpSource(fabric.image)} type="image/webp" />}
-                    <img src={fabric.image} alt={`${t('compareImageAlt')}: ${fabric.name}`} loading="lazy" decoding="async" />
+                    <CatalogueImage src={fabric.image} alt={`${t('compareImageAlt')}: ${fabric.name}`} />
                   </picture>
                 ) : null}
               </div>
@@ -257,8 +245,7 @@ function ComparisonDialog({ fabrics, onClose, onRemove }) {
                     <div className="comparison-product">
                       {fabric.image ? (
                         <picture>
-                          {getWebpSource(fabric.image) && <source srcSet={getWebpSource(fabric.image)} type="image/webp" />}
-                          <img src={fabric.image} alt={`${t('compareImageAlt')}: ${fabric.name}`} loading="lazy" decoding="async" />
+                          <CatalogueImage src={fabric.image} alt={`${t('compareImageAlt')}: ${fabric.name}`} />
                         </picture>
                       ) : <div className={`comparison-product-placeholder ${fabric.texture || 'tex-forest'}`} />}
                       <strong>{fabric.name}</strong>

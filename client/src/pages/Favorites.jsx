@@ -4,6 +4,7 @@ import { useSite } from '../context/SiteContext'
 import { formatCount, getCategoryTranslationKey } from '../lib/i18nHelpers'
 import { favoritesBookingMessage, whatsappLink } from '../lib/booking'
 import SEO from '../components/SEO'
+import CatalogueImage from '../components/CatalogueImage'
 
 function HeartIcon() {
   return (
@@ -61,7 +62,7 @@ export default function Favorites() {
                 <Link to={`/collections/${fabric.id}`} className="block">
                   <div className="fabric-tile-media !aspect-[0.82]">
                     {fabric.image
-                      ? <img src={fabric.image} alt={`${fabric.name} textile`} loading="lazy" decoding="async" />
+                      ? <CatalogueImage src={fabric.image} alt={`${fabric.name} textile`} />
                       : <div className={`h-full w-full ${fabric.texture || 'tex-forest'}`} />}
                   </div>
                   <div className="fabric-tile-body !p-4">

@@ -9,6 +9,7 @@ import { colourFromPhoto, namedColours } from '../../lib/roomColours'
 import { roomCopy } from '../../lib/roomCopy'
 import { shortColourName } from '../../lib/swatch'
 import { canCover } from './fabricFinish'
+import CatalogueImage from '../CatalogueImage'
 
 const PAGE = 24
 
@@ -35,7 +36,7 @@ function Colours({ fabric, value, colours, failed, onRetry, onChoose }) {
     <div className="room-colours" role="group" aria-label={t('view3dColours')}>
       {options.map(({ name, label, image }) => (
         <button key={name} type="button" className="room-swatch" aria-pressed={name === value} title={label} onClick={() => onChoose(name)}>
-          {image ? <img src={image} alt="" loading="lazy" decoding="async" /> : <span className="room-swatch-plain" aria-hidden="true" />}
+          {image ? <CatalogueImage src={image} /> : <span className="room-swatch-plain" aria-hidden="true" />}
           <span className="room-swatch-name">{shortColourName(label)}</span>
         </button>
       ))}
@@ -173,7 +174,7 @@ export default function FabricPicker({ target, value, label, onChoose, palette, 
                 title={fabric.collection ? `${fabric.name}, ${fabric.collection}` : fabric.name}
                 onClick={() => (colour || !chosen) && chooseFabric(fabric)}
               >
-                <img src={fabric.color_groups?.[colour] || fabric.swatch_image || fabric.image || fabric.images[0]} alt="" loading="lazy" decoding="async" />
+                <CatalogueImage src={fabric.color_groups?.[colour] || fabric.swatch_image || fabric.image || fabric.images[0]} />
                 <span className="room-swatch-name">{fabric.name}</span>
               </button>
               {chosen && (

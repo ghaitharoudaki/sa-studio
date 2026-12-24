@@ -395,11 +395,12 @@
       flex-direction: column;
       padding: 30px 26px;
       background: var(--surface);
-      box-shadow: -12px 0 30px rgba(28, 24, 21, 0.12);
+      /* No shadow while closed: off-screen, it showed as a grey strip along the edge. */
+      box-shadow: none;
       transform: translateX(100%);
-      transition: transform 360ms var(--nav-ease);
+      transition: transform 360ms var(--nav-ease), box-shadow 360ms var(--nav-ease);
     }
-    .site-nav-mobile-panel.is-open { transform: translateX(0); }
+    .site-nav-mobile-panel.is-open { transform: translateX(0); box-shadow: -12px 0 30px rgba(28, 24, 21, 0.12); }
     .site-nav-mobile-links { display: flex; flex-direction: column; }
     .site-nav-mobile-links a {
       display: flex;
@@ -468,7 +469,7 @@
   @media (max-width: 767px) {
     [dir='rtl'] .site-nav-logo-link { transform: none; }
     [dir='rtl'] .site-nav-mobile-panel { right: auto; left: 0; transform: translateX(-100%); }
-    [dir='rtl'] .site-nav-mobile-panel.is-open { transform: translateX(0); }
+    [dir='rtl'] .site-nav-mobile-panel.is-open { transform: translateX(0); box-shadow: 12px 0 30px rgba(28, 24, 21, 0.12); }
   }
 
   /* Phones: 16px side margins in the bar, like Arte's product pages */

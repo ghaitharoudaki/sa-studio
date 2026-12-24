@@ -3,6 +3,8 @@ import { fetchFabrics, deleteFabric, updateFabric, bulkUpdateFeatured, bulkDelet
 import FabricForm from '../components/FabricForm'
 import BrandImporter from '../components/BrandImporter'
 import ColourSorter from '../components/ColourSorter'
+import ThumbnailMaker from '../components/ThumbnailMaker'
+import CatalogueImage from '../components/CatalogueImage'
 import { findRepeats } from '../lib/catalogueMatch'
 import { useSite } from '../context/SiteContext'
 import { fill, getCategoryTranslationKey } from '../lib/i18nHelpers'
@@ -105,8 +107,20 @@ export default function AdminDashboard() {
     setToast({ type: 'success', message: t('bulkDeleteSuccess') })
   }
 
-  const handlePublish = async (ids, published) => {
-    if (!ids.length) return
+  const handlePublish = async (requestedIds, published) => {
+    // A design with no collection can't be found from the collections page or
+    // its filter, so it stays a draft until it has one.
+    const noCollection = published
+      ? new Set(fabrics.filter((item) => requestedIds.includes(item.id) && !item.collection).map((item) => item.id))
+      : new Set()
+    const ids = requestedIds.filter((id) => !noCollection.has(id))
+    const skippedNote = noCollection.size
+      ? ` ${noCollection.size === 1 ? '1 design was' : `${noCollection.size} designs were`} left as drafts: add a collection first.`
+      : ''
+    if (!ids.length) {
+      if (skippedNote) setToast({ type: 'error', message: skippedNote.trim() })
+      return
+    }
     const { data, error } = await setFabricsPublished(ids, published)
     if (error) {
       console.error('Publish error:', error)
@@ -116,7 +130,7 @@ export default function AdminDashboard() {
     const updatedById = new Map(data.map((item) => [item.id, item]))
     setFabrics((current) => current.map((item) => updatedById.get(item.id) || item))
     setSelectedIds([])
-    setToast({ type: 'success', message: published ? t('publishSuccess') : t('unpublishSuccess') })
+    setToast({ type: skippedNote ? 'error' : 'success', message: `${published ? t('publishSuccess') : t('unpublishSuccess')}${skippedNote}` })
   }
 
   const handleImported = async ({ showDrafts: openDrafts } = {}) => {
@@ -238,7 +252,7 @@ export default function AdminDashboard() {
             <span className="w-6 shrink-0 cursor-grab text-center text-sm text-charcoal-light" aria-hidden="true">{index + 1}</span>
           )}
           <button type="button" onClick={() => handleEditClick(fabric)} className="h-16 w-16 shrink-0 overflow-hidden border border-cream-dark bg-white" aria-label={`${t('edit')} ${fabric.name}`}>
-            {fabric.image && <img src={fabric.image} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />}
+            {fabric.image && <CatalogueImage src={fabric.image} className="h-full w-full object-cover" />}
           </button>
           <div className="min-w-0 flex-1">
             <button type="button" onClick={() => handleEditClick(fabric)} className="block max-w-full truncate text-start font-serif text-lg leading-tight text-charcoal hover:text-forest">
@@ -320,6 +334,7 @@ export default function AdminDashboard() {
           progress keeps going. */}
       <div hidden={view !== 'list'}>
         <ColourSorter fabrics={fabrics} onSorted={handleColoursSorted} />
+        <ThumbnailMaker fabrics={fabrics} />
       </div>
 
       {view === 'import' ? (

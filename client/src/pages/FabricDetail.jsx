@@ -5,10 +5,12 @@ import { useSite } from '../context/SiteContext'
 import { getCategoryTranslationKey, getSpecTranslationKey } from '../lib/i18nHelpers'
 import { cardPhoto } from '../lib/colourGroups'
 import { collectionKey, formatComposition, readListParam, tidyDescription } from '../lib/fabricFacets'
-import { fabricBookingMessage, whatsappLink } from '../lib/booking'
+import { fabricBookingMessage, genericBookingMessage, whatsappLink } from '../lib/booking'
 import { quantityBasis } from '../lib/quantity'
 import { fabricDetailCopy } from '../lib/fabricDetailCopy'
 import SEO from '../components/SEO'
+import CatalogueImage from '../components/CatalogueImage'
+import { cleanSpecValue } from '../lib/specValues'
 import { fabricTitle, fabricDescription } from '../seo/siteMeta'
 import { useFavorites } from '../hooks/useFavorites'
 import Lightbox from '../components/Lightbox'
@@ -17,6 +19,8 @@ import ShareButton from '../components/ShareButton'
 import View3DButton from '../components/fabric3d/View3DButton'
 import Viewer3DBoundary, { Viewer3DLoading } from '../components/fabric3d/Viewer3DBoundary'
 import './FabricDetail.css'
+
+const NotFound = lazy(() => import('./NotFound'))
 
 // three.js and the scenes only download when someone opens the 3D view.
 const Fabric3DViewer = lazy(() => import('../components/fabric3d/Fabric3DViewer'))
@@ -117,10 +121,7 @@ function DesignCard({ fabric, detail }) {
     <Link to={`/collections/${fabric.id}`} className="fd-card">
       <span className={`fd-card-media ${fabric.texture || 'tex-forest'}`}>
         {fabric.image && (
-          <picture>
-            {getWebpSource(fabric.image) && <source srcSet={getWebpSource(fabric.image)} type="image/webp" />}
-            <img src={fabric.image} alt="" loading="lazy" decoding="async" />
-          </picture>
+          <CatalogueImage src={fabric.image} />
         )}
       </span>
       <span className="fd-card-copy">
@@ -147,7 +148,7 @@ export default function FabricDetail() {
   const [touchStart, setTouchStart] = useState(null)
   // A shared fabric link loads that one fabric first instead of waiting for the whole catalogue.
   const [directFabric, setDirectFabric] = useState(null)
-  const { t, tf, language, fabrics, isLoadingFabrics, setBookingMessage } = useSite()
+  const { t, tf, language, fabrics, isLoadingFabrics, fabricsError, reloadFabrics, setBookingMessage } = useSite()
   const { d, df } = fabricDetailCopy(language)
   const { isFavorite, toggleFavorite } = useFavorites()
   const isRtl = language === 'ar'
@@ -283,20 +284,28 @@ export default function FabricDetail() {
     )
   }
 
+  // The catalogue couldn't be loaded, so the design may well exist: offer to
+  // try again. The 404 page would tell search engines to drop a real page.
+  if (!fabric && fabricsError) {
+    return (
+      <div role="alert" className="min-h-screen flex flex-col items-center justify-center gap-4 px-6 text-center">
+        <h1 className="font-serif text-3xl font-light text-charcoal">{t('loadErrorTitle')}</h1>
+        <p className="max-w-md text-sm leading-6 text-charcoal-light">{t('loadErrorBody')}</p>
+        <div className="mt-2 flex flex-wrap items-center justify-center gap-x-6 gap-y-3">
+          <button type="button" onClick={reloadFabrics} className="min-h-[44px] bg-forest px-6 text-sm text-white hover:bg-forest-light">{t('tryAgain')}</button>
+          <a href={whatsappLink(genericBookingMessage(language))} target="_blank" rel="noreferrer" className="inline-flex min-h-[44px] items-center text-sm text-forest hover:underline">{t('chatWhatsApp')}</a>
+        </div>
+      </div>
+    )
+  }
+
+  // A link to a design that doesn't exist (mistyped, or since removed) gets
+  // the site's 404 page, which also tells search engines not to index it.
   if (!fabric) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center gap-6">
-        <p className="font-serif text-3xl font-light text-charcoal">
-          {t('fabricNotFound')}
-        </p>
-        <Link
-          to="/collections"
-          onClick={handleCollectionsCrumb}
-          className="inline-flex items-center min-h-[44px] text-xs tracking-[0.2em] uppercase text-forest hover:underline"
-        >
-          {t('backCollections')}
-        </Link>
-      </div>
+      <Suspense fallback={null}>
+        <NotFound />
+      </Suspense>
     )
   }
 
@@ -304,7 +313,7 @@ export default function FabricDetail() {
   const detailDescription = fabricDescription(fabric, language)
 
   const specEntries = Object.entries(fabric.specs || {})
-    .map(([key, value]) => [key, ['Composition', 'Material'].includes(key) ? formatComposition(value, language) : String(value ?? '').trim()])
+    .map(([key, value]) => [key, ['Composition', 'Material'].includes(key) ? formatComposition(value, language) : cleanSpecValue(key, value)])
     .filter(([, value]) => value && value !== '—' && value !== '-')
   const description = tidyDescription(fabric.description)
   const showroom = SHOWROOMS?.[0]
@@ -548,10 +557,7 @@ export default function FabricDetail() {
                   aria-label={swatch.label}
                 >
                   <span className="fd-swatch-media">
-                    <picture>
-                      {getWebpSource(swatch.image) && <source srcSet={getWebpSource(swatch.image)} type="image/webp" />}
-                      <img src={swatch.image} alt="" loading="lazy" decoding="async" />
-                    </picture>
+                    <CatalogueImage src={swatch.image} />
                   </span>
                   <span className="fd-swatch-name" aria-hidden="true">{swatch.name}</span>
                   {swatch.code && <span className="fd-swatch-code" aria-hidden="true" dir="ltr">{swatch.code}</span>}
