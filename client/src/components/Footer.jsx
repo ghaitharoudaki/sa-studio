@@ -23,8 +23,9 @@ export default function Footer() {
   return (
     <footer className="site-footer relative overflow-hidden text-white">
       <picture className="absolute inset-0 block h-full w-full">
-        <source srcSet="/images/about/about-showroom.webp" type="image/webp" />
-        <img src="/images/about/about-showroom.jpg" alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
+        {/* A small, softened copy: the footer tint covers 90% of it anyway. */}
+        <source srcSet="/images/about/about-showroom-footer.webp" type="image/webp" />
+        <img src="/images/about/about-showroom-footer.jpg" alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
       </picture>
       <div aria-hidden="true" className="site-footer-tint absolute inset-0" />
 
@@ -92,7 +93,7 @@ export default function Footer() {
             <img src={darkLogo} alt="SA Studio" className="hidden h-14 w-auto object-contain lg:block" />
             <p>© {new Date().getFullYear()} SA Studio. {t('footerRights')}</p>
             <p className="flex items-center gap-2">
-              Powered by
+              {t('poweredBy')}
               <a href="https://crewlytech.com" target="_blank" rel="noreferrer" aria-label="Crewly" className="inline-flex min-h-[44px] items-center transition-opacity hover:opacity-80">
                 <img src="/images/footer/crewly-icon.png" alt="Crewly" className="h-4 w-auto object-contain" />
               </a>

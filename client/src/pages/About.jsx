@@ -55,7 +55,9 @@ function Samples({ image, width, height, label }) {
 }
 
 export default function About() {
-  const { t, theme } = useSite()
+  const { t, tf, theme } = useSite()
+  // The studio opened in 2005; the count moves on by itself every January.
+  const years = new Date().getFullYear() - 2005
   const { elementRef: heroRef, isVisible: heroVisible } = useReveal(0.2)
   const { elementRef: quoteRef, isVisible: quoteVisible } = useReveal(0.18)
   const { elementRef: storyRef, isVisible: storyVisible } = useReveal(0.18)
@@ -135,7 +137,7 @@ export default function About() {
               className="mt-5 max-w-lg text-[15px] leading-7 md:mt-7 md:text-base md:leading-8"
               style={{ color: 'var(--text-secondary)' }}
             >
-              {t('aboutYears')}
+              {tf('aboutYears', { years })}
             </p>
 
             <div className="mt-8 flex flex-wrap gap-3 md:mt-10 md:gap-4">
@@ -260,7 +262,7 @@ export default function About() {
               letterSpacing: '-0.02em',
             }}
           >
-            {t('aboutStoryHeading')}
+            {tf('aboutStoryHeading', { years })}
           </h2>
 
           <div className="mt-6 space-y-4 text-[15px] leading-7 md:mt-8 md:space-y-5 md:text-base md:leading-8" style={{ color: 'var(--text-secondary)' }}>

@@ -23,6 +23,8 @@ export const getSpecTranslationKey = (spec = '') => {
     composition: 'composition',
     use: 'use',
     usage: 'usage',
+    match: 'match',
+    repeat: 'repeat',
   }
   return keys[normalized] || null
 }

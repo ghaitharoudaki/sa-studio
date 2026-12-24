@@ -18,7 +18,7 @@ const COPY = {
     backHome: 'Back home',
     catalogue: 'Catalogue',
     allCollections: 'All collections',
-    inTheNumbers: 'In the numbers',
+    inTheNumbers: 'The fabrics in this 404',
   },
   ar: {
     seoTitle: 'الصفحة غير موجودة | SA Studio',
@@ -30,7 +30,7 @@ const COPY = {
     backHome: 'العودة إلى الرئيسية',
     catalogue: 'الكتالوج',
     allCollections: 'كل المجموعات',
-    inTheNumbers: 'في الأرقام',
+    inTheNumbers: 'الأقمشة في رقم 404',
   },
 }
 
