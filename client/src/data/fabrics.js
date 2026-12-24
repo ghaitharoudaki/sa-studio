@@ -1,6 +1,7 @@
 import { supabase } from '../lib/supabase'
 import { encodeThumb, thumbPathFor } from '../lib/thumbs'
 import { prettyCollection } from '../lib/collectionName'
+import { shortColourName } from '../lib/swatch'
 import { normalizeColourMap } from '../lib/colourGroups'
 import { fetchAllRows } from '../lib/pagedRows'
 
@@ -483,7 +484,9 @@ export async function fetchFabricColors(fabricId, { throwOnError = false } = {})
     if (throwOnError) throw error
     return []
   }
-  return (data || []).map((row) => ({ ...row, swatch_image: String(row.swatch_image || '').trim() }))
+  // Some brands' colours were saved under their photo's file name
+  // ("Babylon_BetweenRivers_B4-97001_Packshot_Web_LR"): show the code only.
+  return (data || []).map((row) => ({ ...row, color_name: shortColourName(row.color_name), swatch_image: String(row.swatch_image || '').trim() }))
 }
 
 // Colour photos of several fabrics, as fabric id -> [{ image }].

@@ -5,6 +5,7 @@
 // spec fields filled with zeros.
 
 import { cleanSpecValue } from '../../src/lib/specValues.js'
+import { shortColourName } from '../../src/lib/swatch.js'
 
 const FILE_NAME = /^(?:file|img|dsc|dscn|image|photo|pic)[_\- ]?\d+$|\.(?:jpe?g|png|webp|avif|gif|tiff?)$/i
 // A reference glued to the end of a colour name: "Blanc / Lin 48640280".
@@ -33,6 +34,8 @@ export function cleanColours(colours = [], { name = '', reference = '' } = {}) {
     if (FILE_NAME.test(label)) {
       label = list.length === 1 ? design : `${design} ${index + 1}`.trim()
     } else {
+      // A photo's file name used as the colour name: keep its code.
+      label = shortColourName(label)
       const match = label.match(TRAILING_REF)
       if (match && label.slice(0, match.index).trim()) {
         code = match[1].toUpperCase()
