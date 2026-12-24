@@ -548,14 +548,23 @@ async function collectionNamesByDesign(brand) {
   const pattern = productPattern(brand, '')
   const map = new Map()
   const queue = [...groups]
-  await Promise.all(Array.from({ length: 4 }, async () => {
+  let missed = 0
+  // Two at a time, with one retry: the site turns away bursts of requests.
+  await Promise.all(Array.from({ length: 2 }, async () => {
     while (queue.length) {
       const group = queue.shift()
-      const links = await linksFromListing(brand, group.url, pattern).catch(() => [])
-      for (const link of links) map.set(new URL(link.url).pathname.replace(/\/$/, ''), group.name)
+      let links = null
+      for (let attempt = 0; attempt < 2 && !links; attempt += 1) {
+        if (attempt) await new Promise((resolve) => setTimeout(resolve, 1500))
+        links = await safeFetch(group.url, pageOptions(brand))
+          .then((fetched) => collectLinks(parse(fetched.text), fetched.url, brand, pattern), () => null)
+      }
+      if (!links) missed += 1
+      for (const link of links || []) map.set(new URL(link.url).pathname.replace(/\/$/, ''), group.name)
     }
   }))
-  filterCache.set(key, { at: Date.now(), map })
+  // Only keep a complete list, so a bad moment isn't remembered.
+  if (!missed) filterCache.set(key, { at: Date.now(), map })
   return map
 }
 
