@@ -8,7 +8,7 @@ import { parseRobots, robotsAllows, hostMatches, safeFetch } from './fetcher.js'
 import { extractProduct, specsFromLines, slugify, collectLinks, productPattern, pickSwatchImages, colourNameForCode, splitRollSize } from './extract.js'
 import { parse } from 'node-html-parser'
 import { BRANDS } from './brands.js'
-import { ADAPTERS, clearSearchCache } from './adapters.js'
+import { ADAPTERS, clearSearchCache, readCollectionFilter } from './adapters.js'
 import { handleImport, requireAdmin } from './handler.js'
 
 // --- a tiny fake web --------------------------------------------------------
@@ -731,8 +731,22 @@ test('Palazzo: a design page gives its own colours, not other designs\' colours'
   </body></html>`
   const product = extractProduct(html, 'https://www.palazzofabric.com/product/arezzo/', BRANDS.palazzo)
   assert.equal(product.name, 'Arezzo')
+  // The page names no collection: a one-design collection shares its name.
+  assert.equal(product.collection, 'Arezzo')
   assert.deepEqual(product.colors.map((c) => c.name), ['Arezzo-05', 'Arezzo-04'])
   assert.equal(product.colors[0].image, 'https://www.palazzofabric.com/uploads/products/21601/variation-21616.jpg')
   assert.ok(productPattern(BRANDS.palazzo).test('/product/arezzo/'))
   assert.ok(!productPattern(BRANDS.palazzo).test('/product/arezzo/arezzo-05/'))
+})
+
+test('Palazzo: the Collections filter gives each collection\'s name and size', () => {
+  const html = `<ul><li class="wc-layered-nav-term"><a class="item-link" href="/collections/?collection=dolly-twist&amp;filtering=1">Dolly &amp; Twist <span class="count">(2)</span></a></li>
+  <li><a class="item-link" href="/collections/?collection=aqua&amp;usage=in-outdoor&amp;filtering=1">Aqua <span class="count">(1)</span></a></li>
+  <li><a href="/collections/?environment=outdoor">Outdoor</a></li></ul>`
+  const found = readCollectionFilter(html, 'https://www.palazzofabric.com/collections/')
+  assert.deepEqual(found.map(({ slug, name, count }) => ({ slug, name, count })), [
+    { slug: 'dolly-twist', name: 'Dolly & Twist', count: 2 },
+    { slug: 'aqua', name: 'Aqua', count: 1 },
+  ])
+  assert.equal(found[0].url, 'https://www.palazzofabric.com/collections/?collection=dolly-twist&filtering=1')
 })

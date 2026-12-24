@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSite } from '../context/SiteContext'
 import { fill, getCategoryTranslationKey } from '../lib/i18nHelpers'
 import { findProducts, importProduct, listBrands, mapLimit, previewProduct } from '../lib/brandImport'
-import { findImportedFabrics } from '../data/fabrics'
+import { findImportedFabrics, setFabricCollections } from '../data/fabrics'
 import { buildCatalogueIndex, findInCatalogue } from '../lib/catalogueMatch'
 
 const CATEGORY_OPTIONS = ['', 'Upholstery', 'Curtains', 'Wallpaper', 'Borders', 'Outdoor Upholstery']
@@ -156,7 +156,12 @@ export default function BrandImporter({ onImported, catalogue = [] }) {
         return new Map()
       })
       const nextRows = found.map((row) => {
-        if (already.has(row.url)) return { ...row, selected: false, state: 'exists', message: t('importAlready') }
+        if (already.has(row.url)) {
+          const existing = already.get(row.url)
+          // An earlier import may have saved no collection name: offer to add it.
+          const missing = !existing.collection && row.collection ? { fillId: existing.id } : {}
+          return { ...row, ...missing, selected: false, state: 'exists', message: t('importAlready') }
+        }
         const listed = row.name ? inCatalogue(row) : null
         return listed ? { ...row, ...listed } : row
       })
@@ -167,6 +172,18 @@ export default function BrandImporter({ onImported, catalogue = [] }) {
     } finally {
       setFinding(false)
     }
+  }
+
+  const fillRows = rows.filter((row) => row.state === 'exists' && row.fillId)
+  const [filling, setFilling] = useState(false)
+  const handleFillCollections = async () => {
+    setFilling(true)
+    const { saved, error: fillError } = await setFabricCollections(fillRows.map((row) => ({ id: row.fillId, collection: row.collection })))
+    const savedIds = new Set(fillRows.slice(0, saved).map((row) => row.fillId))
+    setRows((current) => current.map((row) => (savedIds.has(row.fillId) ? { ...row, fillId: undefined, message: `${t('importAlready')} · ${row.collection}` } : row)))
+    if (fillError) setError(fillError.message)
+    setFilling(false)
+    if (saved) onImported?.({ showDrafts: false })
   }
 
   const selectedRows = rows.filter((row) => row.selected && row.state !== 'exists' && row.state !== 'done')
@@ -283,6 +300,11 @@ export default function BrandImporter({ onImported, catalogue = [] }) {
                 className="px-4 py-2 bg-forest text-white text-xs uppercase tracking-[0.1em] disabled:opacity-50"
               >
                 {fill(t('importSelected'), { n: selectedRows.length })}
+              </button>
+            )}
+            {!running && fillRows.length > 0 && (
+              <button type="button" onClick={handleFillCollections} disabled={filling} className="px-4 py-2 border border-forest text-forest text-xs uppercase tracking-[0.1em] disabled:opacity-50">
+                {fill(t('importFillCollections'), { n: fillRows.length })}
               </button>
             )}
             {summary && (

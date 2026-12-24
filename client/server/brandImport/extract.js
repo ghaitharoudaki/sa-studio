@@ -490,7 +490,7 @@ export function extractProduct(html, pageUrl, brand, { collectionHint = '' } = {
   let collectionLink = brand.collectionSelector ? root.querySelectorAll(brand.collectionSelector).map((el) => clean(el.text)).find(Boolean) || '' : ''
   // Adawall: the tab heading reads "SEVEN / 7800 | ...": the collection is before the slash.
   if (collectionLink && brand.collectionPattern) collectionLink = clean(collectionLink.match(brand.collectionPattern)?.[1] || '')
-  const collection = clean(specs.Collection || collectionLink || collectionHint || '')
+  const collection = clean(specs.Collection || collectionLink || collectionHint || (brand.collectionFromName ? name : ''))
 
   let description = decode(firstText(ld?.description) || '')
   if (!description) {

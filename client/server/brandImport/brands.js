@@ -267,7 +267,10 @@ export const BRANDS = {
     adapter: 'html',
     // Collections are product categories ("Design Studio"); each card is one
     // design whose colours sit under it ("/product/arezzo/arezzo-05/").
-    listing: { urlTemplates: ['/product-category/{slug}/'], pageParam: 'page' },
+    // Design pages don't name their collection: the "Collections" filter on
+    // /collections/ does. Most collections hold one design of the same name.
+    listing: { urlTemplates: ['/product-category/{slug}/'], pageParam: 'page', collectionFilter: '/collections/' },
+    collectionFromName: true,
     note: 'Type a collection name (like Design Studio) or paste a collection or design link.',
     productLinkPattern: /^\/product\/[a-z0-9-]+\/?$/i,
     colourLinkPattern: /^\/product\/[a-z0-9-]+\/[a-z0-9-]+\/?$/i,

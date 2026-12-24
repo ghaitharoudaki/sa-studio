@@ -518,8 +518,79 @@ async function imageListProduct(brand, url, collectionHint) {
   }
 }
 
+// Palazzo: read the site's "Collections" filter (name, design count) and open
+// the collections that hold more than one design, so each design gets its
+// collection's name. One-design collections share the design's name, which the
+// product reader fills in. Kept for a while: every Find would ask again.
+const filterCache = new Map()
+const FILTER_TTL = 10 * 60 * 1000
+
+export function readCollectionFilter(html, pageUrl) {
+  const out = []
+  for (const a of parse(html).querySelectorAll('a[href*="collection="]')) {
+    const href = new URL(a.getAttribute('href').replace(/&amp;/g, '&'), pageUrl)
+    const slug = href.searchParams.get('collection')
+    if (!slug || out.some((c) => c.slug === slug)) continue
+    const count = Number(a.querySelector('.count')?.text.replace(/\D/g, '') || 1)
+    const name = a.childNodes.filter((n) => n.nodeType === 3).map((n) => n.text).join(' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim()
+    if (name) out.push({ slug, name, count, url: new URL(`?collection=${encodeURIComponent(slug)}&filtering=1`, href).href })
+  }
+  return out
+}
+
+async function collectionNamesByDesign(brand) {
+  const key = brand.site
+  const cached = filterCache.get(key)
+  if (cached && Date.now() - cached.at < FILTER_TTL) return cached.map
+  const start = new URL(brand.listing.collectionFilter, brand.site).href
+  const fetched = await safeFetch(start, pageOptions(brand))
+  const all = readCollectionFilter(fetched.text, fetched.url)
+  const groups = all.filter((c) => c.count > 1)
+  const pattern = productPattern(brand, '')
+  const map = new Map()
+  // One-design collections, by their link name ("aqua" -> "Aqua").
+  for (const c of all) if (c.count === 1) map.set(`single:${c.slug}`, c.name)
+  const queue = [...groups]
+  let missed = 0
+  // Two at a time, with one retry: the site turns away bursts of requests.
+  await Promise.all(Array.from({ length: 2 }, async () => {
+    while (queue.length) {
+      const group = queue.shift()
+      let links = null
+      for (let attempt = 0; attempt < 2 && !links; attempt += 1) {
+        if (attempt) await new Promise((resolve) => setTimeout(resolve, 1500))
+        links = await safeFetch(group.url, pageOptions(brand))
+          .then((fetched) => collectLinks(parse(fetched.text), fetched.url, brand, pattern), () => null)
+      }
+      if (!links) missed += 1
+      for (const link of links || []) map.set(new URL(link.url).pathname.replace(/\/$/, ''), group.name)
+    }
+  }))
+  // Only keep a complete list, so a bad moment isn't remembered.
+  if (missed) return null
+  filterCache.set(key, { at: Date.now(), map })
+  return map
+}
+
+async function htmlCollectionNamed(brand, query) {
+  const result = await htmlCollection(brand, query)
+  if (!brand.listing?.collectionFilter) return result
+  // If the list can't be read in full, name nothing rather than guess wrong.
+  const map = await collectionNamesByDesign(brand).catch(() => null)
+  if (!map) return result
+  for (const product of result.products) {
+    const path = new URL(product.url).pathname.replace(/\/$/, '')
+    const slug = path.split('/').pop()
+    const plain = slug.replace(/-collection$|-\d+$/, '')
+    const named = map.get(path) || map.get(`single:${slug}`) || map.get(`single:${plain}`)
+      || plain.split('-').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')
+    if (!product.collection) product.collection = named
+  }
+  return result
+}
+
 export const ADAPTERS = {
-  html: { collection: htmlCollection, product: htmlProduct },
+  html: { collection: htmlCollectionNamed, product: htmlProduct },
   wcStore: { collection: wcCollection, product: wcProduct },
   imageList: { collection: imageListCollection, product: imageListProduct },
 }

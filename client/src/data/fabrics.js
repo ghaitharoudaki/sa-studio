@@ -772,7 +772,7 @@ export async function setFabricsPublished(ids, published) {
   return { data: (data || []).map(normalizeFabric), error: null }
 }
 
-// Which of these brand page links were already imported, as link -> fabric id.
+// Which of these brand page links were already imported, as link -> { id, collection }.
 export async function findImportedFabrics(sourceUrls = []) {
   const urls = [...new Set(sourceUrls.filter(Boolean))]
   if (!urls.length || !supabase) return new Map()
@@ -782,15 +782,30 @@ export async function findImportedFabrics(sourceUrls = []) {
   for (let i = 0; i < urls.length; i += 20) {
     const { data, error } = await supabase
       .from('fabrics')
-      .select('id,source_url')
+      .select('id,source_url,collection')
       .in('source_url', urls.slice(i, i + 20))
     if (error) {
       if (isMissingColumn(error)) throw new Error('Run the fabric import migration in Supabase first.')
       throw error
     }
-    for (const row of data || []) found.set(row.source_url, row.id)
+    for (const row of data || []) found.set(row.source_url, { id: row.id, collection: row.collection || '' })
   }
   return found
+}
+
+// Fill in collection names on fabrics that have none: [{ id, collection }].
+export async function setFabricCollections(updates = []) {
+  const list = updates.filter((u) => u.id && String(u.collection || '').trim())
+  if (!list.length || !supabase) return { saved: 0, error: null }
+  const { error: sessionError } = await ensureAdminSession()
+  if (sessionError) return { saved: 0, error: sessionError }
+  let saved = 0
+  for (const { id, collection } of list) {
+    const { error } = await supabase.from('fabrics').update({ collection: String(collection).trim() }).eq('id', id)
+    if (error) return { saved, error }
+    saved += 1
+  }
+  return { saved, error: null }
 }
 
 export const categories = ['All']
