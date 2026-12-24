@@ -21,16 +21,36 @@ where collection ilike 'Roberto Cavalli Luxury Wallpaper%';
 
 -- 3. Casamance colours that repeat the design's own colourway, such as
 --    "Flax / Blanc 48640368" on ALEGRIA (ref 48640368) [51 rows].
---    This DELETES colour rows (their photos stay in storage).
+--    The colour holds the large photo (1500 px) and the design only a small
+--    one (258 px), so the first update makes the large photo the design's main
+--    photo. Only then does the delete remove the colour rows. Run both, in
+--    this order: the delete alone would leave the design with the small photo.
+--    All photo files stay in storage.
 -- select f.name, f.reference, c.color_name from fabric_colors c join fabrics f on f.id = c.fabric_id
 --   where f.source_brand = 'casamance' and coalesce(f.reference, '') <> ''
 --   and c.color_name ~ ('\s' || f.reference || '$');
+update fabrics f
+set image = c.image,
+    images = coalesce((
+      select jsonb_agg(case when e.value = to_jsonb(f.image) then to_jsonb(c.image) else e.value end order by e.ordinality)
+      from jsonb_array_elements(f.images) with ordinality e
+    ), jsonb_build_array(c.image))
+from fabric_colors c
+where f.id = c.fabric_id
+  and f.source_brand = 'casamance'
+  and coalesce(f.reference, '') <> ''
+  and coalesce(c.image, '') <> ''
+  and c.color_name ~ ('\s' || f.reference || '$')
+  and (select count(*) from fabric_colors x where x.fabric_id = f.id) > 1;
+
+-- f.image = c.image: only colours whose photo is now the main photo go.
 delete from fabric_colors c
 using fabrics f
 where f.id = c.fabric_id
   and f.source_brand = 'casamance'
   and coalesce(f.reference, '') <> ''
   and c.color_name ~ ('\s' || f.reference || '$')
+  and f.image = c.image
   and (select count(*) from fabric_colors x where x.fabric_id = f.id) > 1;
 
 -- 4. Reference numbers glued to Casamance colour names:

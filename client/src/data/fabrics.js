@@ -1,5 +1,5 @@
 import { supabase } from '../lib/supabase'
-import { encodeThumb, thumbPathFor } from '../lib/thumbs'
+import { THUMB_FOLDER, encodeThumb, thumbPathFor } from '../lib/thumbs'
 import { prettyCollection } from '../lib/collectionName'
 import { normalizeColourMap } from '../lib/colourGroups'
 import { fetchAllRows } from '../lib/pagedRows'
@@ -232,6 +232,21 @@ export async function uploadThumb(photoUrl, blob) {
   // The copy is already there: nothing to do.
   if (error.statusCode === '409' || error.status === 409 || /exists|duplicate/i.test(error.message || '')) return { created: false }
   return { error }
+}
+
+// The storage paths of every small copy already made, as a Set. Storage lists
+// at most 1,000 files per request.
+export async function fetchThumbPaths() {
+  const paths = new Set()
+  if (!supabase) return paths
+  for (let offset = 0; ;) {
+    const { data, error } = await supabase.storage.from('fabric-images')
+      .list(THUMB_FOLDER, { limit: 1000, offset, sortBy: { column: 'name', order: 'asc' } })
+    if (error) throw error
+    if (!data?.length) return paths
+    data.forEach(({ name }) => paths.add(`${THUMB_FOLDER}/${name}`))
+    offset += data.length
+  }
 }
 
 async function makeThumbFromFile(file, photoUrl) {

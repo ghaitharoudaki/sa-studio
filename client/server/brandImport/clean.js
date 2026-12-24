@@ -23,11 +23,13 @@ export function cleanCollection(value = '') {
   return text
 }
 
-export function cleanColours(colours = [], { name = '', reference = '' } = {}) {
+const refOf = (reference) => String(reference || '').trim().toUpperCase()
+
+// Each colour with a clean name, and the reference that was glued to it.
+function labelColours(colours, name) {
   const list = Array.isArray(colours) ? colours : []
   const design = String(name || '').trim()
-  const ref = String(reference || '').trim().toUpperCase()
-  const cleaned = list.map((colour, index) => {
+  return list.map((colour, index) => {
     let label = String(colour?.name || '').replace(/\s+/g, ' ').trim()
     let code = ''
     if (FILE_NAME.test(label)) {
@@ -41,12 +43,38 @@ export function cleanColours(colours = [], { name = '', reference = '' } = {}) {
     }
     return { ...colour, name: label, code }
   })
+}
+
+export function cleanColours(colours = [], { name = '', reference = '' } = {}) {
+  const ref = refOf(reference)
+  const cleaned = labelColours(colours, name)
   // The design's own colourway listed again as a colour: drop the copy.
   const withoutMain = ref && cleaned.length > 1 ? cleaned.filter((colour) => colour.code !== ref) : cleaned
   return withoutMain.map((colour) => {
     const { code: _code, ...rest } = colour
     return rest
   })
+}
+
+const fileStem = (url = '') => (String(url).split(/[?#]/)[0].split('/').pop() || '').replace(/\.[a-z0-9]+$/i, '').toLowerCase()
+
+// Casamance gives the design's main picture at 258 px, and the same picture
+// at 1500 px on the design's own colourway. That colourway is dropped as a
+// copy, so its picture takes the small one's place (the small one is still
+// used if the large one can't be fetched). A different picture is added.
+function withOwnPicture(product) {
+  const ref = refOf(product.reference)
+  const picture = ref && labelColours(product.colors, product.name).find((colour) => colour.code === ref && colour.image)?.image
+  const images = Array.isArray(product.images) ? product.images : []
+  if (!picture || images.includes(picture)) return product
+  const small = images.find((url) => fileStem(url) === fileStem(picture))
+  if (!small) return { ...product, images: [...images, picture] }
+  return {
+    ...product,
+    images: images.map((url) => (url === small ? picture : url)),
+    imageFallbacks: { ...product.imageFallbacks, [picture]: small },
+    ...(product.swatch === small ? { swatch: picture } : {}),
+  }
 }
 
 export function cleanSpecs(specs = {}) {
@@ -57,7 +85,7 @@ export function cleanSpecs(specs = {}) {
 
 export function cleanProduct(product) {
   if (!product || typeof product !== 'object') return product
-  const out = { ...product }
+  const out = { ...withOwnPicture(product) }
   if ('collection' in out) out.collection = cleanCollection(out.collection)
   if (Array.isArray(out.colors)) out.colors = cleanColours(out.colors, out)
   if (out.specs) out.specs = cleanSpecs(out.specs)

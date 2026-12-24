@@ -39,6 +39,14 @@ export const thumbUrlFor = (url = '') => {
   return `${base}${thumbPath.split('/').map(encodeURIComponent).join('/')}`
 }
 
+// Splits photos into those that still need a small copy and the number that
+// have one. existing: the storage paths already in thumbs/.
+export function photosWithoutThumb(urls, existing) {
+  const withPath = [...urls].filter((url) => thumbPathFor(url))
+  const missing = withPath.filter((url) => !existing.has(thumbPathFor(url)))
+  return { missing, present: withPath.length - missing.length }
+}
+
 // Draws an image (HTMLImageElement or ImageBitmap) at most maxPx on its long
 // side and encodes it as WebP (JPEG where the browser can't encode WebP).
 export async function encodeThumb(image, { maxPx = THUMB_MAX_PX, quality = THUMB_QUALITY } = {}) {

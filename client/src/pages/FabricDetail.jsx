@@ -5,7 +5,7 @@ import { useSite } from '../context/SiteContext'
 import { getCategoryTranslationKey, getSpecTranslationKey } from '../lib/i18nHelpers'
 import { cardPhoto } from '../lib/colourGroups'
 import { collectionKey, formatComposition, readListParam, tidyDescription } from '../lib/fabricFacets'
-import { fabricBookingMessage, whatsappLink } from '../lib/booking'
+import { fabricBookingMessage, genericBookingMessage, whatsappLink } from '../lib/booking'
 import { quantityBasis } from '../lib/quantity'
 import { fabricDetailCopy } from '../lib/fabricDetailCopy'
 import SEO from '../components/SEO'
@@ -148,7 +148,7 @@ export default function FabricDetail() {
   const [touchStart, setTouchStart] = useState(null)
   // A shared fabric link loads that one fabric first instead of waiting for the whole catalogue.
   const [directFabric, setDirectFabric] = useState(null)
-  const { t, tf, language, fabrics, isLoadingFabrics, setBookingMessage } = useSite()
+  const { t, tf, language, fabrics, isLoadingFabrics, fabricsError, reloadFabrics, setBookingMessage } = useSite()
   const { d, df } = fabricDetailCopy(language)
   const { isFavorite, toggleFavorite } = useFavorites()
   const isRtl = language === 'ar'
@@ -280,6 +280,21 @@ export default function FabricDetail() {
         <p className="font-serif text-xl font-light text-charcoal opacity-60">
           {t('loadingFabrics')}
         </p>
+      </div>
+    )
+  }
+
+  // The catalogue couldn't be loaded, so the design may well exist: offer to
+  // try again. The 404 page would tell search engines to drop a real page.
+  if (!fabric && fabricsError) {
+    return (
+      <div role="alert" className="min-h-screen flex flex-col items-center justify-center gap-4 px-6 text-center">
+        <h1 className="font-serif text-3xl font-light text-charcoal">{t('loadErrorTitle')}</h1>
+        <p className="max-w-md text-sm leading-6 text-charcoal-light">{t('loadErrorBody')}</p>
+        <div className="mt-2 flex flex-wrap items-center justify-center gap-x-6 gap-y-3">
+          <button type="button" onClick={reloadFabrics} className="min-h-[44px] bg-forest px-6 text-sm text-white hover:bg-forest-light">{t('tryAgain')}</button>
+          <a href={whatsappLink(genericBookingMessage(language))} target="_blank" rel="noreferrer" className="inline-flex min-h-[44px] items-center text-sm text-forest hover:underline">{t('chatWhatsApp')}</a>
+        </div>
       </div>
     )
   }
