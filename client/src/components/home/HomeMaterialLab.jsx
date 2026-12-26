@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
-import { getWebpSource } from '../../data/fabrics'
+import CatalogueImage from '../CatalogueImage'
 import { useSite } from '../../context/SiteContext'
 import { pickFeatured } from '../../lib/homePicks'
 import SwipeRail from './SwipeRail'
@@ -10,7 +10,6 @@ const SHOWN = 3
 
 function FeaturedCard({ fabric }) {
   const { t } = useSite()
-  const webp = getWebpSource(fabric.image)
   const alt = fabric.collection ? `${fabric.name}, ${fabric.collection}` : fabric.name
 
   return (
@@ -18,18 +17,13 @@ function FeaturedCard({ fabric }) {
       <Link to={`/collections/${fabric.id}`} className="group block">
         <div className="aspect-[2/3] overflow-hidden bg-[var(--surface-muted)]">
           {fabric.image ? (
-            <picture>
-              {webp && <source srcSet={webp} type="image/webp" />}
-              <img
-                src={fabric.image}
-                alt={alt}
-                width="640"
-                height="960"
-                loading="lazy"
-                decoding="async"
-                className="h-full w-full object-cover transition-transform duration-700 motion-safe:group-hover:scale-[1.03]"
-              />
-            </picture>
+            <CatalogueImage
+              src={fabric.image}
+              alt={alt}
+              width="640"
+              height="960"
+              className="h-full w-full object-cover transition-transform duration-700 motion-safe:group-hover:scale-[1.03]"
+            />
           ) : (
             <div className={`flex h-full w-full items-center justify-center p-6 text-center ${fabric.texture}`}>
               <span className="font-serif text-2xl text-[var(--text-primary)]">{fabric.name}</span>
